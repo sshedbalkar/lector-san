@@ -67,6 +67,9 @@ Active · 2026-12-03. No task is complete until the change is verified for stabi
 ### D-021 — Debug builds install side by side as "Lector - San"
 Active · 2026-12-03. Debug: `applicationIdSuffix = ".san"` (id `io.github.quantember.lector.san`), launcher label "Lector - San" via `manifestPlaceholders["appLabel"]`. Release id, label and APK bytes unchanged (verified identical checksum). Why: debug key differs from the published one; same id forced uninstalling the F-Droid app and losing its library.
 
+### D-022 — Time skips are estimated and sentence-granular
+Active · 2026-12-03. ±5 s / ±10 s / ±1 min buttons use `core/SpeechTimeline`: duration ≈ chars ÷ 15 chars/s ÷ rate + cadence pause; land on the nearest sentence start (tie → earlier); every press moves ≥ 1 sentence, except back from inside a sentence restarts it. Why: system TTS has no audio timeline and can only start at an utterance (sentence) boundary.
+
 ### Template
 ```
 ### D-0NN — Title

@@ -8,6 +8,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import app.lector.core.Document
 import app.lector.core.Segmenter
+import app.lector.core.SpeechTimeline
 import app.lector.data.LibraryEntry
 import app.lector.data.LibraryStore
 import app.lector.data.LibrarySort
@@ -63,6 +64,7 @@ class ReaderViewModel(
 ) : AndroidViewModel(application) {
 
     private val segmenter = Segmenter()
+    private val timeline = SpeechTimeline()
     private val engine: SpeechEngine = SystemTtsEngine(application)
     private val importer = DocumentImporter(application)
     private val library = LibraryStore(application)
@@ -254,6 +256,14 @@ class ReaderViewModel(
     }
 
     fun skip(delta: Int) = seekTo(_uiState.value.currentSentence + delta)
+
+    /** Skip by estimated listening time ([seconds] < 0 = back); lands on a sentence start. */
+    fun skipSeconds(seconds: Int) {
+        val state = _uiState.value
+        val doc = state.document ?: return
+        val offset = if (state.isPlaying) state.wordStart.coerceAtLeast(0) else 0
+        seekTo(timeline.skip(doc, state.currentSentence, offset, seconds, state.speed))
+    }
 
     /** Library sort is remembered across launches; the search text is not (it is a quick filter). */
     fun setLibrarySort(sort: LibrarySort) {

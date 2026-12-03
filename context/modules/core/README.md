@@ -8,6 +8,7 @@
 | `TextExtractor.kt` | Bytes + name → text; decoding, sniffing, HTML, EPUB, RTF, entities. |
 | `MarkdownText.kt` | Markdown → speakable text. |
 | `Segmenter.kt` | Text → `Document`. |
+| `SpeechTimeline.kt` | Estimated listening time; `skip(doc, from, offset, seconds, rate)` → target sentence (D-022). |
 | `ReadingCadence.kt` | Pause after sentence: 180 ms / 550 ms at paragraph end, ÷ rate (clamped 0.5–4). Product-tunable. |
 
 ## TextExtractor

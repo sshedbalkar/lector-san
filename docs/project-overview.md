@@ -40,7 +40,7 @@ tuned for following along with the highlight.
   Android share sheet, text-selection toolbar.
 - Library: remembers every scanned/opened document; search (accent- and case-insensitive) and sort by
   title, last opened, date added, or type; Recents on the home screen.
-- Reader: book-like pages, page flip, book-length scrubber, tap a sentence to jump, sentence + word
+- Reader: book-like pages, page flip, book-length scrubber, time skips (±5 s, ±10 s, ±1 min), tap a sentence to jump, sentence + word
   highlight, resume where you left off in every document.
 - Playback: speeds 0.75×–2× (remembered), voice choice, sleep timer, keeps the screen on while playing,
   pauses for calls/other audio, stops when headphones are unplugged.

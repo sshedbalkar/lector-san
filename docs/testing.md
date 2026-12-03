@@ -13,6 +13,7 @@ search/sort in `LibraryView`), so it can be unit-tested too.
 |---|---|---|
 | `SegmenterTest` | `:core` | Exact offsets, abbreviation handling, conditional merges, hard split under the TTS limit, paragraph detection, empty input, cadence scaling |
 | `TextExtractorTest` | `:core` | Extension detection, HTML and RTF stripping, binary sniffing, EPUB spine order and relative paths (EPUBs built in-memory) |
+| `SpeechTimelineTest` | `:core` | Time-skip estimation: direction, nearest sentence start, minimum one-sentence move, clamping, speed scaling |
 | `TextCleanupTest` | `:core` | Entity decoding (#7), footnote-marker removal (#4), Markdown stripping (#9), linear-time guards with timeouts |
 | `LibraryViewTest` | `:app` | All sort orders, accent/case-insensitive multi-word search, sort persistence round trip |
 
@@ -36,6 +37,7 @@ Run on a real device or emulator with a TTS engine installed (and once with none
 - [ ] Multi-select several files → they appear in the Library.
 - [ ] Open folder → recursive scan populates the Library; search and each sort order work; sort survives restart.
 - [ ] Listen / Pause / Back / Next / scrubber / tap-to-seek; highlight follows speech.
+- [ ] Time skips −1m −10s −5s +5s +10s +1m, paused and while playing; buttons disable at the document's start/end.
 - [ ] Change speed while playing; restart app → speed remembered.
 - [ ] Voice dialog lists voices without crashing; chosen voice survives restart.
 - [ ] Sleep timer stops playback.
