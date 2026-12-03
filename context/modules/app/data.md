@@ -1,35 +1,20 @@
-# `app/data` — library & resume
+# `app/data`
 
-Files: `app/src/main/kotlin/app/lector/data/LibraryStore.kt`, `LibraryView.kt`
-Test: `app/src/test/kotlin/app/lector/data/LibraryViewTest.kt`
+`LibraryStore.kt`, `LibraryView.kt`
 
-## LibraryStore (Android; `Context`)
+## LibraryStore
 
-`LibraryEntry(uri, title, format, addedAt, lastOpened = 0, sentenceIndex = 0)` — `sentenceIndex`
-is **not stored in the catalog**; it is filled from the resume prefs on read.
+`LibraryEntry(uri, title, format, addedAt, lastOpened, sentenceIndex)`; `sentenceIndex` filled from resume prefs, not stored in catalog.
 
-- Catalog: `filesDir/library.json` → `{"entries":[{uri,title,format,addedAt,lastOpened}]}` via
-  platform `org.json` (no serialization library — D-002).
-- Resume: SharedPreferences `lector_prefs`, key `"resume:" + uri`. Cheap per-key writes during
-  playback; `flush = true` uses `commit()` (used in `onCleared`).
-- Concurrency: `Mutex` + `CompletableDeferred ready`. `load()` completes `ready`; `addDiscovered`
-  and `markOpened` `awaitReady()` first so an early open can't be clobbered by a late load.
-- **Atomic write**: `commit()` writes `library.json.tmp` then `renameTo` (D-006). Failure is
-  logged and leaves the old catalog. An unreadable catalog on load is logged (`LectorLibrary` tag)
-  and treated as empty.
-- `addDiscovered(items: List<Triple<uri,title,format>>, now)` — inserts new URIs only.
-- `markOpened(uri, title, format, now)` — sets `lastOpened` (inserts if new). Drives Recents.
-- `all()` — title-sorted, with resume annotated. `recents(limit = 12)` — opened entries by `lastOpened` desc.
-- There is **no remove/delete** API yet.
+- Catalog JSON via `org.json`: `{"entries":[{uri,title,format,addedAt,lastOpened}]}`; atomic write (D-006); unreadable → logged, empty.
+- Resume: per-URI prefs; `flush` → `commit()` (on exit).
+- `Mutex`; mutations `awaitReady()` until `load()` finishes.
+- `addDiscovered` (new URIs only), `markOpened` (sets `lastOpened`), `all()` (title order), `recents(12)`.
+- No delete API.
 
-## LibraryView (pure Kotlin; unit-tested)
+## LibraryView (pure, tested)
 
-- `enum LibrarySort(label) { TITLE, RECENT ("Last opened"), ADDED, TYPE }`; `fromSaved(name)`
-  falls back to `TITLE`. Persisted by `name` in `lector_prefs` / `lector.librarySort`.
-- `arrange(entries, sort, query)`:
-  - Search: fold (NFD, strip marks, lowercase, collapse whitespace) query and `title + " " + format`;
-    every query word must be a substring, any order.
-  - Sorts: TITLE (folded title) · RECENT (opened first by lastOpened desc, then never-opened by title)
-    · ADDED (addedAt desc, then title) · TYPE (format, then title).
-- The search query is **not** persisted (quick filter); sort **is**.
-- Exposed to UI via computed property `ReaderUiState.shownLibrary`.
+- `LibrarySort` TITLE / RECENT / ADDED / TYPE; saved by name; unknown → TITLE.
+- Search: accent/case-folded; every query word must occur in `title + format`.
+- RECENT: opened (newest first), then unopened by title. ADDED: newest first. TYPE: format, then title.
+- Sort persisted; query not. UI reads `ReaderUiState.shownLibrary`.
