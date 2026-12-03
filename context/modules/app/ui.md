@@ -36,7 +36,7 @@ Resume: every `RESUME_STEP = 10` sentences while playing; immediate on pause/see
 - `paginate`: greedy pages via `TextMeasurer`; yields every 120 sentences. Measurement constants must match render padding/gaps.
 - Highlight: sentence background `secondaryContainer`; word bold. Tap sentence → seek.
 - Controls: title, Sleep, Voice, Home; speeds 0.75/1/1.25/1.5/2; page label; sentence slider (preview while dragging, seek on release); time skips `TIME_SKIPS` −1m −10s −5s +5s +10s +1m (spoken descriptions); Back / Listen-Pause / Next.
-- Home: open file/folder, Library, Recents, paste box; `NoEngineNotice` when FAILED.
+- Home: header (open file/folder, Library); `RecentList` fills the remaining height, scrolls inside; paste box anchored at the bottom; < 600 dp tall → whole page scrolls, Recent 200 dp; content `imePadding` keeps it above the keyboard (D-031); `NoEngineNotice` when FAILED.
 - Library: search + sort chips (> 1 entry; ✓ on selected), entry list.
 - List keys unique (D-013).
 

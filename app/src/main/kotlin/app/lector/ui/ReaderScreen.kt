@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,7 +15,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -142,7 +145,9 @@ fun ReaderScreen(viewModel: ReaderViewModel) {
             }
         },
     ) { padding ->
-        val modifier = Modifier.padding(padding)
+        // consumeWindowInsets: the screens below add imePadding themselves without padding the
+        // bars twice. Android 15+ draws apps edge to edge and no longer resizes them for the keyboard.
+        val modifier = Modifier.padding(padding).consumeWindowInsets(padding)
         when (state.screen) {
             Screen.READER -> state.document?.let { doc ->
                 PagedReader(
@@ -427,20 +432,33 @@ private fun HomeScreen(
     var input by rememberSaveable { mutableStateOf("") }
     val clipboard = LocalClipboardManager.current
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize().padding(horizontal = 24.dp),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 16.dp),
-    ) {
-        if (state.engineStatus == EngineStatus.FAILED) {
-            item { NoEngineNotice(); Spacer(Modifier.height(16.dp)) }
-        }
-        item {
+    // Layout: header on top, the paste box anchored to the bottom, and Recent filling all the
+    // height in between. Recent's size depends on the screen, not on how many entries it has;
+    // its list scrolls inside. Short windows (landscape phones) cannot split the height, so
+    // the page scrolls there and Recent gets a fixed height instead.
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val compact = maxHeight < COMPACT_HOME_HEIGHT
+        // compact is decided on the full height (BoxWithConstraints is outside imePadding), so
+        // opening the keyboard does not flip the layout; the keyboard just shrinks Recent.
+        Column(
+            Modifier
+                .fillMaxSize()
+                .imePadding()
+                .then(if (compact) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                .padding(horizontal = 24.dp, vertical = 16.dp),
+        ) {
+            if (state.engineStatus == EngineStatus.FAILED) {
+                NoEngineNotice()
+                Spacer(Modifier.height(16.dp))
+            }
             Text("What shall I read to you?", style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = onOpenFile) { Text("Open file") }
-                OutlinedButton(onClick = onOpenFolder) { Text("Open folder") }
-                if (state.library.isNotEmpty()) OutlinedButton(onClick = onOpenLibrary) { Text("Library") }
+            // One line; scrolls sideways on narrow screens instead of squeezing a label into a
+            // tall column (which also stole Recent's height).
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(onClick = onOpenFile) { Text("Open file", maxLines = 1) }
+                OutlinedButton(onClick = onOpenFolder) { Text("Open folder", maxLines = 1) }
+                if (state.library.isNotEmpty()) OutlinedButton(onClick = onOpenLibrary) { Text("Library", maxLines = 1) }
             }
             Spacer(Modifier.height(6.dp))
             Text(
@@ -450,16 +468,18 @@ private fun HomeScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(16.dp))
-        }
-        if (state.recents.isNotEmpty()) {
-            item { Text("Recent", style = MaterialTheme.typography.titleMedium); Spacer(Modifier.height(4.dp)) }
-            items(state.recents, key = { "recent:" + it.uri }) { entry ->
-                EntryRow(entry) { onOpenRecent(entry) }
-                HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-            }
-            item { Spacer(Modifier.height(16.dp)) }
-        }
-        item {
+
+            Text("Recent", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(4.dp))
+            RecentList(
+                recents = state.recents,
+                onOpen = onOpenRecent,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (compact) Modifier.height(COMPACT_RECENT_HEIGHT) else Modifier.weight(1f)),
+            )
+            Spacer(Modifier.height(12.dp))
+
             OutlinedTextField(
                 value = input,
                 onValueChange = { input = it },
@@ -475,6 +495,34 @@ private fun HomeScreen(
     }
 }
 
+/**
+ * Below this height the home screen scrolls instead of splitting the height (D-031): the header
+ * and paste box take ~400 dp, so shorter windows would leave Recent too little room.
+ */
+private val COMPACT_HOME_HEIGHT = 600.dp
+private val COMPACT_RECENT_HEIGHT = 200.dp
+
+/** Recent documents, scrolling inside whatever height the home screen gives it. */
+@Composable
+private fun RecentList(recents: List<LibraryEntry>, onOpen: (LibraryEntry) -> Unit, modifier: Modifier = Modifier) {
+    if (recents.isEmpty()) {
+        Box(modifier, contentAlignment = Alignment.Center) {
+            Text(
+                "Documents you open will appear here.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        return
+    }
+    LazyColumn(modifier) {
+        items(recents, key = { "recent:" + it.uri }) { entry ->
+            EntryRow(entry) { onOpen(entry) }
+            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+        }
+    }
+}
+
 @Composable
 private fun LibraryScreen(
     state: ReaderUiState,
@@ -485,7 +533,7 @@ private fun LibraryScreen(
     modifier: Modifier = Modifier,
 ) {
     val shown = state.shownLibrary
-    Column(modifier = modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp)) {
+    Column(modifier = modifier.fillMaxSize().imePadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             val count = if (state.libraryQuery.isBlank()) "${state.library.size}" else "${shown.size} of ${state.library.size}"
             Text("Library ($count)", style = MaterialTheme.typography.titleMedium)

@@ -94,6 +94,9 @@ Active · 2026-12-03. Context notes and `CLAUDE.md` call the app Lector - San; "
 ### D-030 — README, store listing and docs say Lector - San
 Active · 2026-12-03. `README.md`, `PRIVACY_POLICY.md`, `fastlane/…/full_description.txt` and changelogs, and all of `docs/` call the app Lector - San, credit the original (README, store description, overview), and send contact/issues to github.com/sshedbalkar/lector-san. Kept as "Lector": references to the original app, and `fdroid/io.github.quantember.lector.yml` (the upstream recipe, building QuantEmber's repo). Store screenshots still show the old UI until recaptured. Why: user request; consistent public identity.
 
+### D-031 — Home screen: Recent fills the height, paste box at the bottom
+Active · 2026-12-03. `HomeScreen`: header on top; `RecentList` takes the remaining height (`weight(1f)`, size independent of entry count, list scrolls inside; empty state keeps the space); paste box + Paste/Listen anchored below it at the bottom. Header button row stays on one line (scrolls sideways). Windows shorter than `COMPACT_HOME_HEIGHT` (600 dp; header + paste box ≈ 400 dp) scroll as a whole and give Recent a fixed 200 dp. `imePadding` (+ `adjustResize`) keeps the paste box and buttons above the keyboard. Why: user request; stable layout regardless of history length.
+
 ### Template
 ```
 ### D-0NN — Title
