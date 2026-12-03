@@ -55,7 +55,7 @@ commits, comments and test names (e.g. `TextCleanupTest` covers #4, #7, #9).
 4. Update `README.md` / `PRIVACY_POLICY.md` if behaviour relevant to them changed (bump the policy's
    "Last updated" date when its content changes).
 5. Run tests and build the release: `./gradlew :app:assembleRelease`.
-6. Commit: `Lector vX.Y.Z — <summary> (versionCode N)`.
+6. Commit: `Lector - San vX.Y.Z — <summary> (versionCode N)`.
 7. **Tag** the commit `vX.Y.Z` and push the tag. F-Droid uses `UpdateCheckMode: Tags` and
    `AutoUpdateMode: Version`, so a new tag triggers its build of `subdir: app`.
 8. F-Droid builds from source and, because builds are reproducible, verifies against the developer-signed

@@ -1,10 +1,10 @@
 # Project overview
 
-## What Lector is
+## What Lector - San is
 
-Lector is an Android app that **reads documents aloud** using the text-to-speech (TTS) voices already
+Lector - San is an Android app that **reads documents aloud** using the text-to-speech (TTS) voices already
 installed on the device. Open a TXT, Markdown, EPUB, PDF, HTML, RTF or other text file — one file,
-several at once, or a whole folder — or paste text, or share text to Lector from any app. Lector turns
+several at once, or a whole folder — or paste text, or share text to Lector - San from any app. Lector - San turns
 it into a clean, paged reader and speaks it, highlighting the current sentence (and word, where the
 engine supports it).
 
@@ -45,7 +45,7 @@ tuned for following along with the highlight.
 - Reader: book-like pages, page flip, book-length scrubber, time skips (±5 s, ±10 s, ±1 min), tap a sentence to jump, sentence + word
   highlight, resume where you left off in every document.
 - Lock screen: a Spotify-style player (cover, title, page, current sentence, progress bar, Back / Play-Pause / Next,
-  ±5 s, ±10 s, ±1 min) when you lock the phone while Lector is reading, and standard media controls (lock screen,
+  ±5 s, ±10 s, ±1 min) when you lock the phone while Lector - San is reading, and standard media controls (lock screen,
   notification shade, headset) whenever a document is open.
 - Playback: speeds 0.75×–2× (remembered), voice choice, sleep timer, keeps the screen on while playing,
   pauses for calls/other audio, stops when headphones are unplugged.
@@ -60,6 +60,8 @@ relies on the app staying alive); translations (UI is English); an embedded TTS 
 abstraction ready for one).
 
 ## Version history (published)
+
+Releases up to 0.6.6 were published as the original Lector; Lector - San continues from 0.6.6.
 
 | Version | versionCode | Highlights |
 |---|---|---|

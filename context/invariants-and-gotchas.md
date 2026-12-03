@@ -26,7 +26,8 @@ Others:
 - Denied audio focus → `speak` silently does nothing.
 - `speak` no-ops before `READY`.
 - Folder scans skip unknown extensions; direct open accepts them.
-- `fdroid/*.yml` is stale (v0.6.0).
+- `fdroid/*.yml` is the upstream recipe (builds QuantEmber's repo, `AutoName: Lector`, stale at v0.6.0); not this app's listing (D-030).
+- Store screenshots (`fastlane/…/phoneScreenshots`) predate the rename and new UI.
 - `libs.versions.toml` mostly unused (shared catalog).
 - `app/build.gradle.kts` mentions `05_release/signing/`, absent from repo.
 - versionCodes 15–20 unused.
