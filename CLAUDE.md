@@ -1,0 +1,49 @@
+# CLAUDE.md
+
+Guidance for AI assistants working in this repository.
+
+## Read first
+
+1. **[`context/README.md`](context/README.md)** — the routing map of the repo (modules, features, files).
+   Start every question or task there and follow its links to the relevant note.
+2. **[`context/decisions.md`](context/decisions.md)** — the living log of durable decisions. Check it
+   before changing behaviour; changes must respect `Active` entries.
+3. **[`context/invariants-and-gotchas.md`](context/invariants-and-gotchas.md)** — things that break silently.
+
+Human-oriented documentation is in [`docs/`](docs/README.md) (overview, technical approach, standards,
+processes, build, testing).
+
+**The source code is the source of truth.** The context notes summarise and route; if a note disagrees
+with the code, trust the code and fix the note.
+
+## Project in one line
+
+Lector — a GPL-3.0, offline, zero-permission Android text-to-speech reader (Kotlin, Jetpack Compose),
+with a pure-Kotlin `:core` module (text extraction + sentence segmentation) and an `:app` module
+(SAF import, PDF, library, system TTS, UI). Distributed on F-Droid with reproducible builds.
+
+## Commands
+
+```bash
+./gradlew test                    # all unit tests
+./gradlew :core:test              # core only
+./gradlew :app:assembleDebug      # debug APK (needs Android SDK via local.properties or ANDROID_HOME)
+./gradlew :app:assembleRelease    # release APK (unsigned without keystore.properties)
+```
+
+## Hard rules (see decisions log for rationale)
+
+- No Android permissions and no network access — ever (D-001).
+- Only FOSS, F-Droid-acceptable dependencies; no Play Services/Firebase/analytics/billing (D-002).
+- `:core` stays free of Android imports (D-003).
+- Keep release builds reproducible (`vcsInfo`, `dependenciesInfo` settings) (D-014).
+- Never change `applicationId` (D-012); never commit keystores or `keystore.properties` (D-015).
+- Cleanup regexes must be bounded / linear-time, with timed tests (D-009).
+- No personal names or internal tracker ids in comments; public issue numbers only (D-017).
+
+## Keeping context alive
+
+When you change code, update the matching note under `context/` in the same change. When you make or
+are told a durable decision about the codebase, append it to `context/decisions.md` using its template
+(supersede rather than rewrite old entries). Add new modules/features to the routing tables in
+`context/README.md` and `context/features.md`.
