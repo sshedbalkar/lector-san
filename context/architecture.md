@@ -7,7 +7,7 @@
 | `:core` | Kotlin/JVM | JDK | Bytes → text → `Document` (D-003) |
 | `:app` | Android app | `:core`, AndroidX, Compose M3, coroutines, documentfile, PdfBox-Android | Platform: SAF, PDF, persistence, TTS, UI |
 
-Code namespace `app.lector`; applicationId `io.github.quantember.lector` (D-012).
+Code namespace `app.lector`; applicationId `io.github.quantember.lector` (D-012); debug `….lector.san` (D-021).
 
 ## Layers (`:app`)
 

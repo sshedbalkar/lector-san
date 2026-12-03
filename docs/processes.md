@@ -4,13 +4,40 @@
 
 1. Branch from `master` (the default branch).
 2. Make the change; keep pure logic in `:core` (or pure-Kotlin files) and add/extend unit tests.
-3. Run `./gradlew test` and build a debug APK (`./gradlew :app:assembleDebug`); test on a device or
-   emulator with at least one TTS engine installed (see [testing.md](testing.md) for the manual checklist).
-4. Update `context/` notes for any module you touched; record durable decisions in
+3. Update `context/` notes for any module you touched; record durable decisions in
    `context/decisions.md`; update `docs/` if user-visible behaviour, build, or process changed.
+4. Verify and report (below). A task is not complete until this is done.
 5. Commit with a descriptive message (see [standards.md](standards.md#commit-messages)) and open a PR.
 
 There is currently **no CI**; contributors run tests locally.
+
+## Verification and report
+
+Required for every codebase change (decision D-020).
+
+**Verify**
+
+| Dimension | Checks (run what applies to the change) |
+|---|---|
+| Stability | `./gradlew :app:assembleDebug` builds; `./gradlew :app:assembleRelease` when build config, dependencies or R8 rules change; no new warnings introduced |
+| Correctness | `./gradlew test` passes; new/changed logic has tests (regression test for each fix); Android-bound changes exercised on a device/emulator using the [manual checklist](testing.md#manual-test-checklist-before-a-release) items they affect |
+| Completion | Every part of the request done; no TODOs or stubs left behind; `context/` and `docs/` updated; decisions in [`context/decisions.md`](../context/decisions.md) respected |
+| Docs-only changes | All relative links resolve; content matches the code |
+
+If a check cannot be run (e.g. no Android SDK or device available), it is **not run** — say so and why.
+Never present an unrun check as passed.
+
+**Report** (presented at the end of the task)
+
+```
+Verification report
+- Change: <what changed, files/areas>
+- Stability: <commands run → result>
+- Correctness: <tests run → pass/fail counts; manual checks done>
+- Completion: <request items → done/not done; notes/docs updated>
+- Not verified: <checks not run + reason, or "none">
+- Risks / follow-ups: <known gaps, or "none">
+```
 
 ## Issues
 

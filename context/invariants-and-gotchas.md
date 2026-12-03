@@ -21,4 +21,5 @@ Others:
 - `libs.versions.toml` mostly unused (shared catalog).
 - `app/build.gradle.kts` mentions `05_release/signing/`, absent from repo.
 - versionCodes 15–20 unused.
-- Building needs `local.properties` `sdk.dir` or `ANDROID_HOME`.
+- Building needs `local.properties` `sdk.dir` or `ANDROID_HOME`, and JDK 17–21 (Gradle 8.14 can't run on 25). `scripts/build.sh` handles both.
+- Merged manifest gains `uses-permission …DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (app-defined, signature-level, from AndroidX core). Not in `AndroidManifest.xml`; relevant to D-001 wording.

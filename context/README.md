@@ -38,6 +38,7 @@ app/src/main/kotlin/app/lector/{MainActivity,ReaderViewModel}.kt, {data,io,speec
 app/src/main/res/         icons, base theme, data_extraction_rules.xml
 app/src/test/kotlin/app/lector/data/
 fastlane/metadata/android/en-US/   store listing, changelogs/<versionCode>.txt
+scripts/                  setup-toolchain.sh, build.sh
 fdroid/*.yml              F-Droid recipe (reference copy)
 ```
 

@@ -1,6 +1,6 @@
 # Build & release
 
-Procedures: [../../docs/build.md](../../docs/build.md), [../../docs/processes.md](../../docs/processes.md).
+Procedures: [../../docs/command-line-build.md](../../docs/command-line-build.md), [../../docs/install-on-device.md](../../docs/install-on-device.md), [../../docs/build.md](../../docs/build.md), [../../docs/processes.md](../../docs/processes.md).
 
 | File | Holds |
 |---|---|
@@ -9,8 +9,10 @@ Procedures: [../../docs/build.md](../../docs/build.md), [../../docs/processes.md
 | `gradle/libs.versions.toml` | Versions (AGP 8.7.0, Kotlin 2.0.21, Compose BOM 2024.12.01, PdfBox-Android 2.0.27.0); shared catalog, many entries unused |
 | `gradle/wrapper/gradle-wrapper.properties` | Gradle 8.14.3 |
 | `gradle.properties` | Build + configuration cache, 2 GB heap |
-| `app/build.gradle.kts` | Ids, version, R8, reproducibility (D-014), optional signing (D-015) |
+| `app/build.gradle.kts` | Ids, version, R8, reproducibility (D-014), optional signing (D-015), debug id/label (D-021) |
 | `app/proguard-rules.pro` | PdfBox JP2 `-dontwarn` |
+| `scripts/setup-toolchain.sh` | One-time JDK 21 + SDK install to `~` (pinned, checksummed) |
+| `scripts/build.sh` | Finds JDK 17–21 + SDK, writes `local.properties`, runs targets |
 | `fastlane/metadata/android/en-US/` | Store text, screenshots, `changelogs/<versionCode>.txt` |
 | `fdroid/io.github.quantember.lector.yml` | Recipe reference copy (stale: v0.6.0) |
 
