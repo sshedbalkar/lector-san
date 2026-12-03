@@ -73,6 +73,27 @@ class SpeechTimelineTest {
     }
 
     @Test
+    fun `timeline gives start times, durations and the total`() {
+        val t = timeline.timeline(doc(count = 3, chars = 20), 1.0f)
+        assertEquals(3, t.sentenceCount)
+        assertEquals(listOf(0L, 2000L, 4000L), (0..2).map { t.startOf(it) })
+        assertEquals(2000L, t.durationOf(1))
+        assertEquals(6000L, t.totalMs)
+        assertEquals(3000L, timeline.timeline(doc(count = 3, chars = 20), 2.0f).totalMs)
+    }
+
+    @Test
+    fun `sentenceAt maps a time to the sentence being spoken, clamped`() {
+        val t = timeline.timeline(doc(count = 3, chars = 20), 1.0f)
+        assertEquals(0, t.sentenceAt(-5))
+        assertEquals(0, t.sentenceAt(1999))
+        assertEquals(1, t.sentenceAt(2000))
+        assertEquals(2, t.sentenceAt(5999))
+        assertEquals(2, t.sentenceAt(60_000))
+        assertEquals(0, timeline.timeline(Document("", emptyList()), 1.0f).sentenceAt(10))
+    }
+
+    @Test
     fun `empty document and zero seconds are no-ops`() {
         assertEquals(0, timeline.skip(Document("", emptyList()), 0, 0, 10, 1.0f))
         assertEquals(10, timeline.skip(twoSecondSentences, 10, 0, 0, 1.0f))

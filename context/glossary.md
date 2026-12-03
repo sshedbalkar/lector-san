@@ -14,4 +14,7 @@
 | Page | Sentence-index range that fits the screen |
 | Scrub | Slider drag: preview, seek on release |
 | Noisy | `ACTION_AUDIO_BECOMING_NOISY` (headphones unplugged) |
+| Media session | Platform object the system uses for lock-screen/shade/headset controls |
+| Lock-screen player | Lector's own player shown over the keyguard (`setShowWhenLocked`) |
+| Timeline | Estimated start time of each sentence; drives progress bars and seeking |
 | Reproducible build | Rebuild yields byte-identical APK |

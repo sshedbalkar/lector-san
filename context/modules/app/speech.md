@@ -13,6 +13,7 @@ Commands: `speak(doc, from, rate)`, `stop`, `shutdown`, `selectVoice(id?)`.
 - Utterances `s:<gen>:<i>` + silence `p:<gen>:<i>` from `ReadingCadence` (none after last).
 - `WINDOW = 6` ahead; `onDone` posts refill to main; stale generations dropped (D-011).
 - Pause = `stop`; resume = `speak` from current sentence. No native pause.
+- `MediaButtonAnchor`: silent looping `AudioTrack` while speaking so media buttons route to Lector's session (D-024).
 - Audio focus `GAIN_TRANSIENT`; loss → stop. Focus denied → `speak` no-ops. Headphones unplugged → stop.
 - Voices: installed + offline only; labels "Language (Country) — quality", duplicates get "· n".
 - Voice id `name|bcp47` (+`#n`); legacy bare names still resolve; missing voice → default (D-013). Persisted `lector.selectedVoiceId`.

@@ -1,0 +1,209 @@
+package app.lector.media
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.drawable.Icon
+import android.media.MediaMetadata
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import app.lector.MainActivity
+import app.lector.R
+
+/** What the system media controls show; null = nothing open (controls removed). */
+data class MediaSnapshot(
+    val title: String,
+    val isPlaying: Boolean,
+    val positionMs: Long,
+    val durationMs: Long,
+    val canGoBack: Boolean,
+    val canGoForward: Boolean,
+)
+
+/** Commands from the lock screen, notification shade, headset or Bluetooth. */
+interface MediaCommands {
+    fun play()
+    fun pause()
+    fun skipSeconds(seconds: Int)
+    fun pageBack()
+    fun pageNext()
+    fun seekToMs(ms: Long)
+}
+
+/**
+ * Lock-screen / notification-shade media controls through the platform [MediaSession] and a
+ * MediaStyle notification — the same surface Spotify uses. No permissions: media-session
+ * notifications are exempt from POST_NOTIFICATIONS, and there is deliberately no foreground
+ * service (that would need FOREGROUND_SERVICE permissions, see D-001).
+ *
+ * Android 13+ builds the controls from the session: play/pause, previous/next (= page
+ * Back/Next) and the first two custom actions (−10 s, +10 s). Older releases use the
+ * notification's actions, delivered through [MediaActionReceiver].
+ */
+class MediaSessionController(context: Context, private val commands: MediaCommands) {
+
+    private val app = context.applicationContext
+    private val notifications = app.getSystemService(NotificationManager::class.java)
+    private val label = app.applicationInfo.loadLabel(app.packageManager).toString()
+
+    private val session = MediaSession(app, "Lector").apply {
+        setCallback(object : MediaSession.Callback() {
+            override fun onPlay() = commands.play()
+            override fun onPause() = commands.pause()
+            override fun onStop() = commands.pause()
+            override fun onSkipToPrevious() = commands.pageBack()
+            override fun onSkipToNext() = commands.pageNext()
+            override fun onSeekTo(pos: Long) = commands.seekToMs(pos)
+            override fun onCustomAction(action: String, extras: android.os.Bundle?) = dispatch(action)
+        }, Handler(Looper.getMainLooper()))
+    }
+
+    private var coverTitle: String? = null
+    private var cover: Bitmap? = null
+    private var lastNotified: List<Any>? = null
+    private var lastMetadata: Pair<String, Long>? = null
+
+    init {
+        active = this
+        notifications.createNotificationChannel(
+            NotificationChannel(CHANNEL, "Playback", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "Reading controls on the lock screen and in the notification shade"
+                setShowBadge(false)
+            },
+        )
+    }
+
+    fun update(snapshot: MediaSnapshot?) {
+        if (snapshot == null) {
+            notifications.cancel(NOTIFICATION_ID)
+            session.isActive = false
+            lastNotified = null
+            lastMetadata = null
+            return
+        }
+        if (coverTitle != snapshot.title) {
+            coverTitle = snapshot.title
+            cover = CoverArt.render(snapshot.title)
+        }
+        if (lastMetadata != snapshot.title to snapshot.durationMs) {
+            lastMetadata = snapshot.title to snapshot.durationMs
+            session.setMetadata(
+                MediaMetadata.Builder()
+                    .putString(MediaMetadata.METADATA_KEY_TITLE, snapshot.title)
+                    .putString(MediaMetadata.METADATA_KEY_ARTIST, label)
+                    .putLong(MediaMetadata.METADATA_KEY_DURATION, snapshot.durationMs)
+                    .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, cover)
+                    .build(),
+            )
+        }
+        session.setPlaybackState(playbackState(snapshot))
+        session.isActive = true
+
+        // Rebuild the notification only when what it shows changes, not on every sentence.
+        val key = listOf(snapshot.title, snapshot.isPlaying, snapshot.canGoBack, snapshot.canGoForward)
+        if (key != lastNotified) {
+            lastNotified = key
+            notifications.notify(NOTIFICATION_ID, notification(snapshot))
+        }
+    }
+
+    fun release() {
+        update(null)
+        session.release()
+        if (active === this) active = null
+    }
+
+    private fun playbackState(s: MediaSnapshot): PlaybackState {
+        var actions = PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
+            PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_STOP or PlaybackState.ACTION_SEEK_TO
+        if (s.canGoBack) actions = actions or PlaybackState.ACTION_SKIP_TO_PREVIOUS
+        if (s.canGoForward) actions = actions or PlaybackState.ACTION_SKIP_TO_NEXT
+        return PlaybackState.Builder()
+            .setActions(actions)
+            // Speed 1.0 while playing: the system advances the bar itself between updates
+            // (the estimates already account for the reading rate).
+            .setState(
+                if (s.isPlaying) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
+                s.positionMs,
+                if (s.isPlaying) 1f else 0f,
+                SystemClock.elapsedRealtime(),
+            )
+            .addCustomAction(PlaybackState.CustomAction.Builder(ACTION_BACK_10, "Back 10 seconds", R.drawable.ic_rewind).build())
+            .addCustomAction(PlaybackState.CustomAction.Builder(ACTION_FORWARD_10, "Forward 10 seconds", R.drawable.ic_fast_forward).build())
+            .build()
+    }
+
+    private fun notification(s: MediaSnapshot): Notification {
+        val open = PendingIntent.getActivity(
+            app, 0,
+            Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val builder = Notification.Builder(app, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setLargeIcon(cover)
+            .setContentTitle(s.title)
+            .setContentText(label)
+            .setContentIntent(open)
+            .setVisibility(Notification.VISIBILITY_PUBLIC) // show controls on the lock screen
+            .setCategory(Notification.CATEGORY_TRANSPORT)
+            .setOngoing(s.isPlaying)
+            .setShowWhen(false)
+            .setOnlyAlertOnce(true)
+            .addAction(action(R.drawable.ic_page_back, "Back", ACTION_PAGE_BACK))
+            .addAction(action(R.drawable.ic_rewind, "Back 10 seconds", ACTION_BACK_10))
+            .addAction(
+                if (s.isPlaying) action(R.drawable.ic_pause, "Pause", ACTION_PAUSE)
+                else action(R.drawable.ic_play, "Play", ACTION_PLAY),
+            )
+            .addAction(action(R.drawable.ic_fast_forward, "Forward 10 seconds", ACTION_FORWARD_10))
+            .addAction(action(R.drawable.ic_page_next, "Next", ACTION_PAGE_NEXT))
+            .setStyle(
+                Notification.MediaStyle()
+                    .setMediaSession(session.sessionToken)
+                    .setShowActionsInCompactView(1, 2, 3),
+            )
+        return builder.build()
+    }
+
+    private fun action(icon: Int, title: String, command: String): Notification.Action {
+        val intent = Intent(app, MediaActionReceiver::class.java).setAction(command)
+        val pending = PendingIntent.getBroadcast(app, command.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE)
+        return Notification.Action.Builder(Icon.createWithResource(app, icon), title, pending).build()
+    }
+
+    /** Runs a command by name (custom session actions and notification buttons). */
+    fun dispatch(command: String) {
+        when (command) {
+            ACTION_PLAY -> commands.play()
+            ACTION_PAUSE -> commands.pause()
+            ACTION_PAGE_BACK -> commands.pageBack()
+            ACTION_PAGE_NEXT -> commands.pageNext()
+            ACTION_BACK_10 -> commands.skipSeconds(-10)
+            ACTION_FORWARD_10 -> commands.skipSeconds(10)
+        }
+    }
+
+    companion object {
+        private const val CHANNEL = "playback"
+        private const val NOTIFICATION_ID = 1
+        const val ACTION_PLAY = "app.lector.media.PLAY"
+        const val ACTION_PAUSE = "app.lector.media.PAUSE"
+        const val ACTION_PAGE_BACK = "app.lector.media.PAGE_BACK"
+        const val ACTION_PAGE_NEXT = "app.lector.media.PAGE_NEXT"
+        const val ACTION_BACK_10 = "app.lector.media.BACK_10"
+        const val ACTION_FORWARD_10 = "app.lector.media.FORWARD_10"
+
+        /** The live controller, for [MediaActionReceiver]. Null when no reader is alive. */
+        @Volatile
+        var active: MediaSessionController? = null
+            private set
+    }
+}

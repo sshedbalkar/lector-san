@@ -42,14 +42,17 @@ tuned for following along with the highlight.
   title, last opened, date added, or type; Recents on the home screen.
 - Reader: book-like pages, page flip, book-length scrubber, time skips (±5 s, ±10 s, ±1 min), tap a sentence to jump, sentence + word
   highlight, resume where you left off in every document.
+- Lock screen: a Spotify-style player (cover, title, page, current sentence, progress bar, Back / Play-Pause / Next,
+  ±5 s, ±10 s, ±1 min) when you lock the phone while Lector is reading, and standard media controls (lock screen,
+  notification shade, headset) whenever a document is open.
 - Playback: speeds 0.75×–2× (remembered), voice choice, sleep timer, keeps the screen on while playing,
   pauses for calls/other audio, stops when headphones are unplugged.
 - Light and dark "reading room" theme.
 
 ## Out of scope / not yet implemented
 
-OCR for scanned PDFs; MOBI/AZW (proprietary formats); removing library entries; background media
-session/notification controls; translations (UI is English); an embedded TTS engine (the code has an
+OCR for scanned PDFs; MOBI/AZW (proprietary formats); removing library entries; a foreground service (playback
+relies on the app staying alive); translations (UI is English); an embedded TTS engine (the code has an
 abstraction ready for one).
 
 ## Version history (published)

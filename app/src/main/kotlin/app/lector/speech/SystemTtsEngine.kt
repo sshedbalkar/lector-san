@@ -91,6 +91,9 @@ class SystemTtsEngine(
         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
         .build()
 
+    // Makes Lector the "playing" app so headset/Bluetooth media buttons reach its session.
+    private val mediaButtonAnchor = MediaButtonAnchor(audioAttributes)
+
     private val focusRequest: AudioFocusRequest? =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
@@ -172,6 +175,7 @@ class SystemTtsEngine(
 
         if (!requestFocus()) return
         registerNoisy()
+        mediaButtonAnchor.start()
         applySelectedVoice()
         tts.setSpeechRate(rate)
 
@@ -219,6 +223,7 @@ class SystemTtsEngine(
         playDoc = null // no residual document for a stray callback to act on
         tts.stop()
         _speaking.value = false
+        mediaButtonAnchor.stop()
         abandonFocus()
         unregisterNoisy()
     }
@@ -227,6 +232,7 @@ class SystemTtsEngine(
         generation++
         tts.stop()
         tts.shutdown()
+        mediaButtonAnchor.stop()
         abandonFocus()
         unregisterNoisy()
         _status.value = EngineStatus.FAILED
@@ -312,6 +318,7 @@ class SystemTtsEngine(
         _speaking.value = false
         _position.value = null
         _finished.value = true
+        mediaButtonAnchor.stop()
         abandonFocus()
         unregisterNoisy()
     }
@@ -321,6 +328,7 @@ class SystemTtsEngine(
         // stuck "Pause". Treat as a stop rather than a silent hang.
         if (sentenceIndexOfAnyType(utteranceId) != null) {
             _speaking.value = false
+            mediaButtonAnchor.stop()
             abandonFocus()
             unregisterNoisy()
         }

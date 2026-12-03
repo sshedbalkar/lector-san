@@ -9,10 +9,15 @@ D-012 (applicationId), D-013 (unique list keys).
 Others:
 - `rawText.substring(start, end) == sentence.text` for every sentence (tested).
 - `paginate` measurement constants mirror `PagedReader` render padding/gaps.
+- No foreground service: lock-screen controls rely on the media-session notification exemption (D-023).
+- Show-over-lock only while reading aloud or while the lock-screen player is up; everything else stays behind the keyguard.
 - Pref keys (`lector.*`, `resume:<uri>`) are on-device schema; renaming loses user data.
 
 ## Gotchas
 
+- Media keys go to the app whose *process* plays audio; TTS audio belongs to the engine's process. Keep `MediaButtonAnchor` running exactly while speaking (D-024).
+- OEM lock-screen cards vary: ColorOS 16 shows Back/Play/Next + seek bar, not the ±10 s custom actions, and hides the card while paused before first play.
+- Media notification is `VISIBILITY_PUBLIC`: the document title shows on the lock screen.
 - `finished` is a sticky `StateFlow`, reset only by the next `speak`.
 - Denied audio focus → `speak` silently does nothing.
 - `speak` no-ops before `READY`.
