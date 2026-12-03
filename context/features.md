@@ -25,9 +25,12 @@
 | System media controls (lock screen, shade, headset) | `MediaSessionController` | `CoverArt`, `MediaActionReceiver` |
 | Play / pause | `playPause` | `SystemTtsEngine` |
 | Speed | `setSpeed` | prefs |
-| Voice | `VoiceDialog` → `selectVoice` | `loadVoices`, `resolveVoice` |
+| Settings (gear) | `SettingsButton` → `SettingsScreen` | `AppSettings`, `updateSettings` (D-025) |
+| Voice | Settings → `VoiceDialog` → `selectVoice` | `loadVoices`, `resolveVoice` |
+| Theme, text size, pause length | Settings | `LectorTheme(darkTheme)`, `TextSize`, `ReadingCadence.scaled` |
+| Privacy mode (lock screen) | Settings | `PrivacyMode`, `mediaSnapshot`, `LockScreenPlayer` |
 | Sleep timer | `SleepDialog` → `setSleepTimer` | — |
-| Screen on while playing | `ReaderScreen` `DisposableEffect` | — |
+| Screen on while playing | `MainActivity.updateKeepScreenOn` | setting `keepScreenOn` |
 | Focus / headphones | `SystemTtsEngine` | — |
 | Library, search, sort | `LibraryScreen` | `LibraryStore`, `LibraryView` |
 | Recents | `HomeScreen` | `LibraryStore.recents` |

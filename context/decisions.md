@@ -76,6 +76,9 @@ Active · 2026-12-03. Two layers: (1) platform `MediaSession` + MediaStyle notif
 ### D-024 — Silent audio anchor for media buttons
 Active · 2026-12-03. While speaking, `MediaButtonAnchor` loops a static buffer of silence on an `AudioTrack` in Lector's process (same attributes as speech); stopped on pause/stop/finish/error. Why: Android routes media buttons by the app playing audio, attributed per process; speech plays in the TTS engine's process, so headset buttons went to other apps. No permission; negligible cost.
 
+### D-025 — Settings screen; privacy mode
+Active · 2026-12-03. Gear icon (Home/Library top bar, reader bottom bar; replaces the Voice buttons) opens a full-screen Settings dialog over the current screen (playback continues). Settings: voice, text size, pause length, TTS settings link, theme (System/Light/Dark), lock-screen player on/off, privacy mode, keep screen on, About. Stored as strings in `lector_prefs` via `AppSettings.encode/decode` (unknown values → defaults). Privacy mode replaces title, cover and sentence on both lock-screen layers with "Reading aloud" / neutral cover; the system media metadata is shared, so the shade shows it too. Keep-screen-on is applied as a window flag from `MainActivity` (view-level `keepScreenOn` stuck on after the lock-player swap). Why: user-requested controls; privacy option for a privacy-first app.
+
 ### Template
 ```
 ### D-0NN — Title

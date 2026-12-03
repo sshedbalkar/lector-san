@@ -55,9 +55,9 @@ private val ReadingTypography = Typography(
 )
 
 @Composable
-fun LectorTheme(content: @Composable () -> Unit) {
+fun LectorTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = if (isSystemInDarkTheme()) DarkColors else LightColors,
+        colorScheme = if (darkTheme) DarkColors else LightColors,
         typography = ReadingTypography,
         content = content,
     )

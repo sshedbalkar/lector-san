@@ -19,6 +19,7 @@ State `ReaderUiState` (one `StateFlow`); holds `pages` (set by the reader) and `
 | `pageBack` / `pageNext` | Previous/next page start (± 1 sentence before pages are measured) |
 | `play` / `pause` / `seekToMs` | Media and lock-screen commands |
 | `setPages` | Reader reports measured pages |
+| `updateSettings(change)` | Persist; pause change → `engine.setCadence` + new `SpeechTimeline` + timeline recomputed |
 | `setSpeed` | Persist; re-speak if playing; loaded value clamped 0.5–3 |
 | `setSleepTimer` | Delay → stop + save; 0 = off |
 | `setLibrarySort` / `setLibraryQuery` | Sort persisted; query not |
@@ -28,7 +29,8 @@ Resume: every `RESUME_STEP = 10` sentences while playing; immediate on pause/see
 ## ReaderScreen
 
 - `Scaffold`: top bar on Home/Library; `ReaderControls` bottom bar on Reader. Dialogs: voice, sleep, import error.
-- `keepScreenOn` while `isPlaying` (D-005).
+- Gear (`SettingsButton`) → `SettingsScreen` (full-screen `Dialog`; voice row opens `VoiceDialog`).
+- Reader text size from `settings.textSize`; pagination keyed on the style.
 - Pickers: `OpenMultipleDocuments(*/*)`, `OpenDocumentTree`.
 - `paginate`: greedy pages via `TextMeasurer`; yields every 120 sentences. Measurement constants must match render padding/gaps.
 - Highlight: sentence background `secondaryContainer`; word bold. Tap sentence → seek.
@@ -36,6 +38,10 @@ Resume: every `RESUME_STEP = 10` sentences while playing; immediate on pause/see
 - Home: open file/folder, Library, Recents, paste box; `NoEngineNotice` when FAILED.
 - Library: search + sort chips (> 1 entry; ✓ on selected), entry list.
 - List keys unique (D-013).
+
+## MainActivity
+
+Theme from `settings.theme`. `updateKeepScreenOn`: window `FLAG_KEEP_SCREEN_ON` iff playing ∧ setting ∧ not lock player (D-005, D-025). `updateShowOverLock` also requires `settings.lockScreenPlayer`.
 
 ## LockScreenPlayer
 

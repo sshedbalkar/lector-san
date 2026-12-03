@@ -45,8 +45,15 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 class SystemTtsEngine(
     context: Context,
-    private val cadence: ReadingCadence = ReadingCadence(),
+    initialCadence: ReadingCadence = ReadingCadence(),
 ) : SpeechEngine {
+
+    // Pause policy; replaced from settings. Applies to sentences queued from now on.
+    @Volatile private var cadence = initialCadence
+
+    override fun setCadence(cadence: ReadingCadence) {
+        this.cadence = cadence
+    }
 
     private val appContext = context.applicationContext
     private val audioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager

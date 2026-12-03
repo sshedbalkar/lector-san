@@ -47,6 +47,8 @@ tuned for following along with the highlight.
   notification shade, headset) whenever a document is open.
 - Playback: speeds 0.75×–2× (remembered), voice choice, sleep timer, keeps the screen on while playing,
   pauses for calls/other audio, stops when headphones are unplugged.
+- Settings (gear icon): voice, text size, pauses between sentences, theme (system/light/dark), lock-screen player
+  on/off, privacy mode (hides what you're reading on the lock screen), keep screen on while reading.
 - Light and dark "reading room" theme.
 
 ## Out of scope / not yet implemented

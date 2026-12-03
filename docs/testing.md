@@ -15,6 +15,7 @@ search/sort in `LibraryView`), so it can be unit-tested too.
 | `TextExtractorTest` | `:core` | Extension detection, HTML and RTF stripping, binary sniffing, EPUB spine order and relative paths (EPUBs built in-memory) |
 | `SpeechTimelineTest` | `:core` | Time-skip estimation: direction, nearest sentence start, minimum one-sentence move, clamping, speed scaling |
 | `TextCleanupTest` | `:core` | Entity decoding (#7), footnote-marker removal (#4), Markdown stripping (#9), linear-time guards with timeouts |
+| `AppSettingsTest` | `:app` | Settings defaults, save/load round trip, corrupt values fall back per field |
 | `LibraryViewTest` | `:app` | All sort orders, accent/case-insensitive multi-word search, sort persistence round trip |
 
 ```bash
@@ -41,6 +42,11 @@ Run on a real device or emulator with a TTS engine installed (and once with none
 - [ ] Change speed while playing; restart app → speed remembered.
 - [ ] Voice dialog lists voices without crashing; chosen voice survives restart.
 - [ ] Sleep timer stops playback.
+- [ ] Settings (gear): each option applies immediately and survives an app restart; theme System/Light/Dark;
+      text size re-paginates; pause length changes the time estimates; voice list opens.
+- [ ] Privacy mode on → lock-screen player and system card show "Reading aloud", neutral cover, no sentence.
+- [ ] Lock-screen player off → locking while reading shows the normal lock screen (system card only).
+- [ ] Keep screen on: off → screen times out while reading; on → stays awake; also after a lock-screen round trip.
 - [ ] Lock the phone while reading aloud → Lector's lock-screen player appears on wake; every button works; pausing
       keeps it; *Unlock* asks for the PIN/biometric and returns to the reader.
 - [ ] Lock while paused or outside the reader → normal lock screen with the system media player (title, cover,

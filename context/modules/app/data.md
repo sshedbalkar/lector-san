@@ -12,6 +12,10 @@
 - `addDiscovered` (new URIs only), `markOpened` (sets `lastOpened`), `all()` (title order), `recents(12)`.
 - No delete API.
 
+## AppSettings (pure, tested)
+
+`AppSettings(theme, textSize, pauses, privacyMode, lockScreenPlayer, keepScreenOn)`; enums `ThemeMode`, `TextSize` (sp + line height), `PauseLength` (cadence factor 0.5 / 1 / 1.75). `encode()`/`decode(get)` ↔ string map, keys `lector.*`; unknown/corrupt → default per field. `SettingsStore(prefs)` loads/saves. `PrivacyMode.TITLE` / `COVER_SEED` (D-025).
+
 ## LibraryView (pure, tested)
 
 - `LibrarySort` TITLE / RECENT / ADDED / TYPE; saved by name; unknown → TITLE.

@@ -11,6 +11,7 @@ Others:
 - `paginate` measurement constants mirror `PagedReader` render padding/gaps.
 - No foreground service: lock-screen controls rely on the media-session notification exemption (D-023).
 - Show-over-lock only while reading aloud or while the lock-screen player is up; everything else stays behind the keyguard.
+- Keep-screen-on only via `MainActivity.updateKeepScreenOn` (window flag); don't reintroduce `View.keepScreenOn`.
 - Pref keys (`lector.*`, `resume:<uri>`) are on-device schema; renaming loses user data.
 
 ## Gotchas

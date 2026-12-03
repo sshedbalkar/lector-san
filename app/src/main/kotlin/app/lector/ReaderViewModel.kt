@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import app.lector.core.Document
+import app.lector.core.ReadingCadence
 import app.lector.core.Segmenter
 import app.lector.core.SpeechTimeline
 import app.lector.core.Timeline
@@ -14,6 +15,9 @@ import app.lector.data.LibraryEntry
 import app.lector.data.LibraryStore
 import app.lector.data.LibrarySort
 import app.lector.data.LibraryView
+import app.lector.data.AppSettings
+import app.lector.data.PrivacyMode
+import app.lector.data.SettingsStore
 import app.lector.io.DocumentImporter
 import app.lector.io.ImportResult
 import app.lector.media.MediaCommands
@@ -61,6 +65,7 @@ data class ReaderUiState(
     val pages: List<IntRange> = emptyList(),
     /** Estimated sentence start times for the open document at the current speed. */
     val timeline: Timeline? = null,
+    val settings: AppSettings = AppSettings(),
 ) {
     val engineReady: Boolean get() = engineStatus == EngineStatus.READY
 
@@ -77,7 +82,7 @@ class ReaderViewModel(
 ) : AndroidViewModel(application), MediaCommands {
 
     private val segmenter = Segmenter()
-    private val speechTimeline = SpeechTimeline()
+    private var speechTimeline = SpeechTimeline()
     private val engine: SpeechEngine = SystemTtsEngine(application)
     private val importer = DocumentImporter(application)
     private val library = LibraryStore(application)
@@ -85,12 +90,14 @@ class ReaderViewModel(
     // Same private prefs file the voice choice already lives in. Speed used to exist only
     // in UI state, so it reset to 1.0x whenever the process died.
     private val prefs = application.getSharedPreferences("lector_prefs", Context.MODE_PRIVATE)
+    private val settingsStore = SettingsStore(prefs)
 
     private val _uiState = MutableStateFlow(
         ReaderUiState(
             currentSentence = savedState[KEY_SENTENCE] ?: 0,
             speed = prefs.getFloat(KEY_SPEED, 1.0f).coerceIn(MIN_SPEED, MAX_SPEED),
             librarySort = LibrarySort.fromSaved(prefs.getString(KEY_LIBRARY_SORT, null)),
+            settings = settingsStore.load(),
         ),
     )
     val uiState: StateFlow<ReaderUiState> = _uiState.asStateFlow()
@@ -103,6 +110,7 @@ class ReaderViewModel(
     private val media = MediaSessionController(application, this)
 
     init {
+        applyPauses(_uiState.value.settings)
         viewModelScope.launch {
             _uiState.map(::mediaSnapshot).distinctUntilChanged().collect(media::update)
         }
@@ -371,14 +379,36 @@ class ReaderViewModel(
         val doc = state.document ?: return null
         val timeline = state.timeline ?: return null
         if (state.screen != Screen.READER) return null
+        val hide = state.settings.privacyMode
         return MediaSnapshot(
-            title = state.title ?: "Pasted text",
+            title = if (hide) PrivacyMode.TITLE else state.title ?: "Pasted text",
+            coverSeed = if (hide) PrivacyMode.COVER_SEED else state.title ?: "Pasted text",
             isPlaying = state.isPlaying,
             positionMs = timeline.startOf(state.currentSentence),
             durationMs = timeline.totalMs,
             canGoBack = state.currentSentence > 0,
             canGoForward = state.currentSentence < doc.sentences.lastIndex,
         )
+    }
+
+    // ── Settings ──────────────────────────────────────────────────────────────
+
+    /** Change and persist settings; applies pause length to speech and the time estimates. */
+    fun updateSettings(change: (AppSettings) -> AppSettings) {
+        val old = _uiState.value.settings
+        val new = change(old)
+        if (new == old) return
+        settingsStore.save(new)
+        if (new.pauses != old.pauses) applyPauses(new)
+        _uiState.update { s ->
+            s.copy(settings = new, timeline = s.document?.let { speechTimeline.timeline(it, s.speed) })
+        }
+    }
+
+    private fun applyPauses(settings: AppSettings) {
+        val cadence = ReadingCadence().scaled(settings.pauses.factor)
+        engine.setCadence(cadence)
+        speechTimeline = SpeechTimeline(cadence)
     }
 
     override fun onCleared() {

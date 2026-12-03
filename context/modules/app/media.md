@@ -16,6 +16,7 @@ Two layers:
 - Metadata: title, app label, estimated duration, `CoverArt` bitmap. State: position = `Timeline.startOf(current)`, speed 1.0 while playing (system interpolates).
 - Android 13+: system builds controls from session actions + first two custom actions. ≤ 12: notification actions → `MediaActionReceiver` (not exported) → `MediaSessionController.active.dispatch`.
 - Notification rebuilt only when title / playing / back / forward change. `VISIBILITY_PUBLIC`: title shows on lock screen.
+- Privacy mode: `MediaSnapshot.title`/`coverSeed` = `PrivacyMode` values; lock player hides the sentence (D-025).
 - Commands: `MediaCommands` (implemented by `ReaderViewModel`).
 - Headset/Bluetooth buttons reach the session only because `MediaButtonAnchor` makes Lector's process an active player (D-024).
 
@@ -24,7 +25,8 @@ Two layers:
 - `MainActivity.updateShowOverLock`: `setShowWhenLocked` while reader open and (playing or player showing). Pausing on the lock screen keeps it.
 - `onResume`: keyguard locked + showing over lock → `LockScreenPlayer` replaces `ReaderScreen` (no other UI reachable while locked).
 - Unlock: button → `requestDismissKeyguard`; `ACTION_USER_PRESENT` also restores the full app.
-- `ReaderScreen` leaves composition → its `keepScreenOn` is released; lock screen times out normally.
+- Keep-screen-on is cleared while the lock player shows; lock screen times out normally.
+- Shown only if `settings.lockScreenPlayer`.
 - Position: `Timeline` start of the current sentence + real time elapsed while playing (250 ms tick).
 
 ## CoverArt

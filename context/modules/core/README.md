@@ -9,7 +9,7 @@
 | `MarkdownText.kt` | Markdown → speakable text. |
 | `Segmenter.kt` | Text → `Document`. |
 | `SpeechTimeline.kt` | Estimated listening time; `skip(...)` → target sentence (D-022); `timeline(doc, rate)` → `Timeline` (start times, total, `sentenceAt(ms)`) for progress bars (D-023). |
-| `ReadingCadence.kt` | Pause after sentence: 180 ms / 550 ms at paragraph end, ÷ rate (clamped 0.5–4). Product-tunable. |
+| `ReadingCadence.kt` | Pause after sentence: 180 ms / 550 ms at paragraph end, ÷ rate (clamped 0.5–4). `scaled(factor)` for the pause setting. |
 
 ## TextExtractor
 

@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.lector.R
 import app.lector.ReaderViewModel
+import app.lector.data.PrivacyMode
 import app.lector.media.CoverArt
 import kotlinx.coroutines.delay
 
@@ -72,9 +73,12 @@ fun LockScreenPlayer(viewModel: ReaderViewModel, onUnlock: () -> Unit) {
     val state by viewModel.uiState.collectAsState()
     val doc = state.document
     val timeline = state.timeline
-    val title = state.title ?: "Pasted text"
-    val accent = Color(CoverArt.accentColor(title))
-    val cover = remember(title) { CoverArt.render(title).asImageBitmap() }
+    // Privacy mode: nothing on this screen reveals what is being read.
+    val hide = state.settings.privacyMode
+    val title = if (hide) PrivacyMode.TITLE else state.title ?: "Pasted text"
+    val coverSeed = if (hide) PrivacyMode.COVER_SEED else state.title ?: "Pasted text"
+    val accent = Color(CoverArt.accentColor(coverSeed))
+    val cover = remember(coverSeed) { CoverArt.render(coverSeed).asImageBitmap() }
     val last = doc?.sentences?.lastIndex ?: 0
 
     // Estimated position: the current sentence's start, advanced in real time while playing.
@@ -133,7 +137,7 @@ fun LockScreenPlayer(viewModel: ReaderViewModel, onUnlock: () -> Unit) {
             }
 
             // The sentence being read — Lector's equivalent of Spotify's lyrics card.
-            doc?.sentences?.getOrNull(state.currentSentence)?.let { sentence ->
+            doc?.sentences?.getOrNull(state.currentSentence)?.takeUnless { hide }?.let { sentence ->
                 Text(
                     sentence.text,
                     color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, lineHeight = 24.sp,
