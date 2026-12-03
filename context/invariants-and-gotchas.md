@@ -11,6 +11,8 @@ Others:
 - `paginate` measurement constants mirror `PagedReader` render padding/gaps.
 - No foreground service: lock-screen controls rely on the media-session notification exemption (D-023).
 - Show-over-lock only while reading aloud or while the lock-screen player is up; everything else stays behind the keyguard.
+- APK permissions must be empty: `aapt2 dump permissions <apk>` lists only the package (D-001, D-026). New library manifests can merge permissions in — check after dependency bumps.
+- No `ContextCompat.registerReceiver(…, RECEIVER_NOT_EXPORTED)`: its permission is stripped (D-026).
 - Keep-screen-on only via `MainActivity.updateKeepScreenOn` (window flag); don't reintroduce `View.keepScreenOn`.
 - Pref keys (`lector.*`, `resume:<uri>`) are on-device schema; renaming loses user data.
 
@@ -28,4 +30,3 @@ Others:
 - `app/build.gradle.kts` mentions `05_release/signing/`, absent from repo.
 - versionCodes 15–20 unused.
 - Building needs `local.properties` `sdk.dir` or `ANDROID_HOME`, and JDK 17–21 (Gradle 8.14 can't run on 25). `scripts/build.sh` handles both.
-- Merged manifest gains `uses-permission …DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (app-defined, signature-level, from AndroidX core). Not in `AndroidManifest.xml`; relevant to D-001 wording.

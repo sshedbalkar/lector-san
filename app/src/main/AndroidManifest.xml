@@ -1,8 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Lector requests NO permissions. Zero network, zero storage, zero telemetry.
          Files/folders come through SAF; TTS is the device's own engine. -->
+
+    <!-- androidx.core merges in a signature permission that only
+         ContextCompat.registerReceiver(…, RECEIVER_NOT_EXPORTED) uses, on Android 12 and
+         older. Nothing in Lector or its libraries calls that (verified in the dex), and it
+         made the APK list a permission despite the promise above, so it is removed. If a
+         future change does call it, it fails fast on Android ≤ 12 with an error naming the
+         missing permission (D-026). Use Context.registerReceiver for system broadcasts. -->
+    <permission
+        android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        tools:node="remove" />
+    <uses-permission
+        android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        tools:node="remove" />
 
     <!-- Required on Android 11+ (targetSdk 35): without this, package-visibility
          filtering hides the system TextToSpeech engine and the app is silently

@@ -17,7 +17,7 @@
 
 ## Manifest
 
-- No `<uses-permission>` (D-001).
+- No `<uses-permission>` (D-001); androidx.core's merged receiver permission is stripped with `tools:node="remove"` (D-026).
 - `android:label="${appLabel}"`: "Lector"; debug "Lector - San" (D-021).
 - `MediaActionReceiver`, `exported=false` (D-023).
 - `<queries>` `TTS_SERVICE`: required on Android 11+, else silent.
