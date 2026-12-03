@@ -55,6 +55,37 @@ class SpeechTimeline(
         }
     }
 
+    /** Estimated start time of every sentence in [document] at [rate], for progress bars and seeking. */
+    fun timeline(document: Document, rate: Float): Timeline {
+        val sentences = document.sentences
+        val starts = LongArray(sentences.size + 1)
+        for (i in sentences.indices) starts[i + 1] = starts[i] + estimateMs(sentences[i], rate)
+        return Timeline(starts)
+    }
+
     private fun speechMs(chars: Int, rate: Float): Long =
         (chars / charsPerSecond * 1000 / rate.coerceIn(0.5f, 4.0f)).roundToLong()
+}
+
+/** Estimated sentence start times; `startsMs[i]` = start of sentence i, the last entry = total. */
+class Timeline(private val startsMs: LongArray) {
+    val sentenceCount: Int get() = startsMs.size - 1
+    val totalMs: Long get() = startsMs.last()
+
+    fun startOf(sentence: Int): Long = startsMs[sentence.coerceIn(0, maxOf(0, sentenceCount))]
+
+    fun durationOf(sentence: Int): Long =
+        if (sentence in 0 until sentenceCount) startsMs[sentence + 1] - startsMs[sentence] else 0L
+
+    /** The sentence being spoken at [ms] (clamped to the document). */
+    fun sentenceAt(ms: Long): Int {
+        if (sentenceCount <= 0) return 0
+        var lo = 0
+        var hi = sentenceCount - 1
+        while (lo < hi) {
+            val mid = (lo + hi + 1) ushr 1
+            if (startsMs[mid] <= ms) lo = mid else hi = mid - 1
+        }
+        return lo
+    }
 }

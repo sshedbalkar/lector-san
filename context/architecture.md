@@ -16,11 +16,11 @@ MainActivity ─intents─▶ ReaderViewModel ◀─ ui/ReaderScreen
                           │  StateFlow<ReaderUiState>
      ┌──────────────┬─────┴─────────┬──────────────┐
 io/DocumentImporter data/LibraryStore speech/SystemTtsEngine core/Segmenter
-io/PdfExtractor     data/LibraryView  (core/ReadingCadence)
+io/PdfExtractor     data/LibraryView  (core/ReadingCadence)   media/MediaSessionController
 core/TextExtractor, core/MarkdownText
 ```
 
-One activity, one ViewModel, one state object; screens are `enum Screen`. No DI, no navigation library.
+One activity, one ViewModel, one state object; screens are `enum Screen`; over the keyguard the activity shows `LockScreenPlayer` instead (D-023). No DI, no navigation library.
 
 ## Flow: open → listen
 

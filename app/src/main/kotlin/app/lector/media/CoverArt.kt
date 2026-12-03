@@ -1,0 +1,63 @@
+package app.lector.media
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
+import android.graphics.Typeface
+
+/**
+ * Generated "album art" for a document: a gradient in a colour derived from the title, with
+ * the title's initials. Documents have no artwork, and a stable per-title cover makes the
+ * lock-screen and system media player recognisable (Spotify-style). Shared by the media
+ * session and the lock-screen player so both show the same cover.
+ */
+object CoverArt {
+
+    /** Stable accent colour for [title] (ARGB). */
+    fun accentColor(title: String): Int {
+        val hue = ((title.hashCode().toLong() and 0xFFFFFFFFL) % 360).toFloat()
+        return Color.HSVToColor(floatArrayOf(hue, 0.55f, 0.62f))
+    }
+
+    fun render(title: String, sizePx: Int = 512): Bitmap {
+        val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val accent = accentColor(title)
+        val size = sizePx.toFloat()
+
+        val dark = Color.HSVToColor(FloatArray(3).also { Color.colorToHSV(accent, it); it[2] = 0.22f })
+        canvas.drawRect(0f, 0f, size, size, Paint().apply {
+            shader = LinearGradient(0f, 0f, size, size, accent, dark, Shader.TileMode.CLAMP)
+        })
+
+        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+            textAlign = Paint.Align.CENTER
+            textSize = size * 0.36f
+        }
+        val baseline = size / 2 - (text.descent() + text.ascent()) / 2
+        canvas.drawText(initials(title), size / 2, baseline, text)
+
+        val brand = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(170, 255, 255, 255)
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            textAlign = Paint.Align.CENTER
+            textSize = size * 0.07f
+            letterSpacing = 0.25f
+        }
+        canvas.drawText("LECTOR", size / 2, size * 0.9f, brand)
+        return bitmap
+    }
+
+    /** Up to two initials from the title's words ("Not Quite Dead Yet" → "NQ"); "♪" if none. */
+    fun initials(title: String): String =
+        title.split(Regex("""[^\p{L}\p{N}]+"""))
+            .filter { it.isNotEmpty() }
+            .take(2)
+            .joinToString("") { it.take(1).uppercase() }
+            .ifEmpty { "♪" }
+}

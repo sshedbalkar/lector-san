@@ -70,6 +70,12 @@ Active · 2026-12-03. Debug: `applicationIdSuffix = ".san"` (id `io.github.quant
 ### D-022 — Time skips are estimated and sentence-granular
 Active · 2026-12-03. ±5 s / ±10 s / ±1 min buttons use `core/SpeechTimeline`: duration ≈ chars ÷ 15 chars/s ÷ rate + cadence pause; land on the nearest sentence start (tie → earlier); every press moves ≥ 1 sentence, except back from inside a sentence restarts it. Why: system TTS has no audio timeline and can only start at an utterance (sentence) boundary.
 
+### D-023 — Lock-screen controls without permissions or a service
+Active · 2026-12-03. Two layers: (1) platform `MediaSession` + MediaStyle notification → system lock-screen/shade player (max 5 controls on Android 13+: play/pause, page Back/Next, −10 s, +10 s; seek bar); (2) own Spotify-style `LockScreenPlayer` via `setShowWhenLocked` while reading aloud, with all controls. No foreground service (would need FOREGROUND_SERVICE permissions, D-001); media-session notifications are exempt from POST_NOTIFICATIONS. Why: requested lock-screen UI; the system player cannot show nine buttons.
+
+### D-024 — Silent audio anchor for media buttons
+Active · 2026-12-03. While speaking, `MediaButtonAnchor` loops a static buffer of silence on an `AudioTrack` in Lector's process (same attributes as speech); stopped on pause/stop/finish/error. Why: Android routes media buttons by the app playing audio, attributed per process; speech plays in the TTS engine's process, so headset buttons went to other apps. No permission; negligible cost.
+
 ### Template
 ```
 ### D-0NN — Title

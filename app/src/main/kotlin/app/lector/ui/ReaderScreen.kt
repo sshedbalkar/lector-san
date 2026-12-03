@@ -63,6 +63,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
@@ -81,7 +82,7 @@ private val SPEEDS = listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
 private val SLEEP_OPTIONS = listOf(0, 5, 15, 30, 60)
 
 /** Time-skip buttons: seconds (negative = back), visible label, spoken description. */
-private val TIME_SKIPS = listOf(
+internal val TIME_SKIPS = listOf(
     Triple(-60, "−1m", "Back 1 minute"),
     Triple(-10, "−10s", "Back 10 seconds"),
     Triple(-5, "−5s", "Back 5 seconds"),
@@ -119,8 +120,9 @@ fun ReaderScreen(viewModel: ReaderViewModel) {
         onDispose { view.keepScreenOn = false }
     }
 
-    // Reader page state, lifted so the reading pane and the bottom controls agree.
-    var pages by remember(state.document) { mutableStateOf<List<IntRange>>(emptyList()) }
+    // Pages live in the ViewModel so the reading pane, the bottom controls and the
+    // lock-screen controls all agree.
+    val pages = state.pages
     var scrub by remember(state.document) { mutableStateOf<Float?>(null) }
 
     // Multi-select picker: tap one file to read it, or long-press to select several.
@@ -168,7 +170,7 @@ fun ReaderScreen(viewModel: ReaderViewModel) {
                     state = state,
                     scrub = scrub,
                     pages = pages,
-                    onPages = { pages = it },
+                    onPages = viewModel::setPages,
                     onSentenceTap = viewModel::seekTo,
                     modifier = modifier,
                 )
@@ -346,6 +348,7 @@ private fun ReaderControls(
                     state.title ?: "Lector",
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
                 TextButton(onClick = onSleep) {
@@ -355,13 +358,14 @@ private fun ReaderControls(
                 TextButton(onClick = viewModel::showHome) { Text("Home") }
             }
 
-            // Speed options.
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Speed options. Scrolls sideways on narrow screens instead of squeezing a chip's
+            // label onto two lines.
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SPEEDS.forEach { speed ->
                     FilterChip(
                         selected = state.speed == speed,
                         onClick = { viewModel.setSpeed(speed) },
-                        label = { Text(formatSpeed(speed)) },
+                        label = { Text(formatSpeed(speed), maxLines = 1) },
                     )
                 }
             }

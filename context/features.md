@@ -21,6 +21,8 @@
 | Pauses | `ReadingCadence` | `SystemTtsEngine.enqueueSentence` |
 | Pages, flip, slider, tap-seek | `PagedReader`, `ReaderControls` | `paginate`, `seekTo` |
 | Time skip ±5 s / ±10 s / ±1 min | `ReaderControls` → `skipSeconds` | `core/SpeechTimeline` (D-022) |
+| Lock-screen player (full controls) | `MainActivity` → `LockScreenPlayer` | `setShowWhenLocked` (D-023) |
+| System media controls (lock screen, shade, headset) | `MediaSessionController` | `CoverArt`, `MediaActionReceiver` |
 | Play / pause | `playPause` | `SystemTtsEngine` |
 | Speed | `setSpeed` | prefs |
 | Voice | `VoiceDialog` → `selectVoice` | `loadVoices`, `resolveVoice` |
@@ -35,4 +37,4 @@
 | Privacy guarantees | manifest, `data_extraction_rules.xml` | D-001, D-004 |
 | Reproducible build | `app/build.gradle.kts` | D-014 |
 
-**Absent:** OCR, MOBI/AZW, library delete, media session/notification, translations, embedded TTS, instrumented tests, CI.
+**Absent:** OCR, MOBI/AZW, library delete, foreground service, translations, embedded TTS, instrumented tests, CI.

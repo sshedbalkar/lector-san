@@ -4,7 +4,7 @@
 
 ## ReaderViewModel
 
-State `ReaderUiState` (one `StateFlow`); derived `engineReady`, `shownLibrary`.
+State `ReaderUiState` (one `StateFlow`); holds `pages` (set by the reader) and `timeline` (per document + speed); derived `engineReady`, `pageIndex`, `shownLibrary`. Implements `MediaCommands`; owns `MediaSessionController` ([media.md](media.md)).
 
 | Method | Effect |
 |---|---|
@@ -16,6 +16,9 @@ State `ReaderUiState` (one `StateFlow`); derived `engineReady`, `shownLibrary`.
 | `playPause` | Stop + save resume, or speak |
 | `seekTo` / `skip` | Clamp, re-speak if playing, save resume |
 | `skipSeconds(s)` | `SpeechTimeline.skip` (uses `wordStart` while playing) → `seekTo` |
+| `pageBack` / `pageNext` | Previous/next page start (± 1 sentence before pages are measured) |
+| `play` / `pause` / `seekToMs` | Media and lock-screen commands |
+| `setPages` | Reader reports measured pages |
 | `setSpeed` | Persist; re-speak if playing; loaded value clamped 0.5–3 |
 | `setSleepTimer` | Delay → stop + save; 0 = off |
 | `setLibrarySort` / `setLibraryQuery` | Sort persisted; query not |
@@ -33,6 +36,10 @@ Resume: every `RESUME_STEP = 10` sentences while playing; immediate on pause/see
 - Home: open file/folder, Library, Recents, paste box; `NoEngineNotice` when FAILED.
 - Library: search + sort chips (> 1 entry; ✓ on selected), entry list.
 - List keys unique (D-013).
+
+## LockScreenPlayer
+
+See [media.md](media.md).
 
 ## Theme
 

@@ -9,15 +9,17 @@
 | `speech/` | [speech.md](speech.md) |
 | `io/` | [io.md](io.md) |
 | `data/` | [data.md](data.md) |
+| `media/`, `ui/LockScreenPlayer.kt` | [media.md](media.md) |
 
 ## MainActivity
 
-`singleTask`. Handles `ACTION_SEND` / `ACTION_PROCESS_TEXT` via `getCharSequenceExtra` (styled text) → `setPastedText`. Launch intent ignored when `savedInstanceState != null` (rotation keeps position).
+`singleTask`. Shows `LockScreenPlayer` over the keyguard while reading ([media.md](media.md)). Handles `ACTION_SEND` / `ACTION_PROCESS_TEXT` via `getCharSequenceExtra` (styled text) → `setPastedText`. Launch intent ignored when `savedInstanceState != null` (rotation keeps position).
 
 ## Manifest
 
 - No `<uses-permission>` (D-001).
 - `android:label="${appLabel}"`: "Lector"; debug "Lector - San" (D-021).
+- `MediaActionReceiver`, `exported=false` (D-023).
 - `<queries>` `TTS_SERVICE`: required on Android 11+, else silent.
 - `allowBackup="false"` + `data_extraction_rules.xml` (D-004).
 

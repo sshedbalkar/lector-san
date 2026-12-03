@@ -51,5 +51,11 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+
+        <!-- Notification media buttons (Android ≤ 12). Not exported: only Lector's own
+             PendingIntents reach it. Newer Android calls the media session directly. -->
+        <receiver
+            android:name=".media.MediaActionReceiver"
+            android:exported="false" />
     </application>
 </manifest>

@@ -9,12 +9,16 @@ import androidx.lifecycle.viewModelScope
 import app.lector.core.Document
 import app.lector.core.Segmenter
 import app.lector.core.SpeechTimeline
+import app.lector.core.Timeline
 import app.lector.data.LibraryEntry
 import app.lector.data.LibraryStore
 import app.lector.data.LibrarySort
 import app.lector.data.LibraryView
 import app.lector.io.DocumentImporter
 import app.lector.io.ImportResult
+import app.lector.media.MediaCommands
+import app.lector.media.MediaSessionController
+import app.lector.media.MediaSnapshot
 import app.lector.speech.EngineStatus
 import app.lector.speech.SpeechEngine
 import app.lector.speech.SpeechPosition
@@ -24,6 +28,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -51,8 +57,15 @@ data class ReaderUiState(
     val sleepMinutes: Int = 0, // 0 = off
     val librarySort: LibrarySort = LibrarySort.TITLE,
     val libraryQuery: String = "",
+    /** Reader pages (sentence ranges), measured by the UI; empty until laid out. */
+    val pages: List<IntRange> = emptyList(),
+    /** Estimated sentence start times for the open document at the current speed. */
+    val timeline: Timeline? = null,
 ) {
     val engineReady: Boolean get() = engineStatus == EngineStatus.READY
+
+    /** Index of the page holding the current sentence (0 when pages are not known yet). */
+    val pageIndex: Int get() = pages.indexOfLast { it.first <= currentSentence }.coerceAtLeast(0)
 
     /** The Library list as shown: searched, then sorted by the user's choice. */
     val shownLibrary: List<LibraryEntry> get() = LibraryView.arrange(library, librarySort, libraryQuery)
@@ -61,10 +74,10 @@ data class ReaderUiState(
 class ReaderViewModel(
     application: Application,
     private val savedState: SavedStateHandle,
-) : AndroidViewModel(application) {
+) : AndroidViewModel(application), MediaCommands {
 
     private val segmenter = Segmenter()
-    private val timeline = SpeechTimeline()
+    private val speechTimeline = SpeechTimeline()
     private val engine: SpeechEngine = SystemTtsEngine(application)
     private val importer = DocumentImporter(application)
     private val library = LibraryStore(application)
@@ -86,7 +99,13 @@ class ReaderViewModel(
     private var lastSavedSentence = 0
     private var sleepJob: kotlinx.coroutines.Job? = null
 
+    // Lock-screen / notification-shade controls while a document is open in the reader.
+    private val media = MediaSessionController(application, this)
+
     init {
+        viewModelScope.launch {
+            _uiState.map(::mediaSnapshot).distinctUntilChanged().collect(media::update)
+        }
         viewModelScope.launch {
             engine.status.collect { s -> _uiState.update { it.copy(engineStatus = s) } }
         }
@@ -134,7 +153,11 @@ class ReaderViewModel(
     private fun setText(text: String, title: String? = null, startSentence: Int = 0) {
         engine.stop()
         viewModelScope.launch {
-            val doc = withContext(Dispatchers.Default) { segmenter.segment(text) }
+            val speed = _uiState.value.speed
+            val (doc, times) = withContext(Dispatchers.Default) {
+                val d = segmenter.segment(text)
+                d to speechTimeline.timeline(d, speed)
+            }
             val start = if (doc.isEmpty) 0 else startSentence.coerceIn(0, doc.sentences.lastIndex)
             lastSavedSentence = start
             savedState[KEY_SENTENCE] = start
@@ -145,6 +168,8 @@ class ReaderViewModel(
                     screen = if (doc.isEmpty) it.screen else Screen.READER,
                     currentSentence = start,
                     wordStart = -1, wordEnd = -1,
+                    pages = emptyList(),
+                    timeline = if (doc.isEmpty) null else times,
                 )
             }
         }
@@ -225,8 +250,13 @@ class ReaderViewModel(
         }
     }
 
-    fun showLibrary() { engine.stop(); _uiState.update { it.copy(screen = Screen.LIBRARY, document = null) } }
-    fun showHome() { engine.stop(); _uiState.update { it.copy(screen = Screen.HOME, document = null) } }
+    fun showLibrary() = leaveReader(Screen.LIBRARY)
+    fun showHome() = leaveReader(Screen.HOME)
+
+    private fun leaveReader(screen: Screen) {
+        engine.stop()
+        _uiState.update { it.copy(screen = screen, document = null, pages = emptyList(), timeline = null) }
+    }
     fun dismissImportError() = _uiState.update { it.copy(importError = null) }
 
     // ── Playback ──────────────────────────────────────────────────────────────
@@ -258,11 +288,11 @@ class ReaderViewModel(
     fun skip(delta: Int) = seekTo(_uiState.value.currentSentence + delta)
 
     /** Skip by estimated listening time ([seconds] < 0 = back); lands on a sentence start. */
-    fun skipSeconds(seconds: Int) {
+    override fun skipSeconds(seconds: Int) {
         val state = _uiState.value
         val doc = state.document ?: return
         val offset = if (state.isPlaying) state.wordStart.coerceAtLeast(0) else 0
-        seekTo(timeline.skip(doc, state.currentSentence, offset, seconds, state.speed))
+        seekTo(speechTimeline.skip(doc, state.currentSentence, offset, seconds, state.speed))
     }
 
     /** Library sort is remembered across launches; the search text is not (it is a quick filter). */
@@ -277,7 +307,7 @@ class ReaderViewModel(
 
     fun setSpeed(speed: Float) {
         val state = _uiState.value
-        _uiState.update { it.copy(speed = speed) }
+        _uiState.update { s -> s.copy(speed = speed, timeline = s.document?.let { speechTimeline.timeline(it, speed) }) }
         prefs.edit().putFloat(KEY_SPEED, speed).apply()
         if (state.isPlaying && state.document != null) engine.speak(state.document, state.currentSentence, speed)
     }
@@ -309,9 +339,52 @@ class ReaderViewModel(
         library.saveResume(uri, sentence, flush) // per-key, synchronous — no coroutine needed
     }
 
+    // ── Pages & media controls (also used by the lock screen) ─────────────────
+
+    /** The reader reports its measured pages so Back/Next work from any surface. */
+    fun setPages(pages: List<IntRange>) = _uiState.update { it.copy(pages = pages) }
+
+    /** Previous page (or previous sentence before pages are measured). */
+    override fun pageBack() {
+        val state = _uiState.value
+        val target = state.pages.getOrNull(state.pageIndex - 1)?.first
+        if (target != null) seekTo(target) else if (state.pages.isEmpty()) skip(-1)
+    }
+
+    /** Next page (or next sentence before pages are measured). */
+    override fun pageNext() {
+        val state = _uiState.value
+        val target = state.pages.getOrNull(state.pageIndex + 1)?.first
+        if (target != null) seekTo(target) else if (state.pages.isEmpty()) skip(1)
+    }
+
+    override fun play() { if (!_uiState.value.isPlaying) playPause() }
+    override fun pause() { if (_uiState.value.isPlaying) playPause() }
+
+    /** Seek to an estimated time (lock-screen / system progress bar). */
+    override fun seekToMs(ms: Long) {
+        val timeline = _uiState.value.timeline ?: return
+        seekTo(timeline.sentenceAt(ms))
+    }
+
+    private fun mediaSnapshot(state: ReaderUiState): MediaSnapshot? {
+        val doc = state.document ?: return null
+        val timeline = state.timeline ?: return null
+        if (state.screen != Screen.READER) return null
+        return MediaSnapshot(
+            title = state.title ?: "Pasted text",
+            isPlaying = state.isPlaying,
+            positionMs = timeline.startOf(state.currentSentence),
+            durationMs = timeline.totalMs,
+            canGoBack = state.currentSentence > 0,
+            canGoForward = state.currentSentence < doc.sentences.lastIndex,
+        )
+    }
+
     override fun onCleared() {
         // flush=true (commit) because viewModelScope is already cancelled here.
         persistResumeNow(_uiState.value.currentSentence, flush = true)
+        media.release()
         engine.shutdown()
     }
 

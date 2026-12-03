@@ -72,6 +72,27 @@ shutdown/selectVoice) so the UI is independent of the engine. `SystemTtsEngine` 
   second at 1×), speech rate and cadence pauses, and land on the nearest sentence start — the engine exposes no
   audio timeline and can only start speaking at an utterance boundary.
 
+## Lock screen and media controls
+
+Two layers, both without permissions:
+
+1. **System media controls.** A platform `MediaSession` plus a `MediaStyle` notification gives the standard
+   lock-screen / notification-shade player (the surface Spotify uses), headset buttons and Bluetooth controls.
+   It shows the title, a generated cover (`CoverArt`), an estimated, seekable progress bar, and — the most
+   Android 13+ allows — play/pause, page Back/Next, −10 s and +10 s. Media-session notifications are exempt
+   from the notification permission, and there is no foreground service (it would require permissions).
+2. **Lock-screen player.** While reading aloud, the activity is allowed to show over the keyguard
+   (`setShowWhenLocked`). When the phone is locked, it renders only `LockScreenPlayer`: cover, title, page,
+   the current sentence, progress bar with elapsed/remaining time, Back / Play-Pause / Next and all six time
+   skips. *Unlock* asks the system to unlock (`requestDismissKeyguard`) before the full app returns.
+
+Headset and Bluetooth buttons need one more step: Android routes them to the app it sees playing audio, and
+speech is played by the TTS engine's process, not Lector's. While reading, Lector therefore loops a silent
+`AudioTrack` in its own process (`MediaButtonAnchor`), which makes it the media-button target; it stops with
+playback.
+
+Progress and seeking use `Timeline`, the same per-sentence time estimates as the time skips.
+
 ## State & UI
 
 A single `ReaderViewModel` owns one immutable `ReaderUiState` in a `StateFlow`. It orchestrates importer,
@@ -106,5 +127,5 @@ Backup and device transfer are disabled for all data domains.
 
 ## Known limitations
 
-No OCR; no foreground service / media notification (playback relies on the app being alive); pagination
+No OCR; no foreground service (playback relies on the app process staying alive); pagination
 is recomputed on size changes; UI strings are not externalised for translation.
