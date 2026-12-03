@@ -1,15 +1,19 @@
-# Lector
+# Lector - San
 
 **Read any text, PDF, or EPUB aloud — free, private, offline.**
 
-Lector reads your documents aloud using your device's own text-to-speech voices. Open
+Lector - San reads your documents aloud using your device's own text-to-speech voices. Open
 a TXT, Markdown, EPUB, or PDF — a single file or a whole folder — or paste text, or
-share to Lector from any app. It turns the text into a clean, paged reader and reads
+share to Lector - San from any app. It turns the text into a clean, paged reader and reads
 it to you, highlighting the current sentence as it goes.
+
+Lector - San is a modified version of [Lector](https://github.com/QuantEmber/lector) by
+QuantEmber — thank you! It adds time skips, a lock-screen player, headset controls, settings
+(theme, text size, pauses, privacy mode) and more; see [docs/](docs/README.md).
 
 ## Features
 - Reads TXT, Markdown, EPUB, PDF, and other text files
-- A real library: scan a folder and Lector remembers your books
+- A real library: scan a folder and Lector - San remembers your books
 - Picks up where you left off in every document
 - Page view with a slider to move through a whole book
 - Adjustable speed, sleep timer, background-friendly controls
@@ -32,4 +36,4 @@ Standard Gradle + Kotlin + Jetpack Compose; no proprietary dependencies.
   (Apache-2.0), for PDF text extraction.
 
 ## License
-[GNU GPL v3.0](LICENSE). Contributions welcome.
+[GNU GPL v3.0](LICENSE), the same license as the original Lector. Contributions welcome.

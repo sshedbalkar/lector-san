@@ -1,6 +1,6 @@
 # Building from the command line
 
-Step-by-step guide to building Lector APKs from a terminal, with no IDE. For toolchain versions,
+Step-by-step guide to building Lector - San APKs from a terminal, with no IDE. For toolchain versions,
 signing, reproducibility and shrinking details, see [build.md](build.md).
 
 ## Quick start (Linux x86_64)

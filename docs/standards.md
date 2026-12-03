@@ -69,5 +69,5 @@ history are recorded in [`context/decisions.md`](../context/decisions.md).
 
 - Imperative or descriptive summary line; area prefix where helpful (`Text cleanup: …`, `Library …`,
   `Comments: …`, `fdroid: …`).
-- Release commits: `Lector vX.Y.Z — <summary> (versionCode N)`.
+- Release commits: `Lector - San vX.Y.Z — <summary> (versionCode N)`.
 - Mention issue numbers being fixed (`(#4, #7, #9)`).

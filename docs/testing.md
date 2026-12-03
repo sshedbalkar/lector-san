@@ -47,16 +47,16 @@ Run on a real device or emulator with a TTS engine installed (and once with none
 - [ ] Privacy mode on → lock-screen player and system card show "Reading aloud", neutral cover, no sentence.
 - [ ] Lock-screen player off → locking while reading shows the normal lock screen (system card only).
 - [ ] Keep screen on: off → screen times out while reading; on → stays awake; also after a lock-screen round trip.
-- [ ] Lock the phone while reading aloud → Lector's lock-screen player appears on wake; every button works; pausing
+- [ ] Lock the phone while reading aloud → Lector - San's lock-screen player appears on wake; every button works; pausing
       keeps it; *Unlock* asks for the PIN/biometric and returns to the reader.
 - [ ] Lock while paused or outside the reader → normal lock screen with the system media player (title, cover,
       play/pause, Back/Next, ±10 s, seek bar).
-- [ ] While another media app was last used: start Lector, then headset/Bluetooth play/pause pauses and resumes Lector.
+- [ ] While another media app was last used: start Lector - San, then headset/Bluetooth play/pause pauses and resumes Lector - San.
 - [ ] Small screen (e.g. `adb shell wm size 720x1280; wm density 320`) and light mode: reader controls and
       lock-screen player fit; long titles end with “…”. Restore with `wm size reset; wm density reset`.
 - [ ] Screen stays on while playing and times out normally when paused.
 - [ ] Incoming call / other audio app → playback stops; unplugging headphones stops playback.
 - [ ] Rotate during playback → position kept. Kill app → reopen document resumes at saved sentence.
-- [ ] Share text from another app and use the text-selection "Lector" action.
+- [ ] Share text from another app and use the text-selection "Lector - San" action.
 - [ ] Large book (thousands of sentences): opening, paging and seeking stay responsive.
 - [ ] Light and dark themes render correctly.

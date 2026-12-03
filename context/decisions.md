@@ -91,6 +91,9 @@ Active · 2026-12-03. Settings → Credits: original app Lector by QuantEmber (p
 ### D-029 — This app is "Lector - San" in context, commits and credits
 Active · 2026-12-03. Context notes and `CLAUDE.md` call the app Lector - San; "Lector" means the original upstream app (or a code identifier). Earlier entries in this log say "Lector" for this app; read them as Lector - San (history is not rewritten). Release commit subjects: `Lector - San vX.Y.Z — summary (versionCode N)`. Credits also link this version: github.com/sshedbalkar/lector-san. Why: user request; the fork is a distinct, credited product.
 
+### D-030 — README, store listing and docs say Lector - San
+Active · 2026-12-03. `README.md`, `PRIVACY_POLICY.md`, `fastlane/…/full_description.txt` and changelogs, and all of `docs/` call the app Lector - San, credit the original (README, store description, overview), and send contact/issues to github.com/sshedbalkar/lector-san. Kept as "Lector": references to the original app, and `fdroid/io.github.quantember.lector.yml` (the upstream recipe, building QuantEmber's repo). Store screenshots still show the old UI until recaptured. Why: user request; consistent public identity.
+
 ### Template
 ```
 ### D-0NN — Title

@@ -13,7 +13,7 @@ Procedures: [../../docs/command-line-build.md](../../docs/command-line-build.md)
 | `app/proguard-rules.pro` | PdfBox JP2 `-dontwarn` |
 | `scripts/setup-toolchain.sh` | One-time JDK 21 + SDK install to `~` (pinned, checksummed) |
 | `scripts/build.sh` | Finds JDK 17–21 + SDK, writes `local.properties`, runs targets |
-| `fastlane/metadata/android/en-US/` | Store text, screenshots, `changelogs/<versionCode>.txt` |
+| `fastlane/metadata/android/en-US/` | Store text (Lector - San, credits original; D-030), screenshots (old UI), `changelogs/<versionCode>.txt` |
 | `fdroid/io.github.quantember.lector.yml` | Recipe reference copy (stale: v0.6.0) |
 
 Current: 0.6.6 / versionCode 21. Release conventions: D-016.
