@@ -40,6 +40,8 @@ with a pure-Kotlin `:core` module (text extraction + sentence segmentation) and 
 - Never change `applicationId` (D-012); never commit keystores or `keystore.properties` (D-015).
 - Cleanup regexes must be bounded / linear-time, with timed tests (D-009).
 - No personal names or internal tracker ids in comments; public issue numbers only (D-017).
+- `context/` notes are minimal, efficient, non-redundant: terse fragments/tables, each fact in one
+  place, link instead of repeating (D-019).
 
 ## Keeping context alive
 
