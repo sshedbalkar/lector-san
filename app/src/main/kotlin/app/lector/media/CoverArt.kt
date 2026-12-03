@@ -22,7 +22,8 @@ object CoverArt {
         return Color.HSVToColor(floatArrayOf(hue, 0.55f, 0.62f))
     }
 
-    fun render(title: String, sizePx: Int = 512): Bitmap {
+    /** Cover for [title]; [brand] (the app name) is printed small along the bottom. */
+    fun render(title: String, brand: String, sizePx: Int = 512): Bitmap {
         val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val accent = accentColor(title)
@@ -42,14 +43,19 @@ object CoverArt {
         val baseline = size / 2 - (text.descent() + text.ascent()) / 2
         canvas.drawText(initials(title), size / 2, baseline, text)
 
-        val brand = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val brandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.argb(170, 255, 255, 255)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             textAlign = Paint.Align.CENTER
             textSize = size * 0.07f
             letterSpacing = 0.25f
         }
-        canvas.drawText("LECTOR", size / 2, size * 0.9f, brand)
+        // Shrink a long name to fit the cover width with a margin.
+        val label = brand.uppercase()
+        val maxWidth = size * 0.85f
+        val width = brandPaint.measureText(label)
+        if (width > maxWidth) brandPaint.textSize *= maxWidth / width
+        canvas.drawText(label, size / 2, size * 0.9f, brandPaint)
         return bitmap
     }
 

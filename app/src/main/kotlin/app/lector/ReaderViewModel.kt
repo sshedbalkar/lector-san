@@ -91,6 +91,7 @@ class ReaderViewModel(
     // in UI state, so it reset to 1.0x whenever the process died.
     private val prefs = application.getSharedPreferences("lector_prefs", Context.MODE_PRIVATE)
     private val settingsStore = SettingsStore(prefs)
+    private val appName = application.getString(R.string.app_name)
 
     private val _uiState = MutableStateFlow(
         ReaderUiState(
@@ -382,7 +383,7 @@ class ReaderViewModel(
         val hide = state.settings.privacyMode
         return MediaSnapshot(
             title = if (hide) PrivacyMode.TITLE else state.title ?: "Pasted text",
-            coverSeed = if (hide) PrivacyMode.COVER_SEED else state.title ?: "Pasted text",
+            coverSeed = if (hide) appName else state.title ?: "Pasted text",
             isPlaying = state.isPlaying,
             positionMs = timeline.startOf(state.currentSentence),
             durationMs = timeline.totalMs,

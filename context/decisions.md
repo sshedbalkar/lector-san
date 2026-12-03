@@ -50,7 +50,7 @@ Active · v0.6.1–0.6.2. `vcsInfo.include = false`; `dependenciesInfo` off. Why
 Active · v0.6.0. Sign only if gitignored `keystore.properties` exists; else unsigned.
 
 ### D-016 — Release conventions
-Active · v0.6.0. Bump `versionCode` + `versionName`; add `changelogs/<versionCode>.txt` ending "Still private, offline, zero permissions."; tag `v<versionName>`; commit `Lector vX.Y.Z — summary (versionCode N)`.
+Active, commit-subject part superseded by D-029 · v0.6.0. Bump `versionCode` + `versionName`; add `changelogs/<versionCode>.txt` ending "Still private, offline, zero permissions."; tag `v<versionName>`; commit `Lector vX.Y.Z — summary (versionCode N)`.
 
 ### D-017 — No personal names or private tracker ids in comments
 Active · 2026-11-30. Public issue numbers only.
@@ -65,7 +65,7 @@ Active · 2026-12-03. Everything in `context/` is written tersely: fragments, ta
 Active · 2026-12-03. No task is complete until the change is verified for stability (builds, no regressions), correctness (does what was asked, tests pass) and completion (nothing asked for left undone, notes/docs updated), and a verification report is presented at the end. Checks that cannot run are reported as not run, with the reason — never implied as passed. Procedure + report format: [docs/processes.md](../docs/processes.md#verification-and-report). Why: unverified changes ship regressions; the report makes the verification checkable.
 
 ### D-021 — Debug builds install side by side as "Lector - San"
-Active · 2026-12-03. Debug: `applicationIdSuffix = ".san"` (id `io.github.quantember.lector.san`), launcher label "Lector - San" via `manifestPlaceholders["appLabel"]`. Release id, label and APK bytes unchanged (verified identical checksum). Why: debug key differs from the published one; same id forced uninstalling the F-Droid app and losing its library.
+Partly superseded by D-027 (the label; the debug id suffix stays) · 2026-12-03. Debug: `applicationIdSuffix = ".san"` (id `io.github.quantember.lector.san`), launcher label "Lector - San" via `manifestPlaceholders["appLabel"]`. Release id, label and APK bytes unchanged (verified identical checksum). Why: debug key differs from the published one; same id forced uninstalling the F-Droid app and losing its library.
 
 ### D-022 — Time skips are estimated and sentence-granular
 Active · 2026-12-03. ±5 s / ±10 s / ±1 min buttons use `core/SpeechTimeline`: duration ≈ chars ÷ 15 chars/s ÷ rate + cadence pause; land on the nearest sentence start (tie → earlier); every press moves ≥ 1 sentence, except back from inside a sentence restarts it. Why: system TTS has no audio timeline and can only start at an utterance (sentence) boundary.
@@ -81,6 +81,15 @@ Active · 2026-12-03. Gear icon (Home/Library top bar, reader bottom bar; replac
 
 ### D-026 — Strip androidx.core's receiver permission
 Active · 2026-12-03. `AndroidManifest.xml` removes `${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (`<permission>` + `<uses-permission>`, `tools:node="remove"`) merged in by androidx.core. Only `ContextCompat.registerReceiver(…, RECEIVER_NOT_EXPORTED)` uses it (Android ≤ 12); no code calls that (dex-verified). APKs now declare and request zero permissions. Rule: register system-broadcast receivers with `Context.registerReceiver`; never `ContextCompat.registerReceiver` with NOT_EXPORTED (fails fast on ≤ 12 without the permission). Why: D-001 must hold literally.
+
+### D-027 — App name is one variable: "Lector - San"
+Active · 2026-12-03. `lector.appName` in `gradle.properties` → `resValue` `@string/app_name` (all build types). Launcher label, media-session artist, notification, cover brand, privacy cover seed and every in-app mention read it; never hard-code the name in UI. Internal identifiers (package `app.lector`, `Theme.Lector`, log/session tags, applicationId) unchanged. Supersedes D-021's label part. Why: the fork has its own name, changeable in one place.
+
+### D-028 — Credit the original app
+Active · 2026-12-03. Settings → Credits: original app Lector by QuantEmber (public handle only, D-017) with a link to github.com/QuantEmber/lector; notice that this is a modified version under GPL-3.0; open-source components (PdfBox-Android, AndroidX/Compose, Material icons — Apache-2.0). The link opens a browser only on tap; the app makes no connection. Why: attribution, and GPL-3.0 §5 asks modified versions to say so.
+
+### D-029 — This app is "Lector - San" in context, commits and credits
+Active · 2026-12-03. Context notes and `CLAUDE.md` call the app Lector - San; "Lector" means the original upstream app (or a code identifier). Earlier entries in this log say "Lector" for this app; read them as Lector - San (history is not rewritten). Release commit subjects: `Lector - San vX.Y.Z — summary (versionCode N)`. Credits also link this version: github.com/sshedbalkar/lector-san. Why: user request; the fork is a distinct, credited product.
 
 ### Template
 ```

@@ -14,7 +14,7 @@
 
 ## AppSettings (pure, tested)
 
-`AppSettings(theme, textSize, pauses, privacyMode, lockScreenPlayer, keepScreenOn)`; enums `ThemeMode`, `TextSize` (sp + line height), `PauseLength` (cadence factor 0.5 / 1 / 1.75). `encode()`/`decode(get)` ↔ string map, keys `lector.*`; unknown/corrupt → default per field. `SettingsStore(prefs)` loads/saves. `PrivacyMode.TITLE` / `COVER_SEED` (D-025).
+`AppSettings(theme, textSize, pauses, privacyMode, lockScreenPlayer, keepScreenOn)`; enums `ThemeMode`, `TextSize` (sp + line height), `PauseLength` (cadence factor 0.5 / 1 / 1.75). `encode()`/`decode(get)` ↔ string map, keys `lector.*`; unknown/corrupt → default per field. `SettingsStore(prefs)` loads/saves. `PrivacyMode.TITLE` (D-025); privacy cover seed is the app name.
 
 ## LibraryView (pure, tested)
 

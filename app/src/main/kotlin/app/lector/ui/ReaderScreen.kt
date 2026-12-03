@@ -53,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -67,6 +68,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.lector.R
 import app.lector.ReaderUiState
 import app.lector.ReaderViewModel
 import app.lector.Screen
@@ -117,7 +119,7 @@ fun ReaderScreen(viewModel: ReaderViewModel) {
             // Settings/Home moved there). Home/Library keep a conventional top bar.
             if (state.screen != Screen.READER) {
                 TopAppBar(
-                    title = { Text("Lector", maxLines = 1) },
+                    title = { Text(stringResource(R.string.app_name), maxLines = 1) },
                     actions = {
                         if (state.screen != Screen.HOME) TextButton(onClick = viewModel::showHome) { Text("Home") }
                         SettingsButton { showSettings = true }
@@ -332,7 +334,7 @@ private fun ReaderControls(
             // Moved-from-top navigation: title + Sleep + Home + Settings.
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
                 Text(
-                    state.title ?: "Lector",
+                    state.title ?: stringResource(R.string.app_name),
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -533,7 +535,7 @@ private fun LibraryScreen(
         } else if (state.library.isEmpty() && !state.scanning) {
             Text(
                 "Your library is empty. Tap “Add folder” to scan a folder of books; " +
-                    "Lector remembers everything it finds.",
+                    "${stringResource(R.string.app_name)} remembers everything it finds.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -617,13 +619,14 @@ private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
 @Composable
 private fun NoEngineNotice() {
     val context = LocalContext.current
+    val appName = stringResource(R.string.app_name)
     Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Text("No speech engine found", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
             Spacer(Modifier.height(6.dp))
             Text(
-                "Lector needs a text-to-speech engine to read aloud. Install one " +
-                    "(for example SherpaTTS or your device’s TTS), then reopen Lector.",
+                "$appName needs a text-to-speech engine to read aloud. Install one " +
+                    "(for example SherpaTTS or your device’s TTS), then reopen $appName.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )

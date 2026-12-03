@@ -93,7 +93,7 @@ class MediaSessionController(context: Context, private val commands: MediaComman
         val coverChanged = coverTitle != snapshot.coverSeed
         if (coverChanged) {
             coverTitle = snapshot.coverSeed
-            cover = CoverArt.render(snapshot.coverSeed)
+            cover = CoverArt.render(snapshot.coverSeed, brand = label)
         }
         if (coverChanged || lastMetadata != snapshot.title to snapshot.durationMs) {
             lastMetadata = snapshot.title to snapshot.durationMs

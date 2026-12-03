@@ -13,6 +13,7 @@ Others:
 - Show-over-lock only while reading aloud or while the lock-screen player is up; everything else stays behind the keyguard.
 - APK permissions must be empty: `aapt2 dump permissions <apk>` lists only the package (D-001, D-026). New library manifests can merge permissions in — check after dependency bumps.
 - No `ContextCompat.registerReceiver(…, RECEIVER_NOT_EXPORTED)`: its permission is stripped (D-026).
+- Never hard-code the app name in user-visible text: `R.string.app_name` (D-027). "Lector" literals in Credits refer to the original app.
 - Keep-screen-on only via `MainActivity.updateKeepScreenOn` (window flag); don't reintroduce `View.keepScreenOn`.
 - Pref keys (`lector.*`, `resume:<uri>`) are on-device schema; renaming loses user data.
 

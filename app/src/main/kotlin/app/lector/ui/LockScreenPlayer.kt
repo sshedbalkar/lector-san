@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -76,9 +77,10 @@ fun LockScreenPlayer(viewModel: ReaderViewModel, onUnlock: () -> Unit) {
     // Privacy mode: nothing on this screen reveals what is being read.
     val hide = state.settings.privacyMode
     val title = if (hide) PrivacyMode.TITLE else state.title ?: "Pasted text"
-    val coverSeed = if (hide) PrivacyMode.COVER_SEED else state.title ?: "Pasted text"
+    val appName = stringResource(R.string.app_name)
+    val coverSeed = if (hide) appName else state.title ?: "Pasted text"
     val accent = Color(CoverArt.accentColor(coverSeed))
-    val cover = remember(coverSeed) { CoverArt.render(coverSeed).asImageBitmap() }
+    val cover = remember(coverSeed, appName) { CoverArt.render(coverSeed, brand = appName).asImageBitmap() }
     val last = doc?.sentences?.lastIndex ?: 0
 
     // Estimated position: the current sentence's start, advanced in real time while playing.
@@ -132,7 +134,7 @@ fun LockScreenPlayer(viewModel: ReaderViewModel, onUnlock: () -> Unit) {
                     title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-                val page = if (state.pages.isNotEmpty()) "Page ${state.pageIndex + 1} of ${state.pages.size}" else "Lector"
+                val page = if (state.pages.isNotEmpty()) "Page ${state.pageIndex + 1} of ${state.pages.size}" else appName
                 Text(page, color = Dim, fontSize = 15.sp, maxLines = 1)
             }
 

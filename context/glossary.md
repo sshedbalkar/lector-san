@@ -2,6 +2,8 @@
 
 | Term | Meaning |
 |---|---|
+| Lector - San | This app: a modified version of Lector (by QuantEmber) |
+| Lector | The original upstream app (github.com/QuantEmber/lector, F-Droid); code identifiers keep the name |
 | SAF | Storage Access Framework; system picker yielding `content://` URIs, no permission needed |
 | Tree URI | Folder grant covering its files |
 | Persisted grant | `takePersistableUriPermission`; survives reboot |
@@ -15,6 +17,6 @@
 | Scrub | Slider drag: preview, seek on release |
 | Noisy | `ACTION_AUDIO_BECOMING_NOISY` (headphones unplugged) |
 | Media session | Platform object the system uses for lock-screen/shade/headset controls |
-| Lock-screen player | Lector's own player shown over the keyguard (`setShowWhenLocked`) |
+| Lock-screen player | Lector - San's own player shown over the keyguard (`setShowWhenLocked`) |
 | Timeline | Estimated start time of each sentence; drives progress bars and seeking |
 | Reproducible build | Rebuild yields byte-identical APK |

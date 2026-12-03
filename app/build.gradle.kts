@@ -14,6 +14,9 @@ val keystoreProps = Properties().apply {
     if (keystorePropsFile.exists()) keystorePropsFile.inputStream().use { load(it) }
 }
 
+// User-visible app name, defined once in gradle.properties (lector.appName).
+val appName: String = providers.gradleProperty("lector.appName").get()
+
 android {
     namespace = "app.lector"
     compileSdk = 35
@@ -46,16 +49,14 @@ android {
         versionCode = 21
         versionName = "0.6.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        manifestPlaceholders["appLabel"] = "Lector"
+        resValue("string", "app_name", appName)
     }
 
     buildTypes {
-        // Debug builds get their own id and launcher name so they install next to the
-        // published (F-Droid) Lector instead of conflicting with its signing key.
-        // Release is untouched: its id is permanent and its APK must stay reproducible.
+        // Debug builds get their own id so they install next to the published (F-Droid)
+        // Lector instead of conflicting with its signing key. Release keeps the permanent id.
         debug {
             applicationIdSuffix = ".san"
-            manifestPlaceholders["appLabel"] = "Lector - San"
         }
         release {
             isMinifyEnabled = true

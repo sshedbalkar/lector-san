@@ -8,7 +8,7 @@ Procedures: [../../docs/command-line-build.md](../../docs/command-line-build.md)
 | `build.gradle.kts` | Plugins `apply false` |
 | `gradle/libs.versions.toml` | Versions (AGP 8.7.0, Kotlin 2.0.21, Compose BOM 2024.12.01, PdfBox-Android 2.0.27.0); shared catalog, many entries unused |
 | `gradle/wrapper/gradle-wrapper.properties` | Gradle 8.14.3 |
-| `gradle.properties` | Build + configuration cache, 2 GB heap |
+| `gradle.properties` | Build + configuration cache, 2 GB heap; `lector.appName` (D-027) |
 | `app/build.gradle.kts` | Ids, version, R8, reproducibility (D-014), optional signing (D-015), debug id/label (D-021) |
 | `app/proguard-rules.pro` | PdfBox JP2 `-dontwarn` |
 | `scripts/setup-toolchain.sh` | One-time JDK 21 + SDK install to `~` (pinned, checksummed) |

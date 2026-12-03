@@ -18,11 +18,11 @@
 ## Manifest
 
 - No `<uses-permission>` (D-001); androidx.core's merged receiver permission is stripped with `tools:node="remove"` (D-026).
-- `android:label="${appLabel}"`: "Lector"; debug "Lector - San" (D-021).
+- `android:label="@string/app_name"` (generated from `lector.appName`, D-027).
 - `MediaActionReceiver`, `exported=false` (D-023).
 - `<queries>` `TTS_SERVICE`: required on Android 11+, else silent.
 - `allowBackup="false"` + `data_extraction_rules.xml` (D-004).
 
 ## Resources
 
-Vector adaptive + monochrome icon; `Theme.Lector` base theme (styling is Compose); `data_extraction_rules.xml`. No `strings.xml`: UI strings inline, English only.
+Vector adaptive + monochrome icon; `Theme.Lector` base theme (styling is Compose); `data_extraction_rules.xml`. No `strings.xml`: UI strings inline, English only; `app_name` is generated from `lector.appName` (D-027).

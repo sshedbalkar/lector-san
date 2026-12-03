@@ -29,7 +29,8 @@ Resume: every `RESUME_STEP = 10` sentences while playing; immediate on pause/see
 ## ReaderScreen
 
 - `Scaffold`: top bar on Home/Library; `ReaderControls` bottom bar on Reader. Dialogs: voice, sleep, import error.
-- Gear (`SettingsButton`) → `SettingsScreen` (full-screen `Dialog`; voice row opens `VoiceDialog`).
+- Gear (`SettingsButton`) → `SettingsScreen` (full-screen `Dialog`; voice row opens `VoiceDialog`; About; Credits: original-app and this-version links, D-028/D-029).
+- App name always `stringResource(R.string.app_name)` (D-027).
 - Reader text size from `settings.textSize`; pagination keyed on the style.
 - Pickers: `OpenMultipleDocuments(*/*)`, `OpenDocumentTree`.
 - `paginate`: greedy pages via `TextMeasurer`; yields every 120 sentences. Measurement constants must match render padding/gaps.

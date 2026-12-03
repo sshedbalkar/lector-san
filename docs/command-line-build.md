@@ -104,11 +104,22 @@ gradlew.bat test
 
 Backslashes in `local.properties` must be doubled (or use forward slashes).
 
-## 5. Outputs
+## 5. App name
+
+The user-visible name ("Lector - San") is set once, in `gradle.properties`:
+
+```properties
+lector.appName=Lector - San
+```
+
+It becomes `@string/app_name` for every build type. Override for a single build with
+`./gradlew :app:assembleDebug "-Plector.appName=Other Name"`.
+
+## 6. Outputs
 
 | Task | APK |
 |---|---|
-| debug | `app/build/outputs/apk/debug/app-debug.apk` (debug-signed, installable; id `….lector.san`, named "Lector - San") |
+| debug | `app/build/outputs/apk/debug/app-debug.apk` (debug-signed, installable; id `….lector.san`) |
 | release, no keystore | `app/build/outputs/apk/release/app-release-unsigned.apk` (must be signed before install) |
 | release, with keystore | `app/build/outputs/apk/release/app-release.apk` |
 | tests | reports in `core/build/reports/tests/` and `app/build/reports/tests/` |
@@ -124,12 +135,12 @@ Inspect an APK:
 ~/Android/Sdk/build-tools/34.0.0/aapt2 dump badging app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
-## 6. Expected first-build time
+## 7. Expected first-build time
 
 About 3 minutes on a typical machine (downloads + R8); incremental builds take seconds thanks to the build
 and configuration caches.
 
-## 7. Troubleshooting
+## 8. Troubleshooting
 
 | Symptom | Fix |
 |---|---|
