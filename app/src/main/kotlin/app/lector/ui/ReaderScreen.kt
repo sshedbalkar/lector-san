@@ -42,7 +42,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -55,7 +54,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -68,6 +66,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.lector.ReaderUiState
 import app.lector.ReaderViewModel
 import app.lector.Screen
@@ -97,28 +96,7 @@ fun ReaderScreen(viewModel: ReaderViewModel) {
     val state by viewModel.uiState.collectAsState()
     var showVoices by remember { mutableStateOf(false) }
     var showSleep by remember { mutableStateOf(false) }
-
-    // Hold the screen awake while audio is actually playing. Without this the
-    // display times out mid-chapter and the lock screen puts the transport
-    // controls behind an unlock — the reading keeps going, but you can't reach
-    // pause without authenticating.
-    //
-    // Scoped to isPlaying, NOT to "the reader is open": pause and the normal
-    // timeout returns immediately, so the cost is bounded by real listening
-    // time. The sleep timer stopping playback releases it for free.
-    //
-    // FLAG_KEEP_SCREEN_ON is a WINDOW flag and needs no permission — which is
-    // why it, and not PowerManager.WakeLock, is the right tool here. WAKE_LOCK
-    // is auto-granted and never prompts, so it looks free, but it would still
-    // appear in Lector's permission listing and quietly falsify the manifest's
-    // "Lector requests NO permissions". It also cannot leak: the flag is
-    // released by onDispose and again by the framework when the window loses
-    // focus, whereas an unreleased WakeLock keeps the device awake until reboot.
-    val view = LocalView.current
-    DisposableEffect(state.isPlaying) {
-        view.keepScreenOn = state.isPlaying
-        onDispose { view.keepScreenOn = false }
-    }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
 
     // Pages live in the ViewModel so the reading pane, the bottom controls and the
     // lock-screen controls all agree.
@@ -136,13 +114,13 @@ fun ReaderScreen(viewModel: ReaderViewModel) {
     Scaffold(
         topBar = {
             // Reader has no top bar — its controls live at the bottom (title/Sleep/
-            // Voice/Home moved there). Home/Library keep a conventional top bar.
+            // Settings/Home moved there). Home/Library keep a conventional top bar.
             if (state.screen != Screen.READER) {
                 TopAppBar(
                     title = { Text("Lector", maxLines = 1) },
                     actions = {
-                        if (state.voices.isNotEmpty()) TextButton(onClick = { showVoices = true }) { Text("Voice") }
                         if (state.screen != Screen.HOME) TextButton(onClick = viewModel::showHome) { Text("Home") }
+                        SettingsButton { showSettings = true }
                     },
                 )
             }
@@ -157,7 +135,7 @@ fun ReaderScreen(viewModel: ReaderViewModel) {
                     onScrub = { scrub = it },
                     onScrubCommit = { scrub?.let { v -> viewModel.seekTo(v.toInt()) }; scrub = null },
                     onSleep = { showSleep = true },
-                    onVoice = { showVoices = true },
+                    onSettings = { showSettings = true },
                 )
             }
         },
@@ -191,6 +169,14 @@ fun ReaderScreen(viewModel: ReaderViewModel) {
         }
     }
 
+    if (showSettings) {
+        SettingsScreen(
+            state = state,
+            onChange = viewModel::updateSettings,
+            onVoice = { showVoices = true },
+            onClose = { showSettings = false },
+        )
+    }
     if (showVoices) {
         VoiceDialog(state.voices, state.selectedVoiceId, { viewModel.selectVoice(it); showVoices = false }) { showVoices = false }
     }
@@ -220,7 +206,8 @@ private fun PagedReader(
     modifier: Modifier = Modifier,
 ) {
     val measurer = rememberTextMeasurer()
-    val style = MaterialTheme.typography.bodyLarge
+    val size = state.settings.textSize
+    val style = MaterialTheme.typography.bodyLarge.copy(fontSize = size.fontSp.sp, lineHeight = size.lineHeightSp.sp)
     val density = LocalDensity.current
 
     BoxWithConstraints(modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 8.dp)) {
@@ -236,7 +223,7 @@ private fun PagedReader(
         // Paginate off the frame: measuring a whole book can take a moment, so we
         // yield periodically to keep the UI responsive (same large-doc lesson as
         // the playback fix).
-        LaunchedEffect(document, textWidthPx, heightPx) {
+        LaunchedEffect(document, textWidthPx, heightPx, style) {
             if (textWidthPx <= 0 || heightPx <= 0) return@LaunchedEffect
             onPages(paginate(document.sentences, textWidthPx, heightPx, style, measurer, itemVPadPx, paraGapPx, gapPx))
         }
@@ -330,7 +317,7 @@ private fun ReaderControls(
     onScrub: (Float) -> Unit,
     onScrubCommit: () -> Unit,
     onSleep: () -> Unit,
-    onVoice: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     val lastIndex = state.document?.sentences?.lastIndex ?: 0
     val displaySentence = (scrub?.toInt() ?: state.currentSentence).coerceIn(0, maxOf(0, lastIndex))
@@ -342,7 +329,7 @@ private fun ReaderControls(
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
-            // Moved-from-top navigation: title + Sleep + Voice + Home.
+            // Moved-from-top navigation: title + Sleep + Home + Settings.
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
                 Text(
                     state.title ?: "Lector",
@@ -354,8 +341,8 @@ private fun ReaderControls(
                 TextButton(onClick = onSleep) {
                     Text(if (state.sleepMinutes > 0) "Sleep ${state.sleepMinutes}m" else "Sleep")
                 }
-                if (state.voices.isNotEmpty()) TextButton(onClick = onVoice) { Text("Voice") }
                 TextButton(onClick = viewModel::showHome) { Text("Home") }
+                SettingsButton(onSettings)
             }
 
             // Speed options. Scrolls sideways on narrow screens instead of squeezing a chip's
@@ -580,7 +567,7 @@ private fun EntryRow(entry: LibraryEntry, onClick: () -> Unit) {
 // ── Dialogs & shared bits ─────────────────────────────────────────────────────
 
 @Composable
-private fun VoiceDialog(voices: List<VoiceOption>, selectedId: String?, onSelect: (String?) -> Unit, onDismiss: () -> Unit) {
+internal fun VoiceDialog(voices: List<VoiceOption>, selectedId: String?, onSelect: (String?) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },

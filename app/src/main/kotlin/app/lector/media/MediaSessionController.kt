@@ -20,6 +20,8 @@ import app.lector.R
 /** What the system media controls show; null = nothing open (controls removed). */
 data class MediaSnapshot(
     val title: String,
+    /** Seed for the generated cover (the title, or a neutral word in privacy mode). */
+    val coverSeed: String,
     val isPlaying: Boolean,
     val positionMs: Long,
     val durationMs: Long,
@@ -88,11 +90,12 @@ class MediaSessionController(context: Context, private val commands: MediaComman
             lastMetadata = null
             return
         }
-        if (coverTitle != snapshot.title) {
-            coverTitle = snapshot.title
-            cover = CoverArt.render(snapshot.title)
+        val coverChanged = coverTitle != snapshot.coverSeed
+        if (coverChanged) {
+            coverTitle = snapshot.coverSeed
+            cover = CoverArt.render(snapshot.coverSeed)
         }
-        if (lastMetadata != snapshot.title to snapshot.durationMs) {
+        if (coverChanged || lastMetadata != snapshot.title to snapshot.durationMs) {
             lastMetadata = snapshot.title to snapshot.durationMs
             session.setMetadata(
                 MediaMetadata.Builder()
@@ -107,7 +110,7 @@ class MediaSessionController(context: Context, private val commands: MediaComman
         session.isActive = true
 
         // Rebuild the notification only when what it shows changes, not on every sentence.
-        val key = listOf(snapshot.title, snapshot.isPlaying, snapshot.canGoBack, snapshot.canGoForward)
+        val key = listOf(snapshot.title, snapshot.coverSeed, snapshot.isPlaying, snapshot.canGoBack, snapshot.canGoForward)
         if (key != lastNotified) {
             lastNotified = key
             notifications.notify(NOTIFICATION_ID, notification(snapshot))

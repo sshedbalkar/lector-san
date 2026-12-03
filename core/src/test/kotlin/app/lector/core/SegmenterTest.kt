@@ -91,4 +91,12 @@ class SegmenterTest {
         assertTrue(cadence.pauseAfter(para, 1.0f) > cadence.pauseAfter(mid, 1.0f))
         assertTrue(cadence.pauseAfter(mid, 2.0f) < cadence.pauseAfter(mid, 1.0f))
     }
+
+    @Test
+    fun `scaled cadence multiplies both pauses`() {
+        val base = ReadingCadence(interSentencePauseMs = 200, paragraphPauseMs = 600)
+        assertEquals(ReadingCadence(100, 300), base.scaled(0.5f))
+        assertEquals(ReadingCadence(350, 1050), base.scaled(1.75f))
+        assertEquals(base, base.scaled(1.0f))
+    }
 }

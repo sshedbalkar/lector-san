@@ -25,6 +25,12 @@ data class ReadingCadence(
         return scaleWithRate(base, rate)
     }
 
+    /** The same policy with every pause multiplied by [factor] (user setting: short/normal/long). */
+    fun scaled(factor: Float): ReadingCadence = ReadingCadence(
+        interSentencePauseMs = (interSentencePauseMs * factor).toLong(),
+        paragraphPauseMs = (paragraphPauseMs * factor).toLong(),
+    )
+
     private fun scaleWithRate(baseMs: Long, rate: Float): Long =
         (baseMs / rate.coerceIn(0.5f, 4.0f)).toLong()
 }

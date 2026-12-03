@@ -4,10 +4,11 @@ JUnit 4, JVM only. No instrumented tests, no CI. Conventions and manual checklis
 
 | Suite | Path | Covers |
 |---|---|---|
-| `SegmenterTest` | `core/src/test/kotlin/app/lector/core/` | Offsets, abbreviations, hard split, paragraphs, cadence |
+| `SegmenterTest` | `core/src/test/kotlin/app/lector/core/` | Offsets, abbreviations, hard split, paragraphs, cadence + `scaled` |
 | `TextExtractorTest` | same | Extensions, HTML/RTF, sniffing, EPUB order/paths |
 | `SpeechTimelineTest` | same | Time-skip estimates, nearest start, ≥ 1 sentence, clamps, rate; `Timeline` starts/total/`sentenceAt` |
 | `TextCleanupTest` | same | #4, #7, #9; linear-time timeouts (D-009) |
+| `AppSettingsTest` | `app/src/test/kotlin/app/lector/data/` | Defaults, save/load round trip, corrupt values |
 | `LibraryViewTest` | `app/src/test/kotlin/app/lector/data/` | Sorts, search |
 
 Run: `./gradlew test` (or `:core:test`, `:app:testDebugUnitTest`).

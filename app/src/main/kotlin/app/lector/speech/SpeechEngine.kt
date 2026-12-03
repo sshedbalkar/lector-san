@@ -52,6 +52,9 @@ interface SpeechEngine {
     /** Stop speech immediately. The caller retains the resume position. */
     fun stop()
 
+    /** Use [cadence] for the pauses after sentences queued from now on. */
+    fun setCadence(cadence: app.lector.core.ReadingCadence)
+
     /** Release all engine resources. The instance is unusable afterwards. */
     fun shutdown()
 }

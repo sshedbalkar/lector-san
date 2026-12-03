@@ -93,6 +93,16 @@ playback.
 
 Progress and seeking use `Timeline`, the same per-sentence time estimates as the time skips.
 
+## Settings
+
+`AppSettings` (theme, text size, pause length, privacy mode, lock-screen player, keep screen on) is a pure data
+class that encodes to and decodes from a string map, so persistence rules are unit-tested; unknown or corrupt
+stored values fall back to defaults field by field. The ViewModel applies changes immediately: pause length
+rescales `ReadingCadence` for the engine and the time estimates; text size re-paginates the reader; theme is
+applied at the activity root; privacy mode replaces the title, cover and current sentence on the lock-screen
+player and in the media session ("Reading aloud"). The settings screen is a full-screen dialog, so reading
+continues underneath.
+
 ## State & UI
 
 A single `ReaderViewModel` owns one immutable `ReaderUiState` in a `StateFlow`. It orchestrates importer,
