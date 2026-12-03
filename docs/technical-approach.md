@@ -1,0 +1,107 @@
+# Technical approach
+
+## Stack
+
+Kotlin 2.0 (K2) · Jetpack Compose with Material 3 · AndroidX Lifecycle (ViewModel, `SavedStateHandle`)
+· Kotlin coroutines & `StateFlow` · Android `TextToSpeech` · Storage Access Framework + `DocumentFile`
+· PdfBox-Android · Gradle (Kotlin DSL) with a version catalog · JUnit 4.
+
+Deliberately **not** used: dependency-injection frameworks, navigation libraries, databases, serialization
+libraries, network stacks. The app is small enough that direct construction and a single state object are
+clearer, and fewer dependencies keeps the F-Droid build simple and auditable.
+
+## Module structure
+
+```
+:core  (Kotlin/JVM, no Android)   ← text extraction, cleanup, segmentation, cadence
+  ▲
+:app   (Android application)      ← SAF import, PDF, persistence, TTS, Compose UI
+```
+
+Keeping the reading model in a plain JVM module means the trickiest logic (parsing untrusted documents,
+finding sentence boundaries) is tested with fast, deterministic unit tests and cannot accidentally pick
+up a platform dependency.
+
+## The text pipeline
+
+```
+content:// URI ──DocumentImporter──▶ bytes (≤ 40 MB, enforced on the stream)
+     │
+     ├─ .pdf ───────────────▶ PdfExtractor (PdfBox, text layer, sorted by position)
+     ├─ known extension ────▶ TextExtractor.extract
+     │                          ├─ epub → unzip → container.xml → OPF manifest+spine → htmlToText per chapter
+     │                          ├─ html → htmlToText (drop script/style & footnote markers, blocks→newlines, entities)
+     │                          ├─ md   → MarkdownText.toSpeakable (strip syntax, keep words)
+     │                          ├─ rtf  → strip control words/groups
+     │                          └─ other→ decodeText (BOM-aware)
+     └─ unknown extension ──▶ looksLikeText ? decodeText : reject
+                                   │
+                                   ▼
+                         Segmenter.segment(text) → Document(rawText, sentences[])
+```
+
+**Segmentation** starts from the ICU/JDK `BreakIterator` (UAX #29), then repairs its common mistake of
+splitting after abbreviations: title abbreviations (Dr., Mr., Prof., …) always join the following text;
+conditional ones (etc., e.g., p.m., no., …) join only when the next fragment continues the sentence
+(lowercase or digit). Merges are capped at 400 characters. Finally, any sentence over 3 800 characters is
+split at a word boundary, because Android TTS silently drops text above its 4 000-character limit.
+Every sentence keeps absolute character offsets into the original text.
+
+**Defensive parsing.** Documents are untrusted input. All cleanup regular expressions use bounded
+repetition so worst-case cost is linear; extremely long Markdown lines skip pair matching entirely; file
+size is capped on the stream; EPUB paths are normalised. Timed unit tests guard the linear-time property.
+
+## Speech
+
+`SpeechEngine` is an interface (status, speaking, position, finished, voices, selected voice; speak/stop/
+shutdown/selectVoice) so the UI is independent of the engine. `SystemTtsEngine` implements it on Android's
+`TextToSpeech`:
+
+- Each sentence is its own utterance, followed by a silent utterance whose length comes from
+  `ReadingCadence` (180 ms between sentences, 550 ms at paragraph ends, divided by the speech rate).
+- Only six sentences are queued ahead; each completion refills one. This keeps play/seek instant on
+  book-length documents (enqueueing everything caused ANRs).
+- Utterance ids embed a generation counter; any callback from an older `speak()`/`stop()` is ignored.
+  Queue mutation happens only on the main looper.
+- Word-level highlighting uses `onRangeStart` where the engine supports it; otherwise sentence-level.
+- Audio focus is requested for transient playback; losing focus or unplugging headphones stops speech.
+- Voices are filtered to installed, offline ones and given stable unique ids (`name|locale`), with
+  backward-compatible resolution of older saved ids.
+- Android TTS has no pause; pause is stop, and resume restarts the current sentence.
+
+## State & UI
+
+A single `ReaderViewModel` owns one immutable `ReaderUiState` in a `StateFlow`. It orchestrates importer,
+library, segmenter and engine, and folds engine flows into state. The UI is a single Compose entry point
+(`ReaderScreen`) that switches between Home, Library and Reader based on a `Screen` enum.
+
+The reader paginates at runtime: it measures each sentence with Compose's `TextMeasurer` at the actual
+text width and packs sentences greedily into pages that fit the available height, yielding periodically
+so large books don't freeze the UI. The measurement constants must mirror the render paddings.
+
+Theme: custom warm "paper" light scheme and "dim study" dark scheme, serif 19 sp body with 32 sp line
+height.
+
+## Persistence
+
+| Data | Storage | Notes |
+|---|---|---|
+| Library catalog | `files/library.json` (org.json) | Written atomically (temp file + rename) only on add/open |
+| Resume positions | SharedPreferences `lector_prefs`, `resume:<uri>` | Throttled to every 10 sentences while playing; immediate on pause/seek; committed on exit |
+| Speed, sort, voice | `lector_prefs` (`lector.speed`, `lector.librarySort`, `lector.selectedVoiceId`) | |
+| Current sentence over process death | `SavedStateHandle` | |
+| File/folder access | Persisted SAF URI permissions | |
+
+Backup and device transfer are disabled for all data domains.
+
+## Platform integration
+
+- Manifest declares **no permissions**. It declares a `<queries>` entry for the TTS service (required on
+  Android 11+), and intent filters for `SEND text/plain` and `PROCESS_TEXT`.
+- `launchMode="singleTask"`; new shares arrive via `onNewIntent`.
+- Keep-screen-on uses the window flag while playing (no `WAKE_LOCK`).
+
+## Known limitations
+
+No OCR; no foreground service / media notification (playback relies on the app being alive); pagination
+is recomputed on size changes; UI strings are not externalised for translation.

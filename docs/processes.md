@@ -1,0 +1,53 @@
+# Processes
+
+## Development workflow
+
+1. Branch from `master` (the default branch).
+2. Make the change; keep pure logic in `:core` (or pure-Kotlin files) and add/extend unit tests.
+3. Run `./gradlew test` and build a debug APK (`./gradlew :app:assembleDebug`); test on a device or
+   emulator with at least one TTS engine installed (see [testing.md](testing.md) for the manual checklist).
+4. Update `context/` notes for any module you touched; record durable decisions in
+   `context/decisions.md`; update `docs/` if user-visible behaviour, build, or process changed.
+5. Commit with a descriptive message (see [standards.md](standards.md#commit-messages)) and open a PR.
+
+There is currently **no CI**; contributors run tests locally.
+
+## Issues
+
+Bugs and feature requests go to the upstream issue tracker (GitHub). Fixes reference issue numbers in
+commits, comments and test names (e.g. `TextCleanupTest` covers #4, #7, #9).
+
+## Release process
+
+1. **Bump the version** in `app/build.gradle.kts`: increment `versionCode` (monotonic; gaps are allowed)
+   and set `versionName` (`MAJOR.MINOR.PATCH`).
+2. **Write the changelog** at `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`
+   (plain text, short bullets, user language, F-Droid limit ~500 chars). By convention it ends with
+   *"Still private, offline, zero permissions."*
+3. Update store text if needed: `short_description.txt`, `full_description.txt`, screenshots in `images/`.
+4. Update `README.md` / `PRIVACY_POLICY.md` if behaviour relevant to them changed (bump the policy's
+   "Last updated" date when its content changes).
+5. Run tests and build the release: `./gradlew :app:assembleRelease`.
+6. Commit: `Lector vX.Y.Z — <summary> (versionCode N)`.
+7. **Tag** the commit `vX.Y.Z` and push the tag. F-Droid uses `UpdateCheckMode: Tags` and
+   `AutoUpdateMode: Version`, so a new tag triggers its build of `subdir: app`.
+8. F-Droid builds from source and, because builds are reproducible, verifies against the developer-signed
+   APK. Do not introduce anything that makes the APK depend on the build environment (see
+   [build.md](build.md#reproducibility)).
+
+The `fdroid/io.github.quantember.lector.yml` file in this repo is a reference copy of the recipe; the
+live recipe is maintained in the F-Droid data repository.
+
+## Adding a dependency
+
+1. Confirm it is FOSS, has no proprietary transitive dependencies, and needs no permissions or network.
+2. Add it to `gradle/libs.versions.toml` and reference it via `libs.…` in the module build file.
+3. If R8 warns about optional classes, add a targeted `-dontwarn` to `app/proguard-rules.pro` with a comment.
+4. Mention it in `README.md` if it is a runtime dependency, and record the decision in `context/decisions.md`.
+
+## Documentation upkeep
+
+- `CLAUDE.md` → entry point for AI assistants; points to `context/`.
+- `context/` → routing notes + decisions log; must track the code.
+- `docs/` → human documentation.
+- The code is always the source of truth; documentation that drifts is a bug — fix it in the same change.

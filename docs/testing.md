@@ -1,0 +1,47 @@
+# Testing
+
+## Strategy
+
+The riskiest logic — parsing untrusted documents and finding sentence boundaries — lives in the pure-JVM
+`:core` module and is covered by fast unit tests. Android-bound code (TTS, SAF, PdfBox, Compose) is kept
+thin and verified manually on devices. When logic can be separated from Android, it is (e.g. library
+search/sort in `LibraryView`), so it can be unit-tested too.
+
+## Automated suites (JUnit 4)
+
+| Suite | Module | What it checks |
+|---|---|---|
+| `SegmenterTest` | `:core` | Exact offsets, abbreviation handling, conditional merges, hard split under the TTS limit, paragraph detection, empty input, cadence scaling |
+| `TextExtractorTest` | `:core` | Extension detection, HTML and RTF stripping, binary sniffing, EPUB spine order and relative paths (EPUBs built in-memory) |
+| `TextCleanupTest` | `:core` | Entity decoding (#7), footnote-marker removal (#4), Markdown stripping (#9), linear-time guards with timeouts |
+| `LibraryViewTest` | `:app` | All sort orders, accent/case-insensitive multi-word search, sort persistence round trip |
+
+```bash
+./gradlew test
+```
+
+## Writing tests
+
+- Name tests as behaviour sentences in backticks.
+- Bug fix → regression test (`issue N - …` when there is an issue number).
+- New regex or parser → include an adversarial input with `@Test(timeout = 3000)`.
+- Assert offsets with `rawText.substring(start, end) == sentence.text` when touching segmentation.
+
+## Manual test checklist (before a release)
+
+Run on a real device or emulator with a TTS engine installed (and once with none, to see the notice).
+
+- [ ] Open TXT, Markdown, EPUB, PDF (text and scanned), HTML, RTF, a UTF-16 file, and an unknown-extension text file.
+- [ ] A > 40 MB file shows the size message, not a crash.
+- [ ] Multi-select several files → they appear in the Library.
+- [ ] Open folder → recursive scan populates the Library; search and each sort order work; sort survives restart.
+- [ ] Listen / Pause / Back / Next / scrubber / tap-to-seek; highlight follows speech.
+- [ ] Change speed while playing; restart app → speed remembered.
+- [ ] Voice dialog lists voices without crashing; chosen voice survives restart.
+- [ ] Sleep timer stops playback.
+- [ ] Screen stays on while playing and times out normally when paused.
+- [ ] Incoming call / other audio app → playback stops; unplugging headphones stops playback.
+- [ ] Rotate during playback → position kept. Kill app → reopen document resumes at saved sentence.
+- [ ] Share text from another app and use the text-selection "Lector" action.
+- [ ] Large book (thousands of sentences): opening, paging and seeking stay responsive.
+- [ ] Light and dark themes render correctly.
