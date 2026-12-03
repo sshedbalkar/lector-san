@@ -19,7 +19,7 @@ Required for every codebase change (decision D-020).
 
 | Dimension | Checks (run what applies to the change) |
 |---|---|
-| Stability | `./gradlew :app:assembleDebug` builds; `./gradlew :app:assembleRelease` when build config, dependencies or R8 rules change; no new warnings introduced |
+| Stability | `./gradlew :app:assembleDebug` builds; `aapt2 dump permissions` on the APK lists no permissions; `./gradlew :app:assembleRelease` when build config, dependencies or R8 rules change; no new warnings introduced |
 | Correctness | `./gradlew test` passes; new/changed logic has tests (regression test for each fix); Android-bound changes exercised on a device/emulator using the [manual checklist](testing.md#manual-test-checklist-before-a-release) items they affect |
 | Completion | Every part of the request done; no TODOs or stubs left behind; `context/` and `docs/` updated; decisions in [`context/decisions.md`](../context/decisions.md) respected |
 | Docs-only changes | All relative links resolve; content matches the code |
@@ -69,8 +69,10 @@ live recipe is maintained in the F-Droid data repository.
 
 1. Confirm it is FOSS, has no proprietary transitive dependencies, and needs no permissions or network.
 2. Add it to `gradle/libs.versions.toml` and reference it via `libs.…` in the module build file.
-3. If R8 warns about optional classes, add a targeted `-dontwarn` to `app/proguard-rules.pro` with a comment.
-4. Mention it in `README.md` if it is a runtime dependency, and record the decision in `context/decisions.md`.
+3. Check the merged manifest added no permissions (`aapt2 dump permissions`); strip library-added ones with
+   `tools:node="remove"` only after confirming nothing uses them.
+4. If R8 warns about optional classes, add a targeted `-dontwarn` to `app/proguard-rules.pro` with a comment.
+5. Mention it in `README.md` if it is a runtime dependency, and record the decision in `context/decisions.md`.
 
 ## Documentation upkeep
 
