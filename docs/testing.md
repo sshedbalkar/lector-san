@@ -59,4 +59,5 @@ Run on a real device or emulator with a TTS engine installed (and once with none
 - [ ] Rotate during playback → position kept. Kill app → reopen document resumes at saved sentence.
 - [ ] Share text from another app and use the text-selection "Lector - San" action.
 - [ ] Large book (thousands of sentences): opening, paging and seeking stay responsive.
+- [ ] Home: Recent fills the space between the header and the paste box at any number of entries (0, 1, many → scrolls); paste box sits at the bottom; on a short/landscape window the page scrolls instead; typing in the paste box keeps it visible above the keyboard.
 - [ ] Light and dark themes render correctly.

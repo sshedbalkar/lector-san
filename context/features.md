@@ -35,7 +35,7 @@
 | Screen on while playing | `MainActivity.updateKeepScreenOn` | setting `keepScreenOn` |
 | Focus / headphones | `SystemTtsEngine` | — |
 | Library, search, sort | `LibraryScreen` | `LibraryStore`, `LibraryView` |
-| Recents | `HomeScreen` | `LibraryStore.recents` |
+| Recents | `HomeScreen` → `RecentList` (fills height, D-031) | `LibraryStore.recents` |
 | Resume | `openUri`, `persistResumeNow` | `LibraryStore.saveResume` |
 | No-engine notice | `NoEngineNotice` | `EngineStatus.FAILED` |
 | Theme | `LectorTheme` | — |
