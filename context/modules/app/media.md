@@ -16,9 +16,9 @@ Two layers:
 - Metadata: title, app label, estimated duration, `CoverArt` bitmap. State: position = `Timeline.startOf(current)`, speed 1.0 while playing (system interpolates).
 - Android 13+: system builds controls from session actions + first two custom actions. ≤ 12: notification actions → `MediaActionReceiver` (not exported) → `MediaSessionController.active.dispatch`.
 - Notification rebuilt only when title / playing / back / forward change. `VISIBILITY_PUBLIC`: title shows on lock screen.
-- Privacy mode: `MediaSnapshot.title`/`coverSeed` = `PrivacyMode` values; lock player hides the sentence (D-025).
+- Privacy mode: `MediaSnapshot.title` = `PrivacyMode.TITLE`, `coverSeed` = app name; lock player hides the sentence (D-025).
 - Commands: `MediaCommands` (implemented by `ReaderViewModel`).
-- Headset/Bluetooth buttons reach the session only because `MediaButtonAnchor` makes Lector's process an active player (D-024).
+- Headset/Bluetooth buttons reach the session only because `MediaButtonAnchor` makes Lector - San's process an active player (D-024).
 
 ## Lock-screen player
 
@@ -31,4 +31,4 @@ Two layers:
 
 ## CoverArt
 
-Gradient from a title-hash hue + up to two initials + "LECTOR". Same bitmap for the system player and the lock-screen player.
+Gradient from a title-hash hue + up to two initials + the app name in capitals (shrunk to fit). Same bitmap for the system player and the lock-screen player.

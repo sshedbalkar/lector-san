@@ -40,6 +40,7 @@ history are recorded in [`context/decisions.md`](../context/decisions.md).
 
 - Material 3 components; theme colors and typography from `MaterialTheme` (no hard-coded colors in screens).
 - Lazy list items always have **unique, stable keys**.
+- Never hard-code the app name in user-visible text; use `R.string.app_name` (from `lector.appName`).
 - State shown only by colour must also have a non-colour cue (e.g. ✓ on selected sort chip).
 - Keep reading-friendly typography (serif, generous leading) for document text.
 

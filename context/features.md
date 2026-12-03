@@ -25,6 +25,8 @@
 | System media controls (lock screen, shade, headset) | `MediaSessionController` | `CoverArt`, `MediaActionReceiver` |
 | Play / pause | `playPause` | `SystemTtsEngine` |
 | Speed | `setSpeed` | prefs |
+| App name ("Lector - San") | `gradle.properties` `lector.appName` | `@string/app_name` (D-027) |
+| Credits | Settings → Credits (original app + this version, both linked) | `SettingsScreen` `Credits`, `openUrl` (D-028, D-029) |
 | Settings (gear) | `SettingsButton` → `SettingsScreen` | `AppSettings`, `updateSettings` (D-025) |
 | Voice | Settings → `VoiceDialog` → `selectVoice` | `loadVoices`, `resolveVoice` |
 | Theme, text size, pause length | Settings | `LectorTheme(darkTheme)`, `TextSize`, `ReadingCadence.scaled` |

@@ -10,7 +10,7 @@ How to get a Lector APK onto a phone or tablet. To build the APK first, see
 | Android **8.0 or newer** (API 26+) | Lector's minimum. |
 | A **text-to-speech engine** with at least one voice | Lector speaks through the device's TTS (Google Speech Services, SherpaTTS, RHVoice, …). Without one, Lector shows "No speech engine found". |
 | An **installable (signed) APK** | The debug APK is signed and ready. The release APK from a plain build is **unsigned** and Android will refuse it — sign it first ([below](#signing-a-release-apk)). |
-| **Side by side** | Debug builds install as a separate app, **Lector - San** (`io.github.quantember.lector.san`), next to a published Lector (e.g. from F-Droid). Release builds use the published id `io.github.quantember.lector`: Android won't install them over a copy signed with a different key — uninstall it first. **Uninstalling deletes the library and reading positions**; Lector has no backup by design. |
+| **Side by side** | The app is named **Lector - San** in every build. Debug builds use their own id (`io.github.quantember.lector.san`) and install next to a published Lector (e.g. from F-Droid). Release builds use the published id `io.github.quantember.lector`: Android won't install them over a copy signed with a different key — uninstall it first. **Uninstalling deletes the library and reading positions**; Lector has no backup by design. |
 
 Which APK to use:
 

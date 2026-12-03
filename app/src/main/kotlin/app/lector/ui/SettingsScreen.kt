@@ -1,6 +1,8 @@
 package app.lector.ui
 
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -31,15 +33,38 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import app.lector.R
 import app.lector.ReaderUiState
 import app.lector.data.AppSettings
 import app.lector.data.PauseLength
 import app.lector.data.TextSize
 import app.lector.data.ThemeMode
+
+/** Credits shown in Settings. Opening the link is the user's choice; the app itself never connects. */
+private object Credits {
+    const val ORIGINAL_AUTHOR = "QuantEmber"
+    const val ORIGINAL_URL = "https://github.com/QuantEmber/lector"
+    const val ORIGINAL_URL_LABEL = "github.com/QuantEmber/lector"
+    const val FORK_URL = "https://github.com/sshedbalkar/lector-san"
+    const val FORK_URL_LABEL = "github.com/sshedbalkar/lector-san"
+    val COMPONENTS = listOf(
+        "PdfBox-Android (Apache-2.0)" to "PDF text extraction",
+        "AndroidX & Jetpack Compose (Apache-2.0)" to "app framework and UI",
+        "Material icons (Apache-2.0)" to "settings and navigation icons",
+    )
+}
+
+/** Opens [url] in the user's browser (their choice; Lector - San itself never connects). */
+private fun openUrl(context: Context, url: String) {
+    runCatching {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}
 
 /** Gear icon that opens Settings. */
 @Composable
@@ -63,6 +88,7 @@ internal fun SettingsScreen(
 ) {
     val settings = state.settings
     val context = LocalContext.current
+    val appName = stringResource(R.string.app_name)
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Scaffold(
             topBar = {
@@ -111,7 +137,7 @@ internal fun SettingsScreen(
                 Section("Lock screen & privacy")
                 SwitchRow(
                     title = "Show player on lock screen",
-                    summary = "Lector's full player appears when you lock the phone while it is reading.",
+                    summary = "The full player appears when you lock the phone while it is reading.",
                     checked = settings.lockScreenPlayer,
                 ) { v -> onChange { it.copy(lockScreenPlayer = v) } }
                 SwitchRow(
@@ -124,7 +150,7 @@ internal fun SettingsScreen(
                 Section("Playback")
                 SwitchRow(
                     title = "Keep screen on while reading",
-                    summary = "The screen stays awake while Lector reads aloud.",
+                    summary = "The screen stays awake while reading aloud.",
                     checked = settings.keepScreenOn,
                 ) { v -> onChange { it.copy(keepScreenOn = v) } }
 
@@ -132,13 +158,35 @@ internal fun SettingsScreen(
                 val version = runCatching {
                     context.packageManager.getPackageInfo(context.packageName, 0).versionName
                 }.getOrNull() ?: "?"
-                Text("Lector $version", style = MaterialTheme.typography.bodyLarge)
+                Text("$appName $version", style = MaterialTheme.typography.bodyLarge)
                 Text(
                     "No ads, accounts, trackers, network access or permissions. Your documents and settings " +
                         "stay on this device. Free software (GPL-3.0).",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+
+                Section("Credits")
+                LinkRow(
+                    title = "Original app: Lector, by ${Credits.ORIGINAL_AUTHOR}",
+                    summary = "$appName is built on Lector, the free, private text-to-speech reader created by " +
+                        "${Credits.ORIGINAL_AUTHOR}. Thank you! ${Credits.ORIGINAL_URL_LABEL}",
+                    onClick = { openUrl(context, Credits.ORIGINAL_URL) },
+                )
+                LinkRow(
+                    title = "This version: $appName",
+                    summary = "$appName is a modified version of Lector, distributed under the same license, " +
+                        "the GNU General Public License v3.0. ${Credits.FORK_URL_LABEL}",
+                    onClick = { openUrl(context, Credits.FORK_URL) },
+                )
+                Text("Open-source components", style = MaterialTheme.typography.bodyLarge)
+                Credits.COMPONENTS.forEach { (name, use) ->
+                    Text(
+                        "• $name — $use",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Spacer(Modifier.height(24.dp))
             }
         }

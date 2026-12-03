@@ -70,10 +70,12 @@ data class AppSettings(
     }
 }
 
-/** What the lock screen and system media controls show instead of the document in privacy mode. */
+/**
+ * What the lock screen and system media controls show instead of the document in privacy mode.
+ * The cover is generated from the app name (@string/app_name) instead of the title.
+ */
 object PrivacyMode {
     const val TITLE = "Reading aloud"
-    const val COVER_SEED = "Lector"
 }
 
 /** Settings in the app's private preferences (same file as speed, sort and voice). */

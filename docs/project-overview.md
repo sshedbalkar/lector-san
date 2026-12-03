@@ -8,6 +8,8 @@ several at once, or a whole folder — or paste text, or share text to Lector fr
 it into a clean, paged reader and speaks it, highlighting the current sentence (and word, where the
 engine supports it).
 
+- **Name:** this version is **Lector - San**, a modified version of Lector by QuantEmber
+  (github.com/QuantEmber/lector); the name is set in one place (`lector.appName` in `gradle.properties`)
 - **License:** GNU GPL v3.0
 - **Distribution:** F-Droid (reproducible builds); application id `io.github.quantember.lector`
 - **Platform:** Android 8.0+ (minSdk 26), targets Android 15 (SDK 35)
