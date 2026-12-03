@@ -17,6 +17,7 @@
 ## Manifest
 
 - No `<uses-permission>` (D-001).
+- `android:label="${appLabel}"`: "Lector"; debug "Lector - San" (D-021).
 - `<queries>` `TTS_SERVICE`: required on Android 11+, else silent.
 - `allowBackup="false"` + `data_extraction_rules.xml` (D-004).
 

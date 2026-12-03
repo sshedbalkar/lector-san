@@ -13,6 +13,8 @@
 
 ## Prerequisites
 
+Step-by-step terminal guide and helper scripts: [command-line-build.md](command-line-build.md).
+
 - JDK 17 or newer.
 - Android SDK with platform 35. Point Gradle at it with `sdk.dir=/path/to/sdk` in a local
   `local.properties` (gitignored) or the `ANDROID_HOME` environment variable.

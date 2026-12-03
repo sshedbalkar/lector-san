@@ -25,6 +25,8 @@ with a pure-Kotlin `:core` module (text extraction + sentence segmentation) and 
 ## Commands
 
 ```bash
+scripts/setup-toolchain.sh        # once: JDK 21 + Android SDK into ~ (see docs/command-line-build.md)
+scripts/build.sh [debug|release|test|all|install|clean]
 ./gradlew test                    # all unit tests
 ./gradlew :core:test              # core only
 ./gradlew :app:assembleDebug      # debug APK (needs Android SDK via local.properties or ANDROID_HOME)
@@ -42,6 +44,9 @@ with a pure-Kotlin `:core` module (text extraction + sentence segmentation) and 
 - No personal names or internal tracker ids in comments; public issue numbers only (D-017).
 - `context/` notes are minimal, efficient, non-redundant: terse fragments/tables, each fact in one
   place, link instead of repeating (D-019).
+- No task is complete without verification (stability, correctness, completion) and a verification
+  report at the end; checks that can't run are reported as not run (D-020,
+  procedure: [docs/processes.md](docs/processes.md#verification-and-report)).
 
 ## Keeping context alive
 

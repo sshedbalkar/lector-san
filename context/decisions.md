@@ -61,6 +61,12 @@ Active · 2026-12-03. `CLAUDE.md` → `context/`. Code is source of truth; notes
 ### D-019 — Context notes are minimal and non-redundant
 Active · 2026-12-03. Everything in `context/` is written tersely: fragments, tables, lists over prose; no filler, no repeated explanations. Each fact lives in one note; others link to it (rationale → this log, procedures → `docs/`). Prefer symbol names to line numbers. Why: notes are read first by AI on every task; brevity saves context and drift.
 
+### D-020 — Verify every codebase change; finish with a report
+Active · 2026-12-03. No task is complete until the change is verified for stability (builds, no regressions), correctness (does what was asked, tests pass) and completion (nothing asked for left undone, notes/docs updated), and a verification report is presented at the end. Checks that cannot run are reported as not run, with the reason — never implied as passed. Procedure + report format: [docs/processes.md](../docs/processes.md#verification-and-report). Why: unverified changes ship regressions; the report makes the verification checkable.
+
+### D-021 — Debug builds install side by side as "Lector - San"
+Active · 2026-12-03. Debug: `applicationIdSuffix = ".san"` (id `io.github.quantember.lector.san`), launcher label "Lector - San" via `manifestPlaceholders["appLabel"]`. Release id, label and APK bytes unchanged (verified identical checksum). Why: debug key differs from the published one; same id forced uninstalling the F-Droid app and losing its library.
+
 ### Template
 ```
 ### D-0NN — Title
