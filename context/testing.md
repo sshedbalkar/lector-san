@@ -6,6 +6,7 @@ JUnit 4, JVM only. No instrumented tests, no CI. Conventions and manual checklis
 |---|---|---|
 | `SegmenterTest` | `core/src/test/kotlin/app/lector/core/` | Offsets, abbreviations, hard split, paragraphs, cadence |
 | `TextExtractorTest` | same | Extensions, HTML/RTF, sniffing, EPUB order/paths |
+| `SpeechTimelineTest` | same | Time-skip estimates, nearest start, ≥ 1 sentence, clamps, rate |
 | `TextCleanupTest` | same | #4, #7, #9; linear-time timeouts (D-009) |
 | `LibraryViewTest` | `app/src/test/kotlin/app/lector/data/` | Sorts, search |
 

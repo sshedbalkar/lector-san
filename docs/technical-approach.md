@@ -68,6 +68,9 @@ shutdown/selectVoice) so the UI is independent of the engine. `SystemTtsEngine` 
 - Voices are filtered to installed, offline ones and given stable unique ids (`name|locale`), with
   backward-compatible resolution of older saved ids.
 - Android TTS has no pause; pause is stop, and resume restarts the current sentence.
+- Time skips (±5 s, ±10 s, ±1 min) are estimated by `SpeechTimeline` from sentence length (~15 characters per
+  second at 1×), speech rate and cadence pauses, and land on the nearest sentence start — the engine exposes no
+  audio timeline and can only start speaking at an utterance boundary.
 
 ## State & UI
 

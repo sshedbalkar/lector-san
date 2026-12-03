@@ -20,6 +20,7 @@
 | Segmentation + highlight | `Segmenter.segment` | `ReaderScreen.highlighted` |
 | Pauses | `ReadingCadence` | `SystemTtsEngine.enqueueSentence` |
 | Pages, flip, slider, tap-seek | `PagedReader`, `ReaderControls` | `paginate`, `seekTo` |
+| Time skip ±5 s / ±10 s / ±1 min | `ReaderControls` → `skipSeconds` | `core/SpeechTimeline` (D-022) |
 | Play / pause | `playPause` | `SystemTtsEngine` |
 | Speed | `setSpeed` | prefs |
 | Voice | `VoiceDialog` → `selectVoice` | `loadVoices`, `resolveVoice` |

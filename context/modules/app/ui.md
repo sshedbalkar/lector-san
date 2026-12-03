@@ -15,6 +15,7 @@ State `ReaderUiState` (one `StateFlow`); derived `engineReady`, `shownLibrary`.
 | `showHome` / `showLibrary` | Stop, switch screen |
 | `playPause` | Stop + save resume, or speak |
 | `seekTo` / `skip` | Clamp, re-speak if playing, save resume |
+| `skipSeconds(s)` | `SpeechTimeline.skip` (uses `wordStart` while playing) → `seekTo` |
 | `setSpeed` | Persist; re-speak if playing; loaded value clamped 0.5–3 |
 | `setSleepTimer` | Delay → stop + save; 0 = off |
 | `setLibrarySort` / `setLibraryQuery` | Sort persisted; query not |
@@ -28,7 +29,7 @@ Resume: every `RESUME_STEP = 10` sentences while playing; immediate on pause/see
 - Pickers: `OpenMultipleDocuments(*/*)`, `OpenDocumentTree`.
 - `paginate`: greedy pages via `TextMeasurer`; yields every 120 sentences. Measurement constants must match render padding/gaps.
 - Highlight: sentence background `secondaryContainer`; word bold. Tap sentence → seek.
-- Controls: title, Sleep, Voice, Home; speeds 0.75/1/1.25/1.5/2; page label; sentence slider (preview while dragging, seek on release); Back / Listen-Pause / Next.
+- Controls: title, Sleep, Voice, Home; speeds 0.75/1/1.25/1.5/2; page label; sentence slider (preview while dragging, seek on release); time skips `TIME_SKIPS` −1m −10s −5s +5s +10s +1m (spoken descriptions); Back / Listen-Pause / Next.
 - Home: open file/folder, Library, Recents, paste box; `NoEngineNotice` when FAILED.
 - Library: search + sort chips (> 1 entry; ✓ on selected), entry list.
 - List keys unique (D-013).

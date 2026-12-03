@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -55,6 +56,8 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -76,6 +79,16 @@ import kotlinx.coroutines.yield
 
 private val SPEEDS = listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
 private val SLEEP_OPTIONS = listOf(0, 5, 15, 30, 60)
+
+/** Time-skip buttons: seconds (negative = back), visible label, spoken description. */
+private val TIME_SKIPS = listOf(
+    Triple(-60, "−1m", "Back 1 minute"),
+    Triple(-10, "−10s", "Back 10 seconds"),
+    Triple(-5, "−5s", "Back 5 seconds"),
+    Triple(5, "+5s", "Forward 5 seconds"),
+    Triple(10, "+10s", "Forward 10 seconds"),
+    Triple(60, "+1m", "Forward 1 minute"),
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -367,6 +380,20 @@ private fun ReaderControls(
                 onValueChangeFinished = onScrubCommit,
                 valueRange = 0f..maxOf(1f, lastIndex.toFloat()),
             )
+
+            // Time skips (estimated; land on sentence starts — see SpeechTimeline).
+            val canGoBack = state.currentSentence > 0 || (state.isPlaying && state.wordStart > 0)
+            val canGoForward = state.currentSentence < lastIndex
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
+                TIME_SKIPS.forEach { (seconds, label, description) ->
+                    OutlinedButton(
+                        onClick = { viewModel.skipSeconds(seconds) },
+                        enabled = if (seconds < 0) canGoBack else canGoForward,
+                        contentPadding = PaddingValues(horizontal = 0.dp, vertical = 8.dp),
+                        modifier = Modifier.weight(1f).semantics { contentDescription = description },
+                    ) { Text(label, maxLines = 1) }
+                }
+            }
 
             // Transport: Back/Next flip pages; Play/Pause toggles playback.
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
