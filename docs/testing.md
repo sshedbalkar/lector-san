@@ -44,7 +44,9 @@ Run on a real device or emulator with a TTS engine installed (and once with none
       highlighted word moves; read sentences dimmer than upcoming ones, current brightest.
 - [ ] Time skips −1m −10s −5s +5s +10s +1m, paused and while playing; buttons disable at the document's start/end.
 - [ ] Change speed while playing; restart app → speed remembered.
-- [ ] Voice dialog lists voices without crashing; chosen voice survives restart.
+- [ ] Voice dialog lists voices without crashing; chosen voice survives restart. Changing it while reading switches
+      within a sentence ("Switching to …" → "Now reading in …"); while paused the pill says when it will be heard;
+      Default (system) switches back too. The voice list opens with the current voice in the middle.
 - [ ] Sleep timer stops playback.
 - [ ] Settings (gear): each option applies immediately and survives an app restart; theme System/Light/Dark;
       text size re-paginates; pause length changes the time estimates; voice list opens.

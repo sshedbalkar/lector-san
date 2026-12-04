@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import app.lector.Loading
+import app.lector.VoiceNotice
 import app.lector.media.CoverArt
 import kotlinx.coroutines.delay
 
@@ -332,5 +333,40 @@ internal fun InlineLoading(text: String, modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.width(10.dp))
         Subtle(text)
+    }
+}
+
+/**
+ * Status pill after a voice change (D-037): spinner while the new voice loads and the
+ * current sentence restarts in it, then a check; or, when nothing is playing, when it will
+ * be heard. Read out by screen readers.
+ */
+@Composable
+internal fun VoiceNoticePill(notice: VoiceNotice, modifier: Modifier = Modifier) {
+    val text = when (notice.stage) {
+        VoiceNotice.Stage.SWITCHING -> "Switching to ${notice.label}…"
+        VoiceNotice.Stage.NOW -> "Now reading in ${notice.label}"
+        VoiceNotice.Stage.NEXT -> "Voice set to ${notice.label}. You’ll hear it when reading starts."
+    }
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shadowElevation = 6.dp,
+        modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    ) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (notice.stage == VoiceNotice.Stage.SWITCHING) {
+                androidx.compose.material3.CircularProgressIndicator(
+                    Modifier.size(16.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            } else {
+                Text("✓", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+            }
+            Spacer(Modifier.width(10.dp))
+            Text(text, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
     }
 }

@@ -32,6 +32,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -69,8 +71,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -108,6 +112,7 @@ import java.util.Calendar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -229,6 +234,13 @@ fun ReaderScreen(viewModel: ReaderViewModel) {
             onVoice = { showVoices = true },
             onClose = { showSettings = false },
         )
+    }
+    // After the Settings layer so it shows on top of it (voices are picked from Settings).
+    state.voiceNotice?.let { notice ->
+        Box(
+            Modifier.fillMaxSize().statusBarsPadding().padding(top = 64.dp, start = 24.dp, end = 24.dp),
+            contentAlignment = Alignment.TopCenter,
+        ) { VoiceNoticePill(notice) }
     }
     if (showVoices) {
         VoiceDialog(
@@ -914,12 +926,33 @@ private fun EntryRow(entry: LibraryEntry, onClick: () -> Unit) {
 
 @Composable
 internal fun VoiceDialog(voices: List<VoiceOption>, selectedId: String?, loading: Boolean, onSelect: (String?) -> Unit, onDismiss: () -> Unit) {
+    val options = remember(voices) { voices.distinctBy { it.id } }
+    // Row of the current choice: 0 is "Default (system)"; voices follow it (and the
+    // "Loading voices…" row while the engine starts).
+    val selectedRow = options.indexOfFirst { it.id == selectedId }
+        .let { if (it < 0) 0 else it + 1 + (if (loading) 1 else 0) }
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = selectedRow)
+    // Open with the current voice in the middle of the list where possible. The list is kept
+    // invisible until then, so it does not flash at the wrong place.
+    var centred by remember { mutableStateOf(selectedRow == 0) }
+    LaunchedEffect(Unit) {
+        if (centred) return@LaunchedEffect
+        // The dialog is its own window: wait until the list has been laid out.
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo }.first { it.isNotEmpty() }
+        val info = listState.layoutInfo
+        val item = info.visibleItemsInfo.firstOrNull { it.index == selectedRow }
+        if (item != null) {
+            val viewport = info.viewportEndOffset - info.viewportStartOffset
+            listState.scrollBy(-(viewport - item.size) / 2f) // the list clamps at its ends
+        }
+        centred = true
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
         title = { Text("Voice") },
         text = {
-            LazyColumn(Modifier.heightIn(max = 420.dp)) {
+            LazyColumn(Modifier.heightIn(max = 420.dp).alpha(if (centred) 1f else 0f), state = listState) {
                 item(key = "default-system") {
                     ChoiceRow("Default (system)", selectedId == null) { onSelect(null) }
                 }
@@ -931,7 +964,7 @@ internal fun VoiceDialog(voices: List<VoiceOption>, selectedId: String?, loading
                 // distinctBy + key: Android Voice.name is not unique (e.g. multiple
                 // "zh" voices) — duplicate keys crash Compose ("Key zh was already used").
                 // SystemTtsEngine already mints unique ids; this is defense in depth.
-                items(voices.distinctBy { it.id }, key = { it.id }) { v ->
+                items(options, key = { it.id }) { v ->
                     ChoiceRow(v.label, selectedId == v.id) { onSelect(v.id) }
                 }
             }

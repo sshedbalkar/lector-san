@@ -35,11 +35,15 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 enum class Screen { HOME, LIBRARY, READER }
 
@@ -48,6 +52,15 @@ enum class Screen { HOME, LIBRARY, READER }
  * null when unknown (indeterminate).
  */
 data class Loading(val title: String, val message: String, val progress: Float? = null)
+
+/**
+ * Feedback after picking a voice (D-037), shown as a status pill. [stage]: SWITCHING while
+ * reading restarts in the new voice (the engine may take a moment to load it), NOW once
+ * it is speaking, NEXT when nothing is playing (the voice is used from the next Listen).
+ */
+data class VoiceNotice(val label: String, val stage: Stage) {
+    enum class Stage { SWITCHING, NOW, NEXT }
+}
 
 data class ReaderUiState(
     val screen: Screen = Screen.HOME,
@@ -67,6 +80,7 @@ data class ReaderUiState(
     val scanMessage: String? = null,
     /** Non-null while a document is being opened or prepared; the UI shows a modal dialog. */
     val loading: Loading? = null,
+    val voiceNotice: VoiceNotice? = null,
     /** False until the saved library has been read, so lists don't flash "empty". */
     val libraryLoaded: Boolean = false,
     val importError: String? = null,
@@ -118,6 +132,7 @@ class ReaderViewModel(
     private var currentUri: String? = null
     private var lastSavedSentence = 0
     private var sleepJob: kotlinx.coroutines.Job? = null
+    private var voiceNoticeJob: Job? = null
     /** The document being opened; cancelled by the loading dialog or by opening another. */
     private var loadJob: Job? = null
 
@@ -334,7 +349,33 @@ class ReaderViewModel(
 
     // ── Playback ──────────────────────────────────────────────────────────────
 
-    fun selectVoice(id: String?) = engine.selectVoice(id)
+    /**
+     * Change the voice. While reading, restart the current sentence in the new voice at once
+     * (sentences already queued would otherwise finish in the old one, which took half a
+     * minute or more) and show "Switching…" until it speaks.
+     */
+    fun selectVoice(id: String?) {
+        val state = _uiState.value
+        if (id == state.selectedVoiceId) return
+        engine.selectVoice(id)
+        val label = id?.let { v -> state.voices.firstOrNull { it.id == v }?.label } ?: "Default (system)"
+        voiceNoticeJob?.cancel()
+        val doc = state.document
+        val playing = state.isPlaying && doc != null
+        _uiState.update {
+            it.copy(voiceNotice = VoiceNotice(label, if (playing) VoiceNotice.Stage.SWITCHING else VoiceNotice.Stage.NEXT))
+        }
+        if (playing) engine.speak(doc!!, state.currentSentence, state.speed)
+        voiceNoticeJob = viewModelScope.launch {
+            if (playing) {
+                // The first word callback after the restart means the new voice is speaking.
+                withTimeoutOrNull(VOICE_SWITCH_TIMEOUT_MS) { engine.position.drop(1).first { it != null } }
+                _uiState.update { it.copy(voiceNotice = VoiceNotice(label, VoiceNotice.Stage.NOW)) }
+            }
+            delay(VOICE_NOTICE_MS)
+            _uiState.update { it.copy(voiceNotice = null) }
+        }
+    }
 
     fun playPause() {
         val state = _uiState.value
@@ -491,5 +532,9 @@ class ReaderViewModel(
         // Clamp a stored value so a corrupt/edited pref can't produce silent or absurd speech.
         const val MIN_SPEED = 0.5f
         const val MAX_SPEED = 3.0f
+        /** Longest wait for the new voice to start before saying it is on anyway. */
+        const val VOICE_SWITCH_TIMEOUT_MS = 10_000L
+        /** How long the voice status pill stays once settled. */
+        const val VOICE_NOTICE_MS = 3_000L
     }
 }
