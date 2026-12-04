@@ -309,7 +309,13 @@ class SystemTtsEngine(
     }
 
     private fun applySelectedVoice() {
-        val id = _selectedVoiceId.value ?: return
+        val id = _selectedVoiceId.value
+        if (id == null) {
+            // "Default (system)": set the engine's default back explicitly. Returning early
+            // here left the previously chosen voice in place until the app restarted.
+            runCatching { tts.defaultVoice?.let { tts.voice = it } }
+            return
+        }
         val all = runCatching { tts.voices }.getOrNull().orEmpty()
         val match = resolveVoice(all, id)
         if (match != null) {

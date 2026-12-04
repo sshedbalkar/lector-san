@@ -44,6 +44,7 @@ import app.lector.data.AppSettings
 import app.lector.data.PauseLength
 import app.lector.data.TextSize
 import app.lector.data.ThemeMode
+import app.lector.speech.EngineStatus
 
 /** Credits shown in Settings. Opening the link is the user's choice; the app itself never connects. */
 private object Credits {
@@ -112,7 +113,11 @@ internal fun SettingsScreen(
             val voice = state.voices.firstOrNull { it.id == state.selectedVoiceId }?.label ?: "Default (system)"
             LinkRow(
                 title = "Voice",
-                summary = if (state.voices.isEmpty()) "No offline voices found" else voice,
+                summary = when {
+                    state.engineStatus == EngineStatus.INITIALIZING -> "Loading voices…"
+                    state.voices.isEmpty() -> "No offline voices found"
+                    else -> voice
+                },
                 enabled = state.voices.isNotEmpty(),
                 onClick = onVoice,
             )

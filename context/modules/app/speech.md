@@ -16,7 +16,8 @@ Commands: `speak(doc, from, rate)`, `stop`, `shutdown`, `selectVoice(id?)`.
 - `MediaButtonAnchor`: silent looping `AudioTrack` while speaking so media buttons route to Lector - San's session (D-024).
 - Audio focus `GAIN_TRANSIENT`; loss → stop. Focus denied → `speak` no-ops. Headphones unplugged → stop.
 - Voices: installed + offline only; labels "Language (Country) — quality", duplicates get "· n".
-- Voice id `name|bcp47` (+`#n`); legacy bare names still resolve; missing voice → default (D-013). Persisted `lector.selectedVoiceId`.
+- Voice id `name|bcp47` (+`#n`); legacy bare names still resolve; missing voice → default (D-013). Persisted `lector.selectedVoiceId`. `null` (Default) sets `tts.defaultVoice` explicitly.
+- Voice change applies only to utterances queued after it; `ReaderViewModel.selectVoice` restarts the current sentence while playing (D-037).
 
 | Change | Where |
 |---|---|
