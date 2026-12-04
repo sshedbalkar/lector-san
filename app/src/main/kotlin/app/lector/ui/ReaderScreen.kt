@@ -6,6 +6,7 @@ import android.speech.tts.TextToSpeech
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -13,37 +14,47 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -54,10 +65,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -65,8 +79,8 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -78,12 +92,17 @@ import app.lector.Screen
 import app.lector.core.Sentence
 import app.lector.data.LibraryEntry
 import app.lector.data.LibrarySort
+import app.lector.media.CoverArt
 import app.lector.speech.EngineStatus
 import app.lector.speech.VoiceOption
+import java.util.Calendar
 import kotlinx.coroutines.yield
 
 private val SPEEDS = listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
 private val SLEEP_OPTIONS = listOf(0, 5, 15, 30, 60)
+
+/** Title used for pasted or shared text (reader header, lock-screen player, cover colour). */
+internal const val PASTED_TITLE = "Pasted text"
 
 /** Time-skip buttons: seconds (negative = back), visible label, spoken description. */
 internal val TIME_SKIPS = listOf(
@@ -95,7 +114,6 @@ internal val TIME_SKIPS = listOf(
     Triple(60, "+1m", "Forward 1 minute"),
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReaderScreen(viewModel: ReaderViewModel) {
     val state by viewModel.uiState.collectAsState()
@@ -116,63 +134,75 @@ fun ReaderScreen(viewModel: ReaderViewModel) {
         uri?.let(viewModel::chooseFolder)
     }
 
-    Scaffold(
-        topBar = {
-            // Reader has no top bar — its controls live at the bottom (title/Sleep/
-            // Settings/Home moved there). Home/Library keep a conventional top bar.
-            if (state.screen != Screen.READER) {
-                TopAppBar(
-                    title = { Text(stringResource(R.string.app_name), maxLines = 1) },
-                    actions = {
-                        if (state.screen != Screen.HOME) TextButton(onClick = viewModel::showHome) { Text("Home") }
+    // The reader is washed in the document's cover colour; Home and Library in the accent.
+    val reading = state.screen == Screen.READER
+    val tint = if (reading) Color(CoverArt.accentColor(state.title ?: PASTED_TITLE)) else MaterialTheme.colorScheme.primary
+    Backdrop(tint = tint, strength = if (reading) 0.55f else 0.18f) {
+        Scaffold(
+            containerColor = Color.Transparent,
+            // A transparent container has no content colour of its own; without this text is black.
+            contentColor = MaterialTheme.colorScheme.onBackground,
+            topBar = {
+                when (state.screen) {
+                    Screen.READER -> ReaderHeader(
+                        title = state.title ?: PASTED_TITLE,
+                        onHome = viewModel::showHome,
+                        onSettings = { showSettings = true },
+                    )
+                    Screen.LIBRARY -> ScreenHeader("Your Library", onBack = viewModel::showHome) {
+                        IconButton(onClick = { openFolder.launch(null) }) {
+                            Icon(Icons.Filled.Add, contentDescription = "Add folder")
+                        }
                         SettingsButton { showSettings = true }
-                    },
+                    }
+                    Screen.HOME -> ScreenHeader(remember { greeting() }) {
+                        SettingsButton { showSettings = true }
+                    }
+                }
+            },
+            bottomBar = {
+                if (reading) {
+                    ReaderControls(
+                        state = state,
+                        viewModel = viewModel,
+                        pages = pages,
+                        scrub = scrub,
+                        onScrub = { scrub = it },
+                        onScrubCommit = { scrub?.let { v -> viewModel.seekTo(v.toInt()) }; scrub = null },
+                        onSleep = { showSleep = true },
+                    )
+                }
+            },
+        ) { padding ->
+            // consumeWindowInsets: the screens below add imePadding themselves without padding the
+            // bars twice. Android 15+ draws apps edge to edge and no longer resizes them for the keyboard.
+            val modifier = Modifier.padding(padding).consumeWindowInsets(padding)
+            when (state.screen) {
+                Screen.READER -> state.document?.let { doc ->
+                    PagedReader(
+                        document = doc,
+                        state = state,
+                        scrub = scrub,
+                        pages = pages,
+                        onPages = viewModel::setPages,
+                        onSentenceTap = viewModel::seekTo,
+                        modifier = modifier,
+                    )
+                }
+                Screen.LIBRARY -> LibraryScreen(
+                    state, { viewModel.openUri(Uri.parse(it.uri)) }, { openFolder.launch(null) },
+                    viewModel::setLibrarySort, viewModel::setLibraryQuery, modifier,
                 )
-            }
-        },
-        bottomBar = {
-            if (state.screen == Screen.READER) {
-                ReaderControls(
+                Screen.HOME -> HomeScreen(
                     state = state,
-                    viewModel = viewModel,
-                    pages = pages,
-                    scrub = scrub,
-                    onScrub = { scrub = it },
-                    onScrubCommit = { scrub?.let { v -> viewModel.seekTo(v.toInt()) }; scrub = null },
-                    onSleep = { showSleep = true },
-                    onSettings = { showSettings = true },
-                )
-            }
-        },
-    ) { padding ->
-        // consumeWindowInsets: the screens below add imePadding themselves without padding the
-        // bars twice. Android 15+ draws apps edge to edge and no longer resizes them for the keyboard.
-        val modifier = Modifier.padding(padding).consumeWindowInsets(padding)
-        when (state.screen) {
-            Screen.READER -> state.document?.let { doc ->
-                PagedReader(
-                    document = doc,
-                    state = state,
-                    scrub = scrub,
-                    pages = pages,
-                    onPages = viewModel::setPages,
-                    onSentenceTap = viewModel::seekTo,
+                    onListen = viewModel::setPastedText,
+                    onOpenFile = { openFile.launch(arrayOf("*/*")) },
+                    onOpenFolder = { openFolder.launch(null) },
+                    onOpenLibrary = viewModel::showLibrary,
+                    onOpenRecent = { viewModel.openUri(Uri.parse(it.uri)) },
                     modifier = modifier,
                 )
             }
-            Screen.LIBRARY -> LibraryScreen(
-                state, { viewModel.openUri(Uri.parse(it.uri)) }, { openFolder.launch(null) },
-                viewModel::setLibrarySort, viewModel::setLibraryQuery, modifier,
-            )
-            Screen.HOME -> HomeScreen(
-                state = state,
-                onListen = viewModel::setPastedText,
-                onOpenFile = { openFile.launch(arrayOf("*/*")) },
-                onOpenFolder = { openFolder.launch(null) },
-                onOpenLibrary = viewModel::showLibrary,
-                onOpenRecent = { viewModel.openUri(Uri.parse(it.uri)) },
-                modifier = modifier,
-            )
         }
     }
 
@@ -200,7 +230,31 @@ fun ReaderScreen(viewModel: ReaderViewModel) {
     }
 }
 
-// ── Paged reader ──────────────────────────────────────────────────────────────
+private fun greeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
+    in 5..11 -> "Good morning"
+    in 12..17 -> "Good afternoon"
+    else -> "Good evening"
+}
+
+// ── Reader ────────────────────────────────────────────────────────────────────
+
+/** Now-playing header: down arrow back to Home, "Now reading" + title, Settings. */
+@Composable
+private fun ReaderHeader(title: String, onHome: () -> Unit, onSettings: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onHome) {
+            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Home", modifier = Modifier.size(30.dp))
+        }
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("NOW READING", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        SettingsButton(onSettings)
+    }
+}
 
 @Composable
 private fun PagedReader(
@@ -216,12 +270,15 @@ private fun PagedReader(
     val size = state.settings.textSize
     val style = MaterialTheme.typography.bodyLarge.copy(fontSize = size.fontSp.sp, lineHeight = size.lineHeightSp.sp)
     val density = LocalDensity.current
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val accent = MaterialTheme.colorScheme.primary
 
     BoxWithConstraints(modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 8.dp)) {
         val heightPx = with(density) { maxHeight.toPx() }.toInt()
         // Measurement must match how each sentence actually renders, or pages pack
         // too many and a line spills onto the next page. Each sentence Text has
-        // horizontal=8dp, vertical=4dp inner padding inside its Surface.
+        // horizontal=8dp, vertical=4dp inner padding inside its Surface. Only colour differs
+        // between sentences (never size or weight), so one measuring style fits all.
         val textWidthPx = with(density) { (maxWidth - 16.dp).toPx() }.toInt()
         val itemVPadPx = with(density) { 8.dp.toPx() } // 4dp top + 4dp bottom
         val paraGapPx = with(density) { 20.dp.toPx() }
@@ -242,7 +299,7 @@ private fun PagedReader(
 
         if (range == null) {
             Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
-                CircularProgressIndicator(strokeWidth = 2.dp)
+                CircularProgressIndicator(strokeWidth = 2.dp, color = accent)
                 Spacer(Modifier.height(8.dp))
                 Text("Preparing pages…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -253,14 +310,15 @@ private fun PagedReader(
                 for (i in range) {
                     val sentence = document.sentences[i]
                     val isCurrent = sentence.index == state.currentSentence
-                    val bg = if (isCurrent) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.background
+                    // Lyrics-style: the sentence being read is bright on an accent wash; the rest dims.
                     Surface(
-                        color = bg,
-                        shape = RoundedCornerShape(8.dp),
+                        color = if (isCurrent) accent.copy(alpha = 0.16f) else Color.Transparent,
+                        contentColor = if (isCurrent) onSurface else onSurface.copy(alpha = 0.62f),
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth().clickable { onSentenceTap(sentence.index) },
                     ) {
                         Text(
-                            text = highlighted(sentence, state, isCurrent),
+                            text = highlighted(sentence, state, isCurrent, accent),
                             style = style,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         )
@@ -324,95 +382,167 @@ private fun ReaderControls(
     onScrub: (Float) -> Unit,
     onScrubCommit: () -> Unit,
     onSleep: () -> Unit,
-    onSettings: () -> Unit,
 ) {
     val lastIndex = state.document?.sentences?.lastIndex ?: 0
     val displaySentence = (scrub?.toInt() ?: state.currentSentence).coerceIn(0, maxOf(0, lastIndex))
     val pageIndex = pages.indexOfLast { it.first <= displaySentence }.coerceAtLeast(0)
+    val onSurface = MaterialTheme.colorScheme.onSurface
 
-    Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
-        Column(
-            Modifier
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+    Column(
+        Modifier
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp)
+            .padding(top = 4.dp, bottom = 8.dp),
+    ) {
+        // Book-length scrubber: drag to move through the whole book.
+        ThinSlider(
+            value = (scrub ?: state.currentSentence.toFloat()).coerceIn(0f, maxOf(1f, lastIndex.toFloat())),
+            onValueChange = onScrub,
+            onValueChangeFinished = onScrubCommit,
+            valueRange = 0f..maxOf(1f, lastIndex.toFloat()),
+            color = onSurface,
+        )
+        Row(Modifier.fillMaxWidth()) {
+            Subtle(if (pages.isNotEmpty()) "Page ${pageIndex + 1} of ${pages.size}" else " ", Modifier.weight(1f))
+            state.timeline?.let { timeline ->
+                val left = formatTime(timeline.totalMs - timeline.startOf(displaySentence))
+                Subtle("−$left", Modifier.semantics { contentDescription = "About $left left" })
+            }
+        }
+
+        // Transport: speed · page back · Listen/Pause · page next · sleep.
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                SpeedButton(state.speed, viewModel::setSpeed)
+            }
+            TransportIcon(R.drawable.ic_page_back, "Previous page", enabled = pageIndex > 0) {
+                pages.getOrNull(pageIndex - 1)?.let { viewModel.seekTo(it.first) }
+            }
+            Spacer(Modifier.width(12.dp))
+            PlayButton(state, viewModel::playPause)
+            Spacer(Modifier.width(12.dp))
+            TransportIcon(R.drawable.ic_page_next, "Next page", enabled = pageIndex < pages.lastIndex) {
+                pages.getOrNull(pageIndex + 1)?.let { viewModel.seekTo(it.first) }
+            }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                SleepButton(state.sleepMinutes, onSleep)
+            }
+        }
+
+        // Time skips (estimated; land on sentence starts — see SpeechTimeline).
+        val canGoBack = state.currentSentence > 0 || (state.isPlaying && state.wordStart > 0)
+        val canGoForward = state.currentSentence < lastIndex
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(6.dp)) {
+            TIME_SKIPS.forEach { (seconds, label, description) ->
+                Button(
+                    onClick = { viewModel.skipSeconds(seconds) },
+                    enabled = if (seconds < 0) canGoBack else canGoForward,
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        contentColor = onSurface,
+                        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        disabledContentColor = onSurface.copy(alpha = 0.35f),
+                    ),
+                    contentPadding = PaddingValues(0.dp),
+                    modifier = Modifier.weight(1f).height(38.dp).semantics { contentDescription = description },
+                ) { Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+            }
+        }
+    }
+}
+
+/** Big round Listen/Pause button: inverted colours (white on dark, black on light). */
+@Composable
+private fun PlayButton(state: ReaderUiState, onClick: () -> Unit) {
+    val description = when (state.engineStatus) {
+        EngineStatus.INITIALIZING -> "Preparing voice"
+        EngineStatus.FAILED -> "No speech engine"
+        EngineStatus.READY -> if (state.isPlaying) "Pause" else "Listen"
+    }
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    Surface(
+        onClick = onClick,
+        enabled = state.engineReady,
+        shape = CircleShape,
+        color = if (state.engineReady) onSurface else onSurface.copy(alpha = 0.3f),
+        contentColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier.size(64.dp).semantics { contentDescription = description },
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            if (state.engineStatus == EngineStatus.INITIALIZING) {
+                CircularProgressIndicator(Modifier.size(26.dp), color = MaterialTheme.colorScheme.background, strokeWidth = 2.5.dp)
+            } else {
+                Icon(
+                    painterResource(if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
+                    contentDescription = null,
+                    modifier = Modifier.size(34.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TransportIcon(icon: Int, description: String, enabled: Boolean, onClick: () -> Unit) {
+    IconButton(
+        onClick = onClick,
+        enabled = enabled,
+        colors = IconButtonDefaults.iconButtonColors(
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
+        ),
+        modifier = Modifier.size(52.dp),
+    ) {
+        Icon(painterResource(icon), contentDescription = description, modifier = Modifier.size(34.dp))
+    }
+}
+
+/** Speed pill; opens a menu of [SPEEDS]. */
+@Composable
+private fun SpeedButton(speed: Float, onSpeed: (Float) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Surface(
+            onClick = { open = true },
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            modifier = Modifier.semantics { contentDescription = "Reading speed ${formatSpeed(speed)}" },
         ) {
-            // Moved-from-top navigation: title + Sleep + Home + Settings.
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-                Text(
-                    state.title ?: stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = onSleep) {
-                    Text(if (state.sleepMinutes > 0) "Sleep ${state.sleepMinutes}m" else "Sleep")
-                }
-                TextButton(onClick = viewModel::showHome) { Text("Home") }
-                SettingsButton(onSettings)
-            }
-
-            // Speed options. Scrolls sideways on narrow screens instead of squeezing a chip's
-            // label onto two lines.
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SPEEDS.forEach { speed ->
-                    FilterChip(
-                        selected = state.speed == speed,
-                        onClick = { viewModel.setSpeed(speed) },
-                        label = { Text(formatSpeed(speed), maxLines = 1) },
-                    )
-                }
-            }
-
-            // Book-length scrubber: drag to move through the whole book.
-            if (pages.isNotEmpty()) {
-                Text(
-                    "Page ${pageIndex + 1} of ${pages.size}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Slider(
-                value = (scrub ?: state.currentSentence.toFloat()).coerceIn(0f, maxOf(1f, lastIndex.toFloat())),
-                onValueChange = onScrub,
-                onValueChangeFinished = onScrubCommit,
-                valueRange = 0f..maxOf(1f, lastIndex.toFloat()),
+            Text(
+                formatSpeed(speed),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
             )
-
-            // Time skips (estimated; land on sentence starts — see SpeechTimeline).
-            val canGoBack = state.currentSentence > 0 || (state.isPlaying && state.wordStart > 0)
-            val canGoForward = state.currentSentence < lastIndex
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
-                TIME_SKIPS.forEach { (seconds, label, description) ->
-                    OutlinedButton(
-                        onClick = { viewModel.skipSeconds(seconds) },
-                        enabled = if (seconds < 0) canGoBack else canGoForward,
-                        contentPadding = PaddingValues(horizontal = 0.dp, vertical = 8.dp),
-                        modifier = Modifier.weight(1f).semantics { contentDescription = description },
-                    ) { Text(label, maxLines = 1) }
-                }
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            SPEEDS.forEach { s ->
+                DropdownMenuItem(
+                    text = { Text(formatSpeed(s)) },
+                    onClick = { onSpeed(s); open = false },
+                    trailingIcon = if (s == speed) ({ Icon(Icons.Filled.Check, contentDescription = "Selected") }) else null,
+                )
             }
+        }
+    }
+}
 
-            // Transport: Back/Next flip pages; Play/Pause toggles playback.
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                OutlinedButton(
-                    onClick = { pages.getOrNull(pageIndex - 1)?.let { viewModel.seekTo(it.first) } },
-                    enabled = pageIndex > 0,
-                ) { Text("◀ Back") }
-                Button(onClick = viewModel::playPause, enabled = state.engineReady) {
-                    Text(
-                        when (state.engineStatus) {
-                            EngineStatus.INITIALIZING -> "Preparing…"
-                            EngineStatus.FAILED -> "No engine"
-                            EngineStatus.READY -> if (state.isPlaying) "Pause" else "Listen"
-                        },
-                    )
-                }
-                OutlinedButton(
-                    onClick = { pages.getOrNull(pageIndex + 1)?.let { viewModel.seekTo(it.first) } },
-                    enabled = pageIndex < pages.lastIndex,
-                ) { Text("Next ▶") }
-            }
+/** Moon icon; shows the minutes and turns accent while a sleep timer is set. */
+@Composable
+private fun SleepButton(minutes: Int, onClick: () -> Unit) {
+    val active = minutes > 0
+    TextButton(
+        onClick = onClick,
+        colors = ButtonDefaults.textButtonColors(
+            contentColor = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+        ),
+        contentPadding = PaddingValues(horizontal = 10.dp),
+        modifier = Modifier.semantics { contentDescription = if (active) "Sleep timer, $minutes minutes" else "Sleep timer" },
+    ) {
+        Icon(painterResource(R.drawable.ic_bedtime), contentDescription = null, modifier = Modifier.size(22.dp))
+        if (active) {
+            Spacer(Modifier.width(4.dp))
+            Text("${minutes}m", style = MaterialTheme.typography.labelLarge)
         }
     }
 }
@@ -445,32 +575,32 @@ private fun HomeScreen(
                 .fillMaxSize()
                 .imePadding()
                 .then(if (compact) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-                .padding(horizontal = 24.dp, vertical = 16.dp),
+                .padding(horizontal = 20.dp, vertical = 8.dp),
         ) {
             if (state.engineStatus == EngineStatus.FAILED) {
                 NoEngineNotice()
                 Spacer(Modifier.height(16.dp))
             }
-            Text("What shall I read to you?", style = MaterialTheme.typography.headlineSmall)
-            Spacer(Modifier.height(12.dp))
-            // One line; scrolls sideways on narrow screens instead of squeezing a label into a
-            // tall column (which also stole Recent's height).
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = onOpenFile) { Text("Open file", maxLines = 1) }
-                OutlinedButton(onClick = onOpenFolder) { Text("Open folder", maxLines = 1) }
-                if (state.library.isNotEmpty()) OutlinedButton(onClick = onOpenLibrary) { Text("Library", maxLines = 1) }
-            }
-            Spacer(Modifier.height(6.dp))
             Text(
-                "Open a TXT, Markdown, EPUB, PDF, or other text file — a single file or a " +
-                    "whole folder (scanned into your library). Or paste text below.",
+                "What shall I read to you?",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
+            // Shortcut tiles: one row, equal widths.
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ShortcutTile("Open file", painterResource(R.drawable.ic_file), onOpenFile, Modifier.weight(1f))
+                ShortcutTile("Open folder", painterResource(R.drawable.ic_folder), onOpenFolder, Modifier.weight(1f))
+                if (state.library.isNotEmpty()) {
+                    ShortcutTile("Library", painterResource(R.drawable.ic_library), onOpenLibrary, Modifier.weight(1f))
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Subtle("TXT, Markdown, EPUB, PDF and more: one file or a whole folder.", maxLines = 2)
+            Spacer(Modifier.height(20.dp))
 
-            Text("Recent", style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(4.dp))
+            Text("Continue reading", style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(8.dp))
             RecentList(
                 recents = state.recents,
                 onOpen = onOpenRecent,
@@ -480,16 +610,30 @@ private fun HomeScreen(
             )
             Spacer(Modifier.height(12.dp))
 
-            OutlinedTextField(
-                value = input,
-                onValueChange = { input = it },
-                modifier = Modifier.fillMaxWidth().height(140.dp),
-                placeholder = { Text("Paste or type here…") },
-            )
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = { clipboard.getText()?.text?.let { input = it } }) { Text("Paste") }
-                Button(onClick = { onListen(input) }, enabled = input.isNotBlank()) { Text("Listen") }
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 12.dp)) {
+                    TextField(
+                        value = input,
+                        onValueChange = { input = it },
+                        modifier = Modifier.fillMaxWidth().height(116.dp),
+                        placeholder = { Text("Paste or type text to listen to…") },
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                        ),
+                    )
+                    Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        TonalPill("Paste", { clipboard.getText()?.text?.let { input = it } }, icon = painterResource(R.drawable.ic_paste))
+                        Spacer(Modifier.weight(1f))
+                        PrimaryPill("Listen", { onListen(input) }, enabled = input.isNotBlank(), icon = painterResource(R.drawable.ic_play))
+                    }
+                }
             }
         }
     }
@@ -518,7 +662,6 @@ private fun RecentList(recents: List<LibraryEntry>, onOpen: (LibraryEntry) -> Un
     LazyColumn(modifier) {
         items(recents, key = { "recent:" + it.uri }) { entry ->
             EntryRow(entry) { onOpen(entry) }
-            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
         }
     }
 }
@@ -533,43 +676,50 @@ private fun LibraryScreen(
     modifier: Modifier = Modifier,
 ) {
     val shown = state.shownLibrary
-    Column(modifier = modifier.fillMaxSize().imePadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            val count = if (state.libraryQuery.isBlank()) "${state.library.size}" else "${shown.size} of ${state.library.size}"
-            Text("Library ($count)", style = MaterialTheme.typography.titleMedium)
-            OutlinedButton(onClick = onAddFolder) { Text("Add folder") }
+    Column(modifier = modifier.fillMaxSize().imePadding().padding(horizontal = 20.dp, vertical = 8.dp)) {
+        val count = when {
+            state.libraryQuery.isBlank() -> plural(state.library.size, "book")
+            else -> "${shown.size} of ${plural(state.library.size, "book")}"
         }
+        Subtle(count)
         state.scanMessage?.let {
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (state.scanning) CircularProgressIndicator(Modifier.height(16.dp).padding(end = 8.dp), strokeWidth = 2.dp)
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (state.scanning) {
+                    CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(8.dp))
+                }
+                Subtle(it)
             }
         }
         if (state.library.size > 1) {
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
+            Spacer(Modifier.height(10.dp))
+            TextField(
                 value = state.libraryQuery,
                 onValueChange = onQuery,
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
+                shape = RoundedCornerShape(8.dp),
                 placeholder = { Text("Search titles or type (epub, pdf…)") },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 trailingIcon = {
-                    if (state.libraryQuery.isNotEmpty()) TextButton(onClick = { onQuery("") }) { Text("Clear") }
+                    if (state.libraryQuery.isNotEmpty()) {
+                        IconButton(onClick = { onQuery("") }) { Icon(Icons.Filled.Clear, contentDescription = "Clear search") }
+                    }
                 },
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                ),
             )
             Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 4.dp),
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 LibrarySort.entries.forEach { sort ->
-                    FilterChip(
-                        selected = state.librarySort == sort,
-                        onClick = { onSort(sort) },
-                        label = { Text(sort.label) },
-                        // Selected state is never colour-only: a check mark marks it too.
-                        leadingIcon = if (state.librarySort == sort) ({ Text("✓") }) else null,
-                    )
+                    SelectPill(sort.label, state.librarySort == sort) { onSort(sort) }
                 }
             }
         }
@@ -582,34 +732,50 @@ private fun LibraryScreen(
             )
         } else if (state.library.isEmpty() && !state.scanning) {
             Text(
-                "Your library is empty. Tap “Add folder” to scan a folder of books; " +
+                "Your library is empty. Add a folder of books; " +
                     "${stringResource(R.string.app_name)} remembers everything it finds.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Spacer(Modifier.height(16.dp))
+            PrimaryPill("Add folder", onAddFolder, icon = painterResource(R.drawable.ic_folder))
         } else {
             LazyColumn(Modifier.fillMaxSize()) {
                 items(shown, key = { it.uri }) { entry ->
                     EntryRow(entry) { onOpen(entry) }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                 }
             }
         }
     }
 }
 
+private fun plural(n: Int, noun: String) = if (n == 1) "1 $noun" else "$n ${noun}s"
+
+/** Library/Recent row: cover, title, "FORMAT · Resume". */
 @Composable
 private fun EntryRow(entry: LibraryEntry, onClick: () -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Column(Modifier.padding(vertical = 12.dp, horizontal = 4.dp)) {
-            Text(entry.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(6.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp, horizontal = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CoverThumb(entry.title, 52.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                entry.title,
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
             val hint = buildString {
                 if (entry.format.isNotBlank()) append(entry.format.uppercase())
-                if (entry.sentenceIndex > 0) { if (isNotEmpty()) append(" · "); append("resume") }
+                if (entry.sentenceIndex > 0) { if (isNotEmpty()) append(" · "); append("Resume") }
             }
-            if (hint.isNotBlank()) {
-                Text(hint, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            if (hint.isNotBlank()) Subtle(hint)
         }
     }
 }
@@ -626,7 +792,6 @@ internal fun VoiceDialog(voices: List<VoiceOption>, selectedId: String?, onSelec
             LazyColumn(Modifier.heightIn(max = 420.dp)) {
                 item(key = "default-system") {
                     ChoiceRow("Default (system)", selectedId == null) { onSelect(null) }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                 }
                 // distinctBy + key: Android Voice.name is not unique (e.g. multiple
                 // "zh" voices) — duplicate keys crash Compose ("Key zh was already used").
@@ -656,7 +821,7 @@ private fun SleepDialog(current: Int, onPick: (Int) -> Unit, onDismiss: () -> Un
 @Composable
 private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().selectable(selected = selected, onClick = onClick).padding(vertical = 10.dp),
+        modifier = Modifier.fillMaxWidth().selectable(selected = selected, onClick = onClick).padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = selected, onClick = onClick)
@@ -678,23 +843,23 @@ private fun NoEngineNotice() {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
-            Spacer(Modifier.height(10.dp))
-            OutlinedButton(onClick = {
+            Spacer(Modifier.height(12.dp))
+            PrimaryPill("Install voice data", {
                 runCatching {
                     context.startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 }
-            }) { Text("Install voice data") }
+            })
         }
     }
 }
 
-private fun highlighted(sentence: Sentence, state: ReaderUiState, isCurrent: Boolean): AnnotatedString {
+private fun highlighted(sentence: Sentence, state: ReaderUiState, isCurrent: Boolean, accent: Color): AnnotatedString {
     val text = sentence.text
     if (!isCurrent || state.wordStart < 0 || state.wordStart >= text.length) return AnnotatedString(text)
     val end = state.wordEnd.coerceIn(state.wordStart + 1, text.length)
     return buildAnnotatedString {
         append(text.substring(0, state.wordStart))
-        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(text.substring(state.wordStart, end)) }
+        withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = accent)) { append(text.substring(state.wordStart, end)) }
         append(text.substring(end))
     }
 }

@@ -97,6 +97,9 @@ Active · 2026-12-03. `README.md`, `PRIVACY_POLICY.md`, `fastlane/…/full_descr
 ### D-031 — Home screen: Recent fills the height, paste box at the bottom
 Active · 2026-12-03. `HomeScreen`: header on top; `RecentList` takes the remaining height (`weight(1f)`, size independent of entry count, list scrolls inside; empty state keeps the space); paste box + Paste/Listen anchored below it at the bottom. Header button row stays on one line (scrolls sideways). Windows shorter than `COMPACT_HOME_HEIGHT` (600 dp; header + paste box ≈ 400 dp) scroll as a whole and give Recent a fixed 200 dp. `imePadding` (+ `adjustResize`) keeps the paste box and buttons above the keyboard. Why: user request; stable layout regardless of history length.
 
+### D-032 — "Now playing" look across the app
+Active · 2026-12-04. Dark-first near-black/grey scheme (light mirror on white), one amber accent (deeper amber in light for contrast), bold sans headings, sans reader text. Music-player structure: backdrop gradient (document cover colour on the reader, accent elsewhere), generated `CoverThumb` in lists, pill buttons, round Listen/Pause between page Back/Next, thin scrubber, lyrics-style highlight (current sentence bright on an accent wash, others dimmed). Sentences differ only in colour so one measuring style paginates exactly. Selection never colour-only (✓). Inspired by Spotify's layout, not its branding: own accent, no Spotify names, logos or green. D-031 layout kept. Lock-screen sentence up to 6 lines. Why: user request for a more appealing UI. (Where: `ui/Theme.kt`, `ui/Components.kt`, `ui/ReaderScreen.kt`, `ui/SettingsScreen.kt`, `ui/LockScreenPlayer.kt`.)
+
 ### Template
 ```
 ### D-0NN — Title

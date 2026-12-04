@@ -42,7 +42,8 @@ history are recorded in [`context/decisions.md`](../context/decisions.md).
 - Lazy list items always have **unique, stable keys**.
 - Never hard-code the app name in user-visible text; use `R.string.app_name` (from `lector.appName`).
 - State shown only by colour must also have a non-colour cue (e.g. ✓ on selected sort chip).
-- Keep reading-friendly typography (serif, generous leading) for document text.
+- Keep reading-friendly document text: generous leading, sizes from the Text size setting, and sentences
+  that differ only in colour (never size or weight) so pagination stays exact.
 
 ## Comments & documentation
 
