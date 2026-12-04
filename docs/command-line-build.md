@@ -119,7 +119,7 @@ It becomes `@string/app_name` for every build type. Override for a single build 
 
 | Task | APK |
 |---|---|
-| debug | `app/build/outputs/apk/debug/app-debug.apk` (debug-signed, installable; id `….lector.san`) |
+| debug | `app/build/outputs/apk/debug/app-debug.apk` (debug-signed, installable; id `….lectorsan.debug`) |
 | release, no keystore | `app/build/outputs/apk/release/app-release-unsigned.apk` (must be signed before install) |
 | release, with keystore | `app/build/outputs/apk/release/app-release.apk` |
 | tests | reports in `core/build/reports/tests/` and `app/build/reports/tests/` |

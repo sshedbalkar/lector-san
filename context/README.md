@@ -5,7 +5,7 @@ Writing rule for this folder: [D-019](decisions.md#d-019--context-notes-are-mini
 
 Lector - San (modified version of Lector by QuantEmber; name in `lector.appName`, D-027): GPL-3.0, offline,
 no-network Android TTS reader. `:core` (pure Kotlin) extracts and
-segments text; `:app` (Compose) imports via SAF, stores the library, speaks via system TTS. Ships on F-Droid.
+segments text; `:app` (Compose) imports via SAF, stores the library, speaks via system TTS. Ships on GitHub Releases (D-039).
 
 ## Routes
 
@@ -19,7 +19,7 @@ segments text; `:app` (Compose) imports via SAF, stores the library, speaks via 
 | Library catalog, resume, search/sort | [modules/app/data.md](modules/app/data.md) |
 | Lock-screen player, media session, notification, playback service | [modules/app/media.md](modules/app/media.md) |
 | ViewModel, screens, pagination, theme | [modules/app/ui.md](modules/app/ui.md) |
-| Build, versions, signing, F-Droid | [modules/build-and-release.md](modules/build-and-release.md) |
+| Build, versions, signing, releases | [modules/build-and-release.md](modules/build-and-release.md) |
 | Feature → code | [features.md](features.md) |
 | Tests | [testing.md](testing.md) |
 | Decisions (rules + why) | [decisions.md](decisions.md) |
@@ -41,7 +41,8 @@ app/src/main/res/         icons, base theme, data_extraction_rules.xml
 app/src/test/kotlin/app/lector/data/
 fastlane/metadata/android/en-US/   store listing, changelogs/<versionCode>.txt
 scripts/                  setup-toolchain.sh, build.sh
-fdroid/*.yml              F-Droid recipe (reference copy)
+fdroid/*.yml              original Lector's F-Droid recipe (reference copy)
+.github/workflows/release.yml   tag vX.Y.Z → signed APK on GitHub Releases
 ```
 
 ## Upkeep

@@ -38,7 +38,7 @@ Active · v0.6.0. `Segmenter.maxSpeakChars`. Why: TTS silently drops > 4000.
 Active · v0.6.0. ≤ 6 queued; refill on main looper; stale callbacks dropped. Why: ANR on big books; stale state corruption.
 
 ### D-012 — Permanent applicationId
-Active · v0.6.0. `io.github.quantember.lector`, never changes; namespace stays `app.lector`.
+Superseded by D-038 · v0.6.0. `io.github.quantember.lector`, never changes; namespace stays `app.lector`.
 
 ### D-013 — Voice ids `name|locale`, backward-compatible
 Active · v0.6.3. `#n` on collision; legacy bare names resolve. All Compose list keys unique. Why: duplicate `Voice.name` crashed the dialog.
@@ -65,7 +65,7 @@ Active · 2026-12-03. Everything in `context/` is written tersely: fragments, ta
 Active · 2026-12-03. No task is complete until the change is verified for stability (builds, no regressions), correctness (does what was asked, tests pass) and completion (nothing asked for left undone, notes/docs updated), and a verification report is presented at the end. Checks that cannot run are reported as not run, with the reason — never implied as passed. Procedure + report format: [docs/processes.md](../docs/processes.md#verification-and-report). Why: unverified changes ship regressions; the report makes the verification checkable.
 
 ### D-021 — Debug builds install side by side as "Lector - San"
-Partly superseded by D-027 (the label; the debug id suffix stays) · 2026-12-03. Debug: `applicationIdSuffix = ".san"` (id `io.github.quantember.lector.san`), launcher label "Lector - San" via `manifestPlaceholders["appLabel"]`. Release id, label and APK bytes unchanged (verified identical checksum). Why: debug key differs from the published one; same id forced uninstalling the F-Droid app and losing its library.
+Superseded by D-027 (the label) and D-038 (the debug id) · 2026-12-03. Debug: `applicationIdSuffix = ".san"` (id `io.github.quantember.lector.san`), launcher label "Lector - San" via `manifestPlaceholders["appLabel"]`. Release id, label and APK bytes unchanged (verified identical checksum). Why: debug key differs from the published one; same id forced uninstalling the F-Droid app and losing its library.
 
 ### D-022 — Time skips are estimated and sentence-granular
 Active · 2026-12-03. ±5 s / ±10 s / ±1 min buttons use `core/SpeechTimeline`: duration ≈ chars ÷ 15 chars/s ÷ rate + cadence pause; land on the nearest sentence start (tie → earlier); every press moves ≥ 1 sentence, except back from inside a sentence restarts it. Why: system TTS has no audio timeline and can only start at an utterance (sentence) boundary.
@@ -114,6 +114,12 @@ Active · 2026-12-04. (1) No silent waits: anything that can exceed a second sho
 
 ### D-037 — Voice changes apply at once, with a status pill
 Active · 2026-12-04. Picking a voice while reading restarts the current sentence in the new voice (as a speed change does); a pill above all screens says "Switching to X…" (spinner) until the engine reports the first word, then "Now reading in X"; when paused it says the voice will be heard when reading starts. "Default (system)" now sets the engine's default voice explicitly. Why: the ~6 sentences already queued kept the old voice for half a minute or more, so users couldn't tell whether the change worked; Default never switched back until restart. (Where: `ReaderViewModel.selectVoice`, `ui/Components.kt` `VoiceNoticePill`, `ui/ReaderScreen.kt`, `speech/SystemTtsEngine.applySelectedVoice`, `ui/SettingsScreen.kt`.)
+
+### D-038 — Own applicationId `io.github.sshedbalkar.lectorsan`
+Active · 2026-12-05 · v0.7.0. Release `io.github.sshedbalkar.lectorsan`, debug `….lectorsan.debug`; permanent from v0.7.0. Namespace stays `app.lector`. Why: user distributes Lector - San to friends; the original's id clashed with F-Droid Lector (different key, so uninstall first). Old installs (`io.github.quantember.lector[.san]`) are a separate app: library, positions and folder access don't carry over. `fdroid/` stays the original app's recipe. (Where: `app/build.gradle.kts`.)
+
+### D-039 — Releases on GitHub, built by Actions
+Active · 2026-12-05. Pushing tag `v<versionName>` runs `.github/workflows/release.yml`: checks tag = `versionName` and `changelogs/<versionCode>.txt` exists; writes `keystore.properties` from secrets `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD` (never committed, D-015); `test` + `assembleRelease`; `apksigner verify`; publishes `lector-san-X.Y.Z.apk` + `.sha256` with the changelog as notes. Fails instead of publishing an unsigned APK. GitHub-official actions only. One key for ever: a different key stops updates. Why: user wants friends to install from GitHub. (Where: `.github/workflows/release.yml`, `docs/build.md#releases-on-github`.)
 
 ### Template
 ```
