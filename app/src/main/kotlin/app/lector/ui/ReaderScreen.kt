@@ -319,10 +319,15 @@ private fun PagedReader(
                 for (i in range) {
                     val sentence = document.sentences[i]
                     val isCurrent = sentence.index == state.currentSentence
-                    // Lyrics-style: the sentence being read is bright on an accent wash; the rest dims.
+                    // Lyrics-style, three tones: already read faintest, still to come brighter,
+                    // the sentence being read brightest on an accent wash.
                     Surface(
-                        color = if (isCurrent) accent.copy(alpha = 0.16f) else Color.Transparent,
-                        contentColor = if (isCurrent) onSurface else onSurface.copy(alpha = 0.62f),
+                        color = if (isCurrent) accent.copy(alpha = 0.18f) else Color.Transparent,
+                        contentColor = when {
+                            isCurrent -> onSurface
+                            sentence.index < state.currentSentence -> onSurface.copy(alpha = READ_ALPHA)
+                            else -> onSurface.copy(alpha = UPCOMING_ALPHA)
+                        },
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth().clickable { onSentenceTap(sentence.index) },
                     ) {
@@ -914,13 +919,21 @@ private fun NoEngineNotice() {
     }
 }
 
+/** Text tone of sentences already read and still to come (the current one is full strength). */
+private const val READ_ALPHA = 0.40f
+private const val UPCOMING_ALPHA = 0.72f
+
+/**
+ * The sentence with the spoken word marked. Colour and a background tint only, never weight
+ * or size: a bolder word is wider and would shift every word after it on each step.
+ */
 private fun highlighted(sentence: Sentence, state: ReaderUiState, isCurrent: Boolean, accent: Color): AnnotatedString {
     val text = sentence.text
     if (!isCurrent || state.wordStart < 0 || state.wordStart >= text.length) return AnnotatedString(text)
     val end = state.wordEnd.coerceIn(state.wordStart + 1, text.length)
     return buildAnnotatedString {
         append(text.substring(0, state.wordStart))
-        withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = accent)) { append(text.substring(state.wordStart, end)) }
+        withStyle(SpanStyle(color = accent, background = accent.copy(alpha = 0.08f))) { append(text.substring(state.wordStart, end)) }
         append(text.substring(end))
     }
 }

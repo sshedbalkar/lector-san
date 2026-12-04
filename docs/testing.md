@@ -37,7 +37,8 @@ Run on a real device or emulator with a TTS engine installed (and once with none
 - [ ] A > 40 MB file shows the size message, not a crash.
 - [ ] Multi-select several files → they appear in the Library.
 - [ ] Open folder → recursive scan populates the Library; search and each sort order work; sort survives restart.
-- [ ] Listen / Pause / Back / Next / scrubber / tap-to-seek; highlight follows speech.
+- [ ] Listen / Pause / Back / Next / scrubber / tap-to-seek; highlight follows speech; words never shift as the
+      highlighted word moves; read sentences dimmer than upcoming ones, current brightest.
 - [ ] Time skips −1m −10s −5s +5s +10s +1m, paused and while playing; buttons disable at the document's start/end.
 - [ ] Change speed while playing; restart app → speed remembered.
 - [ ] Voice dialog lists voices without crashing; chosen voice survives restart.
