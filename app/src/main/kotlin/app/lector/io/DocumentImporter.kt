@@ -55,6 +55,12 @@ class DocumentImporter(context: Context) {
             return@withContext ImportResult.Failed(
                 "Access to this file was lost. Reopen it from its folder or reselect it.",
             )
+        } catch (e: java.io.FileNotFoundException) {
+            // Moved or deleted since it was last opened (Recents, Library). Uncaught, this
+            // crashed the app when a stale entry was tapped.
+            return@withContext ImportResult.Failed(
+                "This file is no longer available. It may have been moved, renamed or deleted.",
+            )
         } ?: return@withContext ImportResult.Failed("Couldn’t open that file.")
 
         // The up-front size check above is advisory: fileSize() returns null whenever the
