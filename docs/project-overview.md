@@ -11,9 +11,10 @@ engine supports it).
 - **Name:** this version is **Lector - San**, a modified version of Lector by QuantEmber
   (github.com/QuantEmber/lector); the name is set in one place (`lector.appName` in `gradle.properties`)
 - **License:** GNU GPL v3.0
-- **Distribution:** F-Droid (reproducible builds); application id `io.github.quantember.lector`
+- **Distribution:** signed APKs on GitHub Releases (reproducible builds); application id
+  `io.github.sshedbalkar.lectorsan`
 - **Platform:** Android 8.0+ (minSdk 26), targets Android 15 (SDK 35)
-- **Current version:** 0.6.6 (versionCode 21)
+- **Current version:** 0.7.0 (versionCode 22)
 
 ## Who it's for
 

@@ -81,10 +81,49 @@ See [PRIVACY_POLICY.md](PRIVACY_POLICY.md).
 
 ## Install
 
-**Requirements:** Android 8.0 (API 26) or newer, and a text-to-speech engine with at least one voice
-(Google Speech Services, SherpaTTS, RHVoice…). Without one, Lector - San offers to install voice data.
+You need an Android phone or tablet running Android 8.0 or newer. Lector - San is not in the Play
+Store; you download it from this page on GitHub instead. It is free, and you don't need a GitHub account.
 
-Lector - San is not published on an app store; build the APK (below) and install it:
+### Install on your phone
+
+1. **Open the download page on your phone.** In your phone's browser (Chrome, Firefox, Samsung Internet…),
+   go to **https://github.com/sshedbalkar/lector-san/releases/latest**.
+2. **Download the app.** Scroll down to **Assets** and tap the file whose name starts with `lector-san-`
+   and ends in `.apk` (for example `lector-san-0.7.0.apk`). Ignore the other files. If the browser
+   warns that the file might be harmful, choose **Download anyway**.
+3. **Open the file.** Tap the download notification, or open your *Downloads* / *Files* app and tap the file.
+4. **Allow the install (first time only).** Android may say that your browser isn't allowed to install
+   apps. Tap **Settings**, switch on **Allow from this source**, then go back.
+5. **Install.** Tap **Install**. If *Play Protect* says it doesn't recognise the app, tap **More details**
+   and then **Install anyway**: it warns about every app that doesn't come from the Play Store.
+6. **Open Lector - San** from your app list.
+
+### Get voices
+
+Lector - San reads with your phone's own text-to-speech voices. Most phones already have them. If it says
+*No speech engine found*, tap **Install voice data**, or install *Speech Services by Google* from
+the Play Store (or a free engine such as RHVoice or SherpaTTS), then open Lector - San again.
+Choose a voice in **Settings → Voice**.
+
+### Update to a newer version
+
+Do the same steps again with the newer file. Your library and reading positions are kept. If you'd
+rather be told when there's a new version, the free app [Obtainium](https://github.com/ImranR98/Obtainium)
+can watch this page for you: add `https://github.com/sshedbalkar/lector-san` in it, and it offers each
+update.
+
+### If something goes wrong
+
+| Problem | What to do |
+|---|---|
+| *App not installed* or *package conflicts* | You have a copy from someone else's build (signed with a different key). Uninstall it first, then install again. |
+| The file won't open | Open it from the *Files* / *Downloads* app instead of the browser. |
+| No *Allow from this source* switch | Look in *Settings → Apps → Special app access → Install unknown apps* and allow your browser or file manager. |
+| No sound | Turn up the media volume, and pick a voice in **Settings → Voice**. |
+
+### Build it yourself
+
+Developers can build the APK (see [Build](#build)) and install it over USB:
 
 ```bash
 scripts/build.sh install                       # build the debug APK and install it over USB
@@ -96,8 +135,11 @@ You can also copy the APK to the phone and open it from a file manager (allow *I
 
 | Build | App id | Notes |
 |---|---|---|
-| Debug | `io.github.quantember.lector.san` | Signed with the debug key; installs next to the original Lector. |
-| Release | `io.github.quantember.lector` | Same id as the original Lector on F-Droid; uninstall that first (different signing key). Unsigned unless a keystore is configured. |
+| Release | `io.github.sshedbalkar.lectorsan` | The GitHub Releases APK. Built locally it is unsigned unless a keystore is configured. |
+| Debug | `io.github.sshedbalkar.lectorsan.debug` | Signed with your machine's debug key; installs next to the release. |
+
+Both install next to the original Lector. Copies of Lector - San from before v0.7.0 used another id and
+are a separate app.
 
 Uninstalling deletes the library and reading positions (there is no backup by design).
 Full guide, including wireless adb and signing a release APK: [docs/install-on-device.md](docs/install-on-device.md).
@@ -138,6 +180,9 @@ With Gradle directly (set `sdk.dir` in `local.properties` or `ANDROID_HOME`, and
 `storePassword`, `keyAlias`, `keyPassword`); without it the release APK is unsigned. Never commit
 keystores. Release builds are reproducible byte for byte.
 
+**Publishing a release:** push a tag `vX.Y.Z` matching `versionName`; GitHub Actions tests, builds,
+signs and publishes it on the Releases page. One-time key setup: [docs/build.md](docs/build.md#releases-on-github).
+
 Tech: Kotlin 2.0, Jetpack Compose (Material 3), Gradle 8.14, AGP 8.7; min SDK 26, target SDK 35. The
 only third-party runtime dependency is [PdfBox-Android](https://github.com/TomRoush/PdfBox-Android)
 (Apache-2.0) for PDF text. Details: [docs/command-line-build.md](docs/command-line-build.md),
@@ -163,7 +208,8 @@ UI, speech and media are checked by hand with the [manual checklist](docs/testin
 | `context/` | Code map and decision log for maintainers and AI assistants |
 | `scripts/` | `setup-toolchain.sh`, `build.sh` |
 | `fastlane/` | Store listing text and changelogs |
-| `fdroid/` | Reference copy of the F-Droid build recipe |
+| `fdroid/` | Reference copy of the original Lector's F-Droid recipe |
+| `.github/workflows/` | Release workflow (tag → signed APK on GitHub Releases) |
 
 ## Documentation
 

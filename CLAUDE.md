@@ -21,7 +21,7 @@ with the code, trust the code and fix the note.
 Lector - San — a modified version of Lector (by QuantEmber): a GPL-3.0, offline, no-network Android
 text-to-speech reader (Kotlin, Jetpack Compose),
 with a pure-Kotlin `:core` module (text extraction + sentence segmentation) and an `:app` module
-(SAF import, PDF, library, system TTS, UI). Distributed on F-Droid with reproducible builds.
+(SAF import, PDF, library, system TTS, UI). Distributed as signed APKs on GitHub Releases (D-039); builds stay reproducible.
 
 ## Commands
 
@@ -41,7 +41,7 @@ scripts/build.sh [debug|release|test|all|install|clean]
 - Only FOSS, F-Droid-acceptable dependencies; no Play Services/Firebase/analytics/billing (D-002).
 - `:core` stays free of Android imports (D-003).
 - Keep release builds reproducible (`vcsInfo`, `dependenciesInfo` settings) (D-014).
-- Never change `applicationId` (D-012); never commit keystores or `keystore.properties` (D-015).
+- Never change `applicationId` (D-038); never commit keystores or `keystore.properties` (D-015).
 - Cleanup regexes must be bounded / linear-time, with timed tests (D-009).
 - No personal names or internal tracker ids in comments; public issue numbers only (D-017).
 - `context/` notes are minimal, efficient, non-redundant: terse fragments/tables, each fact in one

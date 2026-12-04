@@ -54,9 +54,60 @@ keyPassword=…
 If the file exists, `assembleRelease` signs with it; otherwise the release APK is unsigned (so a fresh
 clone still builds). Never commit keystores or this file.
 
+## Releases on GitHub
+
+Pushing a tag `vX.Y.Z` runs [`.github/workflows/release.yml`](../.github/workflows/release.yml)
+(D-039). It checks the tag matches `versionName` and that `changelogs/<versionCode>.txt` exists, runs
+the tests, builds the signed release APK, verifies the signature, and publishes a release with
+`lector-san-X.Y.Z.apk`, its `.sha256`, and the changelog as the notes. Without the signing secrets it
+fails instead of publishing an unsigned APK.
+
+### One-time setup: the release key
+
+Every release must be signed with the **same key**; Android installs an update only over a copy with
+the same signature. Lose the key and everyone has to uninstall (losing their library) to get updates.
+
+1. Create the key on your own computer (`keytool` is in the JDK, e.g. `~/.jdks/jdk-21*/bin/`). Pick a
+   strong password when asked; it protects both the keystore and the key. The name in `-dname` is
+   visible to anyone who inspects the APK.
+   ```bash
+   keytool -genkeypair -keystore ~/lector-san-release.jks -alias lectorsan \
+     -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=Lector - San"
+   ```
+2. **Back it up**: the `.jks` file and its password, somewhere safe outside the repo (e.g. a password
+   manager plus an offline copy).
+3. Add the four repository secrets (*Settings → Secrets and variables → Actions*), or with `gh` from
+   the repo folder; `gh` prompts for values you don't pipe in:
+   ```bash
+   base64 -w0 ~/lector-san-release.jks | gh secret set RELEASE_KEYSTORE_BASE64
+   gh secret set RELEASE_KEYSTORE_PASSWORD     # the password
+   gh secret set RELEASE_KEY_ALIAS --body lectorsan
+   gh secret set RELEASE_KEY_PASSWORD          # the same password
+   ```
+4. **Optional: sign release builds on your own computer too.** Releases don't need this; GitHub signs
+   them. It is useful to test the real release build on a phone before tagging, or to hand someone an
+   APK directly. Create a file named `keystore.properties` in the repo folder with the same password
+   and alias you gave GitHub (`storeFile` is the full path to your `.jks` file; replace `<you>` with
+   your username):
+   ```properties
+   storeFile=/home/<you>/lector-san-release.jks
+   storePassword=your-password
+   keyAlias=lectorsan
+   keyPassword=your-password
+   ```
+   With this file, `scripts/build.sh release` builds `app-release.apk`, signed with your release key:
+   it installs on any phone and updates copies installed from GitHub Releases. Without it you get
+   `app-release-unsigned.apk`, which Android won't install. The file holds your password in plain
+   text; git ignores it (`.gitignore`), so it is never committed, but don't copy it anywhere public.
+
+### Publishing a release
+
+See [processes.md](processes.md#release-process). Watch the build with `gh run watch`; the release
+appears at https://github.com/sshedbalkar/lector-san/releases.
+
 ## Reproducibility
 
-Release APKs must be byte-for-byte reproducible so F-Droid can verify them:
+Release APKs must be byte-for-byte reproducible (so anyone, F-Droid included, can verify them):
 
 - `vcsInfo { include = false }` (release) — otherwise AGP embeds
   `META-INF/version-control-info.textproto`, which differs between builds inside/outside a git checkout.

@@ -10,7 +10,7 @@ How to get a Lector - San APK onto a phone or tablet. To build the APK first, se
 | Android **8.0 or newer** (API 26+) | Lector - San's minimum. |
 | A **text-to-speech engine** with at least one voice | Lector - San speaks through the device's TTS (Google Speech Services, SherpaTTS, RHVoice, …). Without one, Lector - San shows "No speech engine found". |
 | An **installable (signed) APK** | The debug APK is signed and ready. The release APK from a plain build is **unsigned** and Android will refuse it — sign it first ([below](#signing-a-release-apk)). |
-| **Side by side** | The app is named **Lector - San** in every build. Debug builds use their own id (`io.github.quantember.lector.san`) and install next to a published Lector (e.g. from F-Droid). Release builds use the published id `io.github.quantember.lector`: Android won't install them over a copy signed with a different key — uninstall it first. **Uninstalling deletes the library and reading positions**; Lector - San has no backup by design. |
+| **Side by side** | The app is named **Lector - San** in every build. Release builds use the id `io.github.sshedbalkar.lectorsan`, debug builds `io.github.sshedbalkar.lectorsan.debug`, so both install next to each other and next to the original Lector. Copies installed before v0.7.0 (`io.github.quantember.lector…`) are a separate app; their library doesn't carry over. **Uninstalling deletes the library and reading positions**; Lector - San has no backup by design. |
 
 Which APK to use:
 
@@ -19,7 +19,22 @@ Which APK to use:
 | `app/build/outputs/apk/debug/app-debug.apk` | Development and testing; installs as-is. |
 | `app/build/outputs/apk/release/app-release.apk` | Built when `keystore.properties` exists; already signed. |
 | `app/build/outputs/apk/release/app-release-unsigned.apk` | Must be signed before installing. |
-| F-Droid | Not available: Lector - San is not published there. F-Droid has the original **Lector** (a different app with the same `io.github.quantember.lector` id and a different signing key). |
+| [GitHub Releases](https://github.com/sshedbalkar/lector-san/releases) | Signed release APK for everyone ([below](#easiest--download-from-github-releases)). |
+| F-Droid | Not available: Lector - San is not published there (F-Droid has the original **Lector**, a different app). |
+
+## Easiest — download from GitHub Releases
+
+For friends and anyone who doesn't build the app:
+
+1. On the phone, open **https://github.com/sshedbalkar/lector-san/releases/latest**.
+2. Under *Assets*, tap `lector-san-X.Y.Z.apk`.
+3. Open the download. The first time, Android asks to allow installs from the browser (or file
+   manager): allow it, go back, tap *Install*. Play Protect may say it doesn't recognise the app;
+   choose *Install anyway* (or *More details → Install anyway*).
+4. **Updates:** install the newer APK the same way; the library and positions are kept. Or let
+   [Obtainium](https://github.com/ImranR98/Obtainium) watch the repo and offer new releases.
+
+Optional check of the download: compare its SHA-256 with the `.sha256` file next to it.
 
 ## Option 1 — USB with adb (recommended for development)
 
@@ -40,8 +55,8 @@ Which APK to use:
    `-r` replaces an existing install and keeps its data (same signing key only).
 6. Launch *Lector - San* from the app drawer, or:
    ```bash
-   ~/Android/Sdk/platform-tools/adb shell monkey -p io.github.quantember.lector.san 1   # debug build
-   ~/Android/Sdk/platform-tools/adb shell monkey -p io.github.quantember.lector 1       # release build
+   ~/Android/Sdk/platform-tools/adb shell monkey -p io.github.sshedbalkar.lectorsan.debug 1   # debug build
+   ~/Android/Sdk/platform-tools/adb shell monkey -p io.github.sshedbalkar.lectorsan 1         # release build
    ```
 
 Several devices connected? Add `-s <serial>` from `adb devices`, e.g. `adb -s R58M123ABC install -r …`.
@@ -104,8 +119,8 @@ For a quick test you can sign with the debug key instead:
 
 ```bash
 adb install -r <new.apk>                     # update, keeps data (same key, equal or higher versionCode)
-adb uninstall io.github.quantember.lector.san   # debug build: removes it AND its library/reading positions
-adb uninstall io.github.quantember.lector       # release/F-Droid build: same
+adb uninstall io.github.sshedbalkar.lectorsan.debug   # debug build: removes it AND its library/reading positions
+adb uninstall io.github.sshedbalkar.lectorsan         # release build: same
 ```
 
 Installing an older version over a newer one fails (`INSTALL_FAILED_VERSION_DOWNGRADE`); uninstall first,

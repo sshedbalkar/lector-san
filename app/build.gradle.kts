@@ -41,22 +41,23 @@ android {
     }
 
     defaultConfig {
-        // F-Droid-safe id derived from quantember.github.io.
-        // Code namespace stays app.lector. Permanent once published.
-        applicationId = "io.github.quantember.lector"
+        // Lector - San's own id (D-038), so it installs next to the original Lector.
+        // Code namespace stays app.lector. Permanent from v0.7.0: changing it again makes
+        // a separate app, and updates from GitHub Releases stop reaching existing installs.
+        applicationId = "io.github.sshedbalkar.lectorsan"
         minSdk = 26
         targetSdk = 35
-        versionCode = 21
-        versionName = "0.6.6"
+        versionCode = 22
+        versionName = "0.7.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resValue("string", "app_name", appName)
     }
 
     buildTypes {
-        // Debug builds get their own id so they install next to the published (F-Droid)
-        // Lector instead of conflicting with its signing key. Release keeps the permanent id.
+        // Debug builds get their own id so they install next to the released app (signed
+        // with a different key) instead of replacing it and its library. Release keeps the id.
         debug {
-            applicationIdSuffix = ".san"
+            applicationIdSuffix = ".debug"
         }
         release {
             isMinifyEnabled = true

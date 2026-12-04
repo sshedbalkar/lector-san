@@ -1,0 +1,7 @@
+First Lector - San release, with its own app id: installs next to the original Lector.
+* New look: "now playing" reader, lock-screen player, media and headset controls
+* Keeps reading with the screen off or in another app
+* Time skips, settings (theme, text size, pauses, privacy mode)
+* Large books: progress while opening, Cancel, quick reopen
+* Voice changes take effect at once
+Still private and offline.
