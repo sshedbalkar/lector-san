@@ -26,8 +26,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -63,6 +61,9 @@ import kotlinx.coroutines.delay
 private val SpotifyBlack = Color(0xFF121212)
 private val Dim = Color.White.copy(alpha = 0.7f)
 
+/** Lines of the current sentence shown before it is cut with "…"; the cover shrinks to make room. */
+private const val SENTENCE_MAX_LINES = 6
+
 /**
  * Full player shown over the lock screen while Lector is reading (Spotify-style): generated
  * cover, title, page, the sentence being read, an estimated progress bar, Back / Play-Pause /
@@ -76,9 +77,9 @@ fun LockScreenPlayer(viewModel: ReaderViewModel, onUnlock: () -> Unit) {
     val timeline = state.timeline
     // Privacy mode: nothing on this screen reveals what is being read.
     val hide = state.settings.privacyMode
-    val title = if (hide) PrivacyMode.TITLE else state.title ?: "Pasted text"
+    val title = if (hide) PrivacyMode.TITLE else state.title ?: PASTED_TITLE
     val appName = stringResource(R.string.app_name)
-    val coverSeed = if (hide) appName else state.title ?: "Pasted text"
+    val coverSeed = if (hide) appName else state.title ?: PASTED_TITLE
     val accent = Color(CoverArt.accentColor(coverSeed))
     val cover = remember(coverSeed, appName) { CoverArt.render(coverSeed, brand = appName).asImageBitmap() }
     val last = doc?.sentences?.lastIndex ?: 0
@@ -143,7 +144,7 @@ fun LockScreenPlayer(viewModel: ReaderViewModel, onUnlock: () -> Unit) {
                 Text(
                     sentence.text,
                     color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, lineHeight = 24.sp,
-                    maxLines = 3, overflow = TextOverflow.Ellipsis,
+                    maxLines = SENTENCE_MAX_LINES, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 14.dp)
@@ -153,16 +154,12 @@ fun LockScreenPlayer(viewModel: ReaderViewModel, onUnlock: () -> Unit) {
                 )
             }
 
-            Slider(
+            ThinSlider(
                 value = (dragging ?: position.toFloat()).coerceIn(0f, maxOf(1f, total.toFloat())),
                 onValueChange = { dragging = it },
                 onValueChangeFinished = { dragging?.let { viewModel.seekToMs(it.toLong()) }; dragging = null },
                 valueRange = 0f..maxOf(1f, total.toFloat()),
-                colors = SliderDefaults.colors(
-                    thumbColor = Color.White,
-                    activeTrackColor = Color.White,
-                    inactiveTrackColor = Color.White.copy(alpha = 0.25f),
-                ),
+                color = Color.White,
                 modifier = Modifier.padding(top = 8.dp),
             )
             Row(Modifier.fillMaxWidth()) {

@@ -22,6 +22,10 @@ object CoverArt {
         return Color.HSVToColor(floatArrayOf(hue, 0.55f, 0.62f))
     }
 
+    /** The cover gradient's dark end for [title] (ARGB): the accent's hue, much darker. */
+    fun shadeColor(title: String): Int =
+        Color.HSVToColor(FloatArray(3).also { Color.colorToHSV(accentColor(title), it); it[2] = 0.22f })
+
     /** Cover for [title]; [brand] (the app name) is printed small along the bottom. */
     fun render(title: String, brand: String, sizePx: Int = 512): Bitmap {
         val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
@@ -29,7 +33,7 @@ object CoverArt {
         val accent = accentColor(title)
         val size = sizePx.toFloat()
 
-        val dark = Color.HSVToColor(FloatArray(3).also { Color.colorToHSV(accent, it); it[2] = 0.22f })
+        val dark = shadeColor(title)
         canvas.drawRect(0f, 0f, size, size, Paint().apply {
             shader = LinearGradient(0f, 0f, size, size, accent, dark, Shader.TileMode.CLAMP)
         })

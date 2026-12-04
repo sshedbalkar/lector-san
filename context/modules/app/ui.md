@@ -1,6 +1,6 @@
 # `app` UI
 
-`ReaderViewModel.kt`, `ui/ReaderScreen.kt`, `ui/Theme.kt`
+`ReaderViewModel.kt`, `ui/ReaderScreen.kt`, `ui/Components.kt`, `ui/Theme.kt`
 
 ## ReaderViewModel
 
@@ -28,21 +28,21 @@ Resume: every `RESUME_STEP = 10` sentences while playing; immediate on pause/see
 
 ## ReaderScreen
 
-- `Scaffold`: top bar on Home/Library; `ReaderControls` bottom bar on Reader. Dialogs: voice, sleep, import error.
+- Look (D-032): `Backdrop` gradient behind a transparent `Scaffold` (needs `contentColor = onBackground`, else text is black): document cover colour on Reader, accent on Home/Library. Headers: `ScreenHeader` (Home greeting, "Your Library" + Add folder), `ReaderHeader` (↓ Home, "Now reading" + title, gear). Dialogs: voice, sleep, import error.
 - Gear (`SettingsButton`) → `SettingsScreen` (full-screen `Dialog`; voice row opens `VoiceDialog`; About; Credits: original-app and this-version links, D-028/D-029).
 - App name always `stringResource(R.string.app_name)` (D-027).
 - Reader text size from `settings.textSize`; pagination keyed on the style.
 - Pickers: `OpenMultipleDocuments(*/*)`, `OpenDocumentTree`.
 - `paginate`: greedy pages via `TextMeasurer`; yields every 120 sentences. Measurement constants must match render padding/gaps.
-- Highlight: sentence background `secondaryContainer`; word bold. Tap sentence → seek.
-- Controls: title, Sleep, Voice, Home; speeds 0.75/1/1.25/1.5/2; page label; sentence slider (preview while dragging, seek on release); time skips `TIME_SKIPS` −1m −10s −5s +5s +10s +1m (spoken descriptions); Back / Listen-Pause / Next.
-- Home: header (open file/folder, Library); `RecentList` fills the remaining height, scrolls inside; paste box anchored at the bottom; < 600 dp tall → whole page scrolls, Recent 200 dp; content `imePadding` keeps it above the keyboard (D-031); `NoEngineNotice` when FAILED.
-- Library: search + sort chips (> 1 entry; ✓ on selected), entry list.
+- Highlight (lyrics-style): current sentence full colour on `primary` 16 % wash, others `onSurface` 62 %; word bold + `primary`. Only colour may differ between sentences (one measuring style). Tap sentence → seek.
+- Controls: `ThinSlider` over sentences (preview while dragging, seek on release); page label + estimated time left; speed pill (menu 0.75/1/1.25/1.5/2) · page Back · round Listen/Pause · page Next · sleep (moon, minutes when set); time skips `TIME_SKIPS` −1m −10s −5s +5s +10s +1m (spoken descriptions).
+- Home: shortcut tiles (Open file/folder, Library); `RecentList` fills the remaining height, scrolls inside; paste box anchored at the bottom; < 600 dp tall → whole page scrolls, Recent 200 dp; content `imePadding` keeps it above the keyboard (D-031); `NoEngineNotice` when FAILED.
+- Library: count, search + sort `SelectPill`s (> 1 entry), entry list. Rows (`EntryRow`): `CoverThumb` + title + "FORMAT · Resume".
 - List keys unique (D-013).
 
 ## MainActivity
 
-Theme from `settings.theme`. `updateKeepScreenOn`: window `FLAG_KEEP_SCREEN_ON` iff playing ∧ setting ∧ not lock player (D-005, D-025). `updateShowOverLock` also requires `settings.lockScreenPlayer`.
+Theme from `settings.theme`; system bar icons follow it (light icons over the lock player). `updateKeepScreenOn`: window `FLAG_KEEP_SCREEN_ON` iff playing ∧ setting ∧ not lock player (D-005, D-025). `updateShowOverLock` also requires `settings.lockScreenPlayer`.
 
 ## LockScreenPlayer
 
@@ -50,4 +50,4 @@ See [media.md](media.md).
 
 ## Theme
 
-`LectorTheme`: warm paper / dim study schemes by system setting; serif body 19/32 sp. No dynamic color.
+`LectorTheme`: dark-first near-black/grey scheme + light mirror, amber accent (light: deeper amber for contrast); bold sans headings, sans reader text (size from Text size). No dynamic color. `Components.kt`: `Backdrop`, `CoverThumb` (same colours/initials as `CoverArt`), `ScreenHeader`, `PrimaryPill`/`TonalPill`, `SelectPill` (✓ + fill), `ShortcutTile`, `ThinSlider`, `Subtle`.

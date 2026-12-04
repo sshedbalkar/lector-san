@@ -9,56 +9,82 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /**
- * "Reading room" identity: warm paper tones, serif body text, generous line
- * height. Deliberately not template-Material — this app is a place, not a form.
+ * "Now playing" identity: near-black stage, grey cards, bold sans headings and one amber
+ * accent (the reading lamp). Dark is the primary look; light mirrors it on white.
  */
-private val LightColors = lightColorScheme(
-    primary = Color(0xFF7A4A21),            // leather brown
-    onPrimary = Color(0xFFFFF6EA),
-    primaryContainer = Color(0xFFF3E2CB),
-    onPrimaryContainer = Color(0xFF3E2408),
-    secondaryContainer = Color(0xFFFAE9C8), // active-sentence lamplight
-    onSecondaryContainer = Color(0xFF4A3416),
-    background = Color(0xFFFBF6EE),         // warm paper
-    onBackground = Color(0xFF241D14),
-    surface = Color(0xFFFBF6EE),
-    onSurface = Color(0xFF241D14),
-    surfaceVariant = Color(0xFFF0E6D6),
-    onSurfaceVariant = Color(0xFF52483A),
-)
+private val Amber = Color(0xFFF5B841)
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFFE8C093),
-    onPrimary = Color(0xFF44280C),
-    primaryContainer = Color(0xFF5D3F1E),
-    onPrimaryContainer = Color(0xFFF7E3C8),
-    secondaryContainer = Color(0xFF4E3D20), // lamplight, dimmed
-    onSecondaryContainer = Color(0xFFF2E1BC),
-    background = Color(0xFF1A160F),         // dim study
-    onBackground = Color(0xFFEBE2D4),
-    surface = Color(0xFF1A160F),
-    onSurface = Color(0xFFEBE2D4),
-    surfaceVariant = Color(0xFF2C2619),
-    onSurfaceVariant = Color(0xFFCFC2AC),
+    primary = Amber,
+    onPrimary = Color(0xFF1C1300),
+    primaryContainer = Color(0xFF3D2E0B),
+    onPrimaryContainer = Color(0xFFFFE2A6),
+    secondaryContainer = Color(0xFF2A2A2A),
+    onSecondaryContainer = Color(0xFFFFFFFF),
+    background = Color(0xFF121212),
+    onBackground = Color(0xFFFFFFFF),
+    surface = Color(0xFF121212),
+    onSurface = Color(0xFFFFFFFF),
+    surfaceVariant = Color(0xFF2A2A2A),
+    onSurfaceVariant = Color(0xFFB3B3B3),
+    surfaceContainerLowest = Color(0xFF0A0A0A),
+    surfaceContainerLow = Color(0xFF181818),
+    surfaceContainer = Color(0xFF1F1F1F),
+    surfaceContainerHigh = Color(0xFF282828),
+    surfaceContainerHighest = Color(0xFF333333),
+    outline = Color(0xFF7A7A7A),
+    outlineVariant = Color(0xFF3E3E3E),
 )
 
-private val ReadingTypography = Typography(
-    bodyLarge = TextStyle(
-        fontFamily = FontFamily.Serif,
-        fontSize = 19.sp,
-        lineHeight = 32.sp, // generous leading — dyslexia-friendly default
-        letterSpacing = 0.2.sp,
-    ),
+private val LightColors = lightColorScheme(
+    primary = Color(0xFF9A6400),            // amber deep enough for text and icons on white
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFFFE2A6),
+    onPrimaryContainer = Color(0xFF2E1F00),
+    secondaryContainer = Color(0xFFEDEDED),
+    onSecondaryContainer = Color(0xFF121212),
+    background = Color(0xFFFFFFFF),
+    onBackground = Color(0xFF121212),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF121212),
+    surfaceVariant = Color(0xFFEDEDED),
+    onSurfaceVariant = Color(0xFF5E5E5E),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF7F7F7),
+    surfaceContainer = Color(0xFFF2F2F2),
+    surfaceContainerHigh = Color(0xFFEAEAEA),
+    surfaceContainerHighest = Color(0xFFE0E0E0),
+    outline = Color(0xFF8A8A8A),
+    outlineVariant = Color(0xFFD6D6D6),
+)
+
+private val Sans = FontFamily.SansSerif
+private val Defaults = Typography()
+
+private val LectorTypography = Typography(
+    headlineMedium = Defaults.headlineMedium.copy(fontFamily = Sans, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
+    headlineSmall = Defaults.headlineSmall.copy(fontFamily = Sans, fontWeight = FontWeight.Bold, letterSpacing = (-0.25).sp),
+    titleLarge = Defaults.titleLarge.copy(fontFamily = Sans, fontWeight = FontWeight.Bold),
+    titleMedium = Defaults.titleMedium.copy(fontFamily = Sans, fontWeight = FontWeight.Bold),
+    titleSmall = Defaults.titleSmall.copy(fontFamily = Sans, fontWeight = FontWeight.Bold),
+    // Reader text; ReaderScreen overrides size and leading from the Text size setting.
+    bodyLarge = TextStyle(fontFamily = Sans, fontSize = 17.sp, lineHeight = 26.sp, letterSpacing = 0.15.sp),
+    bodyMedium = Defaults.bodyMedium.copy(fontFamily = Sans),
+    bodySmall = Defaults.bodySmall.copy(fontFamily = Sans),
+    labelLarge = Defaults.labelLarge.copy(fontFamily = Sans, fontWeight = FontWeight.Bold),
+    labelMedium = Defaults.labelMedium.copy(fontFamily = Sans, fontWeight = FontWeight.Medium),
+    labelSmall = Defaults.labelSmall.copy(fontFamily = Sans, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp),
 )
 
 @Composable
 fun LectorTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = if (darkTheme) DarkColors else LightColors,
-        typography = ReadingTypography,
+        typography = LectorTypography,
         content = content,
     )
 }

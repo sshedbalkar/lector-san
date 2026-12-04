@@ -12,10 +12,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import app.lector.data.ThemeMode
 import app.lector.ui.LectorTheme
@@ -61,6 +63,15 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
+            }
+            // System bar icons: dark on the light scheme, light on the dark one and on the
+            // always-dark lock-screen player.
+            val lightBars = !dark && !lockedPlayer
+            SideEffect {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = lightBars
+                    isAppearanceLightNavigationBars = lightBars
+                }
             }
             LectorTheme(darkTheme = dark) {
                 if (lockedPlayer) LockScreenPlayer(viewModel, onUnlock = ::requestUnlock) else ReaderScreen(viewModel)

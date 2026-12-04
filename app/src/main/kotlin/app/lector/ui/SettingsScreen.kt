@@ -17,18 +17,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,7 +50,7 @@ private object Credits {
     val COMPONENTS = listOf(
         "PdfBox-Android (Apache-2.0)" to "PDF text extraction",
         "AndroidX & Jetpack Compose (Apache-2.0)" to "app framework and UI",
-        "Material icons (Apache-2.0)" to "settings and navigation icons",
+        "Material icons (Apache-2.0)" to "app icons",
     )
 }
 
@@ -70,7 +65,7 @@ private fun openUrl(context: Context, url: String) {
 @Composable
 internal fun SettingsButton(onClick: () -> Unit) {
     IconButton(onClick = onClick) {
-        Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.primary)
+        Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -78,7 +73,6 @@ internal fun SettingsButton(onClick: () -> Unit) {
  * Full-screen settings, shown over whatever is open so reading continues underneath.
  * Every change is saved immediately ([onChange] → ViewModel → SharedPreferences).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SettingsScreen(
     state: ReaderUiState,
@@ -91,16 +85,8 @@ internal fun SettingsScreen(
     val appName = stringResource(R.string.app_name)
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = { Text("Settings") },
-                    navigationIcon = {
-                        IconButton(onClick = onClose) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                        }
-                    },
-                )
-            },
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = { ScreenHeader("Settings", onBack = onClose) },
         ) { padding ->
             Column(
                 Modifier
@@ -158,7 +144,7 @@ internal fun SettingsScreen(
                 val version = runCatching {
                     context.packageManager.getPackageInfo(context.packageName, 0).versionName
                 }.getOrNull() ?: "?"
-                Text("$appName $version", style = MaterialTheme.typography.bodyLarge)
+                Text("$appName $version", style = MaterialTheme.typography.titleSmall)
                 Text(
                     "No ads, accounts, trackers, network access or permissions. Your documents and settings " +
                         "stay on this device. Free software (GPL-3.0).",
@@ -179,7 +165,7 @@ internal fun SettingsScreen(
                         "the GNU General Public License v3.0. ${Credits.FORK_URL_LABEL}",
                     onClick = { openUrl(context, Credits.FORK_URL) },
                 )
-                Text("Open-source components", style = MaterialTheme.typography.bodyLarge)
+                Text("Open-source components", style = MaterialTheme.typography.titleSmall)
                 Credits.COMPONENTS.forEach { (name, use) ->
                     Text(
                         "• $name — $use",
@@ -195,10 +181,9 @@ internal fun SettingsScreen(
 
 @Composable
 private fun Section(title: String) {
-    Spacer(Modifier.height(20.dp))
-    Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+    Spacer(Modifier.height(28.dp))
+    Text(title, style = MaterialTheme.typography.titleLarge)
     Spacer(Modifier.height(4.dp))
-    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
 }
 
 @Composable
@@ -209,7 +194,7 @@ private fun LinkRow(title: String, summary: String, enabled: Boolean = true, onC
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(vertical = 12.dp),
     ) {
-        Text(title, style = MaterialTheme.typography.bodyLarge)
+        Text(title, style = MaterialTheme.typography.titleSmall)
         Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -224,7 +209,7 @@ private fun SwitchRow(title: String, summary: String, checked: Boolean, onChange
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(title, style = MaterialTheme.typography.titleSmall)
             Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.width(12.dp))
@@ -235,19 +220,13 @@ private fun SwitchRow(title: String, summary: String, checked: Boolean, onChange
 @Composable
 private fun <T> ChoiceRow(title: String, options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
-        Text(title, style = MaterialTheme.typography.bodyLarge)
+        Text(title, style = MaterialTheme.typography.titleSmall)
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             options.forEach { option ->
-                FilterChip(
-                    selected = option == selected,
-                    onClick = { onSelect(option) },
-                    label = { Text(label(option), maxLines = 1) },
-                    // Selection is never colour-only.
-                    leadingIcon = if (option == selected) ({ Text("✓") }) else null,
-                )
+                SelectPill(label(option), option == selected) { onSelect(option) }
             }
         }
     }

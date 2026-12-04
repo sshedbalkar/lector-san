@@ -19,7 +19,7 @@ engine supports it).
 
 People who prefer or need to listen: commuters, people with dyslexia or low vision, language learners,
 and anyone turning an ebook or article into an audiobook — without giving up privacy. The reading
-cadence (pauses between sentences and paragraphs) and the typography (serif, generous line height) are
+cadence (pauses between sentences and paragraphs) and the typography (generous line height, the sentence being read bright and the rest dimmed) are
 tuned for following along with the highlight.
 
 ## Principles

@@ -113,8 +113,8 @@ The reader paginates at runtime: it measures each sentence with Compose's `TextM
 text width and packs sentences greedily into pages that fit the available height, yielding periodically
 so large books don't freeze the UI. The measurement constants must mirror the render paddings.
 
-Theme: custom warm "paper" light scheme and "dim study" dark scheme, serif 19 sp body with 32 sp line
-height.
+Theme: a music-player-style "now playing" look: near-black dark scheme (light mirror on white), one amber
+accent, bold sans headings, generated document covers, and a backdrop washed in the document's cover colour.
 
 ## Persistence
 
