@@ -16,7 +16,8 @@ _Last updated: 2026-12-04_
   not send your text to any external service.
 - Lector - San keeps a small local list of documents you've opened (its "library" and
   "recent" lists) and your reading position, **stored only on your device** so you can
-  resume. This data never leaves the device and is removed when you uninstall the app.
+  resume. To reopen large documents quickly it also keeps a copy of their extracted text in
+  its private cache. This data never leaves the device and is removed when you uninstall the app.
 
 Because Lector - San collects and transmits nothing, there is no data to access, correct,
 export, or delete beyond uninstalling the app.

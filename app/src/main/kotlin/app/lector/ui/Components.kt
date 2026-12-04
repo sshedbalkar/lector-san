@@ -22,17 +22,24 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -43,7 +50,9 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -53,7 +62,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import app.lector.Loading
 import app.lector.media.CoverArt
+import kotlinx.coroutines.delay
 
 /** True when the current scheme is the dark one. */
 @Composable
@@ -246,4 +258,79 @@ internal fun Subtle(text: String, modifier: Modifier = Modifier, maxLines: Int =
         overflow = TextOverflow.Ellipsis,
         modifier = modifier,
     )
+}
+
+/**
+ * Delay before a loading indicator appears: quick loads finish without a flash, and anything
+ * slower than a second is never left without feedback.
+ */
+internal const val LOADING_INDICATOR_DELAY_MS = 300L
+
+/**
+ * Modal "opening a document" dialog (D-036): title, what is happening, a progress bar
+ * (determinate with a percentage when known) and Cancel. Back also cancels; tapping outside
+ * does not. Appears after [LOADING_INDICATOR_DELAY_MS].
+ */
+@Composable
+internal fun LoadingDialog(loading: Loading, onCancel: () -> Unit) {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(LOADING_INDICATOR_DELAY_MS)
+        visible = true
+    }
+    if (!visible) return
+    AlertDialog(
+        onDismissRequest = onCancel,
+        properties = DialogProperties(dismissOnClickOutside = false),
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onCancel) { Text("Cancel") } },
+        title = { Text(loading.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        text = {
+            Column(Modifier.fillMaxWidth()) {
+                Text(
+                    loading.message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                Spacer(Modifier.height(16.dp))
+                ProgressBar(loading.progress)
+                loading.progress?.let {
+                    Spacer(Modifier.height(6.dp))
+                    Subtle("${(it * 100).toInt()} %")
+                }
+            }
+        },
+    )
+}
+
+/** Thin accent progress bar; indeterminate when [progress] is null. */
+@Composable
+internal fun ProgressBar(progress: Float?, modifier: Modifier = Modifier.fillMaxWidth()) {
+    val color = MaterialTheme.colorScheme.primary
+    val track = MaterialTheme.colorScheme.surfaceContainerHighest
+    if (progress == null) {
+        LinearProgressIndicator(modifier, color = color, trackColor = track)
+    } else {
+        LinearProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = modifier, color = color, trackColor = track)
+    }
+}
+
+/** Small inline spinner + dimmed text, for non-modal waits inside a screen. */
+@Composable
+internal fun InlineLoading(text: String, modifier: Modifier = Modifier) {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(LOADING_INDICATOR_DELAY_MS)
+        visible = true
+    }
+    if (!visible) return
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.CircularProgressIndicator(
+            Modifier.size(16.dp),
+            strokeWidth = 2.dp,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(Modifier.width(10.dp))
+        Subtle(text)
+    }
 }

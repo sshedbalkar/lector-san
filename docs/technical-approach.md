@@ -116,8 +116,9 @@ library, segmenter and engine, and folds engine flows into state. The UI is a si
 (`ReaderScreen`) that switches between Home, Library and Reader based on a `Screen` enum.
 
 The reader paginates at runtime: it measures each sentence with Compose's `TextMeasurer` at the actual
-text width and packs sentences greedily into pages that fit the available height, yielding periodically
-so large books don't freeze the UI. The measurement constants must mirror the render paddings.
+text width and packs sentences greedily into pages that fit the available height. Measuring runs on
+background threads (up to four, one `TextMeasurer` each) and only the packing is sequential: a long book is
+tens of thousands of measurements, and on the main thread it froze the app until Android killed it. The measurement constants must mirror the render paddings.
 
 Theme: a music-player-style "now playing" look: near-black dark scheme (light mirror on white), one amber
 accent, bold sans headings, generated document covers, and a backdrop washed in the document's cover colour.
@@ -131,6 +132,7 @@ accent, bold sans headings, generated document covers, and a backdrop washed in 
 | Speed, sort, voice | `lector_prefs` (`lector.speed`, `lector.librarySort`, `lector.selectedVoiceId`) | |
 | Current sentence over process death | `SavedStateHandle` | |
 | File/folder access | Persisted SAF URI permissions | |
+| Extracted text of slow documents | `cacheDir/text/` (`TextCache`) | Only extractions ≥ 0.5 s; keyed by URI + size + modification time; least recently used dropped past 64 MB; the system may clear it |
 
 Backup and device transfer are disabled for all data domains.
 

@@ -9,6 +9,8 @@ D-012 (applicationId), D-013 (unique list keys).
 Others:
 - `rawText.substring(start, end) == sentence.text` for every sentence (tested).
 - `paginate` measurement constants mirror `PagedReader` render padding/gaps.
+- Anything that can take > 1 s shows feedback (D-036): opening/preparing a document → `startLoading` (modal, cancellable); in-screen waits → `InlineLoading`/progress. Never a silent wait.
+- No long loops on the main thread: `yield()` in a Compose `LaunchedEffect` does not let input through (the UI dispatcher resumes it first) → ANR on big books. Move the work to `Dispatchers.Default` (D-035).
 - Foreground service only while playing (D-033): `startForegroundService` must be followed by `startForeground` even if playback already paused (else the system crashes the app); `PlaybackService` always calls it, then leaves. Notification is exempt from POST_NOTIFICATIONS (media session, D-023).
 - Show-over-lock only while reading aloud or while the lock-screen player is up; everything else stays behind the keyguard.
 - APK permissions: `aapt2 dump permissions <apk>` lists exactly `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_MEDIA_PLAYBACK` (D-033, D-026). New library manifests can merge permissions in — check after dependency bumps.

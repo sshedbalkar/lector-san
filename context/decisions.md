@@ -106,6 +106,12 @@ Active · 2026-12-04. `PlaybackService` (type `mediaPlayback`, not exported, `st
 ### D-034 — Reader highlight never moves text; three sentence tones
 Active · 2026-12-04. Spoken word: accent colour + faint (8 %) accent background only, never bold or resized (bold widened the word and shifted the rest of the line at every word). Sentences: already read faintest (`onSurface` 40 %), still to come brighter (72 %), current full strength on an accent wash. Why: user request; moving words were jarring. (Where: `ui/ReaderScreen.kt` `PagedReader`, `highlighted`.)
 
+### D-035 — Pagination off the main thread
+Active · 2026-12-04. `paginate` measures sentence heights on `Dispatchers.Default` in parallel (≤ 4 workers, one `TextMeasurer` each, built from the composition's font resolver, density and layout direction), then packs pages in order. Why: a 997-page PDF (31,696 sentences) kept the main thread busy for over 45 s and the app was killed as not responding; `yield()` on Compose's UI dispatcher does not let input events through. Now ~8 s in the background with the UI responsive; page counts unchanged. (Where: `ui/ReaderScreen.kt`.)
+
+### D-036 — Loading feedback, text cache, tab spacing
+Active · 2026-12-04. (1) No silent waits: anything that can exceed a second shows feedback after 300 ms. Opening a document (file, library, paste/share) is one cancellable load job (`startLoading`) with a modal dialog: title, stage ("Opening the PDF…", "Reading page N of M…", "Preparing the text…"), progress bar (determinate when known), Cancel/back. In-screen waits are non-modal: pages (% bar), library loading, voices loading, folder scan count, Play spinner. (2) Extracted text of documents that took ≥ 500 ms is cached in `cacheDir` (private, no backup, ≤ 64 MB LRU, keyed by URI + size + mtime) so reopening skips extraction (1000-page PDF: ~65 s → ~8 s). (3) Tabs and odd Unicode spaces become plain spaces before segmenting (`TextExtractor.normalizeSpaces`). Why: a 997-page PDF showed nothing for a minute, reopened just as slowly, and its tab-separated words rendered joined; user asked for loading UI everywhere. (Where: `ReaderViewModel`, `ui/Components.kt`, `ui/ReaderScreen.kt`, `io/DocumentImporter.kt`, `io/TextCache.kt`, `io/PdfExtractor.kt`, `core/TextExtractor.kt`.)
+
 ### Template
 ```
 ### D-0NN — Title
