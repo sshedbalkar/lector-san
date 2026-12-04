@@ -17,6 +17,9 @@
 | PDF | `io/PdfExtractor` | PdfBox |
 | Unknown-extension text | `DocumentImporter.import` | `looksLikeText` |
 | 40 MB cap | `CappedInputStream` | — |
+| Loading dialog (open/prepare, progress, Cancel) | `ReaderViewModel.startLoading` → `LoadingDialog` | `ImportProgress`, `PdfExtractor` `onPage` (D-036) |
+| Text cache (fast reopen) | `DocumentImporter.import` | `io/TextCache` (D-036) |
+| Tab / odd-space normalisation | `ReaderViewModel.loadText` | `TextExtractor.normalizeSpaces` |
 | Segmentation + highlight | `Segmenter.segment` | `ReaderScreen.highlighted` |
 | Pauses | `ReadingCadence` | `SystemTtsEngine.enqueueSentence` |
 | Pages, flip, slider, tap-seek | `PagedReader`, `ReaderControls` | `paginate`, `seekTo` |

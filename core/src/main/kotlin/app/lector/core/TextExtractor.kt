@@ -46,6 +46,25 @@ object TextExtractor {
      * (FF FE), so UTF-32LE must be tested first or every UTF-32LE file decodes as
      * UTF-16LE. The BOM itself is stripped — it is metadata, not content.
      */
+    /**
+     * Horizontal whitespace other than a plain space (tab, vertical tab, form feed, the
+     * Unicode space separators such as en/em/thin spaces and the ideographic space) becomes
+     * a plain space, one character for one so offsets are kept. Some PDFs (e.g. calibre
+     * output) separate every word with a tab, which a text view renders as a jump to the
+     * next tab stop, often almost nothing ("Tworoads"). The no-break space stays: it
+     * already renders as a space and keeps its meaning. Linear time, no regex.
+     */
+    fun normalizeSpaces(text: String): String {
+        if (text.none(::isOddSpace)) return text
+        val out = CharArray(text.length)
+        for (i in text.indices) out[i] = if (isOddSpace(text[i])) ' ' else text[i]
+        return String(out)
+    }
+
+    private fun isOddSpace(c: Char): Boolean =
+        c == '\t' || c == '\u000B' || c == '\u000C' ||
+            (c != ' ' && c != '\u00A0' && Character.getType(c) == Character.SPACE_SEPARATOR.toInt())
+
     fun decodeText(bytes: ByteArray): String {
         fun at(i: Int) = if (i < bytes.size) bytes[i].toInt() and 0xFF else -1
         // UTF-32 is not guaranteed on every Android charset provider; fall back rather

@@ -11,6 +11,26 @@ import org.junit.Test
 class TextExtractorTest {
 
     @Test
+    fun `tabs and odd spaces become plain spaces, length kept`() {
+        val text = "Two\troads\u2003diverged\u3000in\u000Ba\u000Cwood,\u00A0and I\n—"
+        val out = TextExtractor.normalizeSpaces(text)
+        assertEquals("Two roads diverged in a wood,\u00A0and I\n—", out)
+        assertEquals(text.length, out.length)
+    }
+
+    @Test
+    fun `text without odd spaces is returned unchanged`() {
+        val text = "Plain line.\nNext line."
+        assertTrue(TextExtractor.normalizeSpaces(text) === text)
+    }
+
+    @Test(timeout = 3000)
+    fun `normalizing a large tab-separated text is linear`() {
+        val big = "word\t".repeat(400_000)
+        assertEquals("word ".repeat(400_000), TextExtractor.normalizeSpaces(big))
+    }
+
+    @Test
     fun `plain text passes through`() {
         val text = "Hello world.\nSecond line."
         assertEquals(text, TextExtractor.extract("note.txt", text.toByteArray()))

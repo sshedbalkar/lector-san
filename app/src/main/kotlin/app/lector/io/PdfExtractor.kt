@@ -3,6 +3,7 @@ package app.lector.io
 import android.content.Context
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import java.io.InputStream
 
@@ -18,8 +19,21 @@ class PdfExtractor(context: Context) {
         PDFBoxResourceLoader.init(context.applicationContext)
     }
 
-    fun extract(input: InputStream): String =
+    /**
+     * Text of the whole document. [onPage] is called as each page starts (1-based page,
+     * page count): a long book takes about a minute, so the UI shows the page. An exception
+     * thrown from [onPage] (e.g. cancellation) aborts the extraction.
+     */
+    fun extract(input: InputStream, onPage: (page: Int, pages: Int) -> Unit = { _, _ -> }): String =
         PDDocument.load(input).use { doc ->
-            PDFTextStripper().apply { sortByPosition = true }.getText(doc).trim()
+            val pages = doc.numberOfPages
+            val stripper = object : PDFTextStripper() {
+                override fun startPage(page: PDPage?) {
+                    super.startPage(page)
+                    onPage(currentPageNo, pages)
+                }
+            }
+            stripper.sortByPosition = true
+            stripper.getText(doc).trim()
         }
 }

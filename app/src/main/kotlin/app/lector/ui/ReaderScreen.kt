@@ -64,6 +64,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -85,7 +86,9 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
@@ -102,7 +105,11 @@ import app.lector.media.CoverArt
 import app.lector.speech.EngineStatus
 import app.lector.speech.VoiceOption
 import java.util.Calendar
-import kotlinx.coroutines.yield
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val SPEEDS = listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
 private val SLEEP_OPTIONS = listOf(0, 5, 15, 30, 60)
@@ -224,11 +231,17 @@ fun ReaderScreen(viewModel: ReaderViewModel) {
         )
     }
     if (showVoices) {
-        VoiceDialog(state.voices, state.selectedVoiceId, { viewModel.selectVoice(it); showVoices = false }) { showVoices = false }
+        VoiceDialog(
+            state.voices,
+            state.selectedVoiceId,
+            loading = state.engineStatus == EngineStatus.INITIALIZING,
+            onSelect = { viewModel.selectVoice(it); showVoices = false },
+        ) { showVoices = false }
     }
     if (showSleep) {
         SleepDialog(state.sleepMinutes, { viewModel.setSleepTimer(it); showSleep = false }) { showSleep = false }
     }
+    state.loading?.let { LoadingDialog(it, viewModel::cancelLoading) }
     state.importError?.let { message ->
         AlertDialog(
             onDismissRequest = viewModel::dismissImportError,
@@ -275,10 +288,16 @@ private fun PagedReader(
     onSentenceTap: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val measurer = rememberTextMeasurer()
+    // Pagination measures off the main thread, one measurer per worker (TextMeasurer's
+    // cache is not thread-safe); the font resolver is.
+    val fontResolver = LocalFontFamilyResolver.current
+    val layoutDirection = LocalLayoutDirection.current
+    val density = LocalDensity.current
+    val newMeasurer = remember(fontResolver, density, layoutDirection) {
+        { TextMeasurer(fontResolver, density, layoutDirection, cacheSize = 0) }
+    }
     val size = state.settings.textSize
     val style = MaterialTheme.typography.bodyLarge.copy(fontSize = size.fontSp.sp, lineHeight = size.lineHeightSp.sp)
-    val density = LocalDensity.current
     val onSurface = MaterialTheme.colorScheme.onSurface
     val accent = MaterialTheme.colorScheme.primary
 
@@ -293,12 +312,20 @@ private fun PagedReader(
         val paraGapPx = with(density) { 20.dp.toPx() }
         val gapPx = with(density) { 6.dp.toPx() }
 
-        // Paginate off the frame: measuring a whole book can take a moment, so we
-        // yield periodically to keep the UI responsive (same large-doc lesson as
-        // the playback fix).
+        // Paginate in the background: a long book is tens of thousands of measurements
+        // (seconds of work). On the main thread, yield() did not help: Compose's UI
+        // dispatcher resumes the loop before input is handled, so big books froze the app
+        // into an ANR.
+        // Share of sentences measured so far, for the "Preparing pages" bar (written from
+        // the measuring threads; Compose state may be written from any thread).
+        var pageProgress by remember(document, textWidthPx, heightPx, style) { mutableFloatStateOf(0f) }
         LaunchedEffect(document, textWidthPx, heightPx, style) {
             if (textWidthPx <= 0 || heightPx <= 0) return@LaunchedEffect
-            onPages(paginate(document.sentences, textWidthPx, heightPx, style, measurer, itemVPadPx, paraGapPx, gapPx))
+            onPages(
+                paginate(document.sentences, textWidthPx, heightPx, style, newMeasurer, itemVPadPx, paraGapPx, gapPx) {
+                    pageProgress = it
+                },
+            )
         }
 
         val displaySentence = (scrub?.toInt() ?: state.currentSentence)
@@ -307,10 +334,13 @@ private fun PagedReader(
         val range = pages.getOrNull(pageIndex)
 
         if (range == null) {
+            // Non-modal: the header and controls stay usable (Listen works before pages exist).
             Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
-                CircularProgressIndicator(strokeWidth = 2.dp, color = accent)
-                Spacer(Modifier.height(8.dp))
-                Text("Preparing pages…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Preparing pages…", style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(12.dp))
+                ProgressBar(pageProgress, Modifier.width(220.dp))
+                Spacer(Modifier.height(6.dp))
+                Subtle("${(pageProgress * 100).toInt()} %")
             }
         } else {
             // A page normally fits; verticalScroll is a safety net for a single
@@ -356,36 +386,64 @@ private suspend fun paginate(
     textWidthPx: Int,
     maxHeightPx: Int,
     style: TextStyle,
-    measurer: androidx.compose.ui.text.TextMeasurer,
+    newMeasurer: () -> TextMeasurer,
     itemVPadPx: Float,
     paraGapPx: Float,
     gapPx: Float,
-): List<IntRange> {
-    if (sentences.isEmpty()) return emptyList()
+    onProgress: (Float) -> Unit,
+): List<IntRange> = withContext(Dispatchers.Default) {
+    if (sentences.isEmpty()) return@withContext emptyList()
+    val measured = java.util.concurrent.atomic.AtomicInteger()
+
+    // 1. Sentence heights are independent: measure them in parallel, a slice per worker.
+    val heights = FloatArray(sentences.size)
+    val workers = Runtime.getRuntime().availableProcessors().coerceIn(1, MAX_PAGINATION_WORKERS)
+    val slice = (sentences.size + workers - 1) / workers
+    coroutineScope {
+        for (w in 0 until workers) {
+            val from = w * slice
+            val to = minOf(sentences.size, from + slice)
+            if (from >= to) break
+            launch {
+                val measurer = newMeasurer()
+                for (i in from until to) {
+                    heights[i] = measurer.measure(
+                        text = AnnotatedString(sentences[i].text),
+                        style = style,
+                        constraints = Constraints(maxWidth = textWidthPx),
+                    ).size.height.toFloat()
+                    if ((i - from) % PROGRESS_STEP == PROGRESS_STEP - 1) {
+                        ensureActive() // stop promptly when the layout changes
+                        onProgress(measured.addAndGet(PROGRESS_STEP) / sentences.size.toFloat())
+                    }
+                }
+            }
+        }
+    }
+
+    // 2. Pack them into pages in order.
     val pages = mutableListOf<IntRange>()
     var start = 0
     var height = 0f
-    var i = 0
-    while (i < sentences.size) {
-        val textHeight = measurer.measure(
-            text = AnnotatedString(sentences[i].text),
-            style = style,
-            constraints = Constraints(maxWidth = textWidthPx),
-        ).size.height.toFloat()
+    for (i in sentences.indices) {
         val gap = if (sentences[i].endsParagraph) paraGapPx else gapPx
-        val itemHeight = textHeight + itemVPadPx // full rendered height of this sentence
+        val itemHeight = heights[i] + itemVPadPx // full rendered height of this sentence
         if (height > 0f && height + itemHeight > maxHeightPx) {
             pages.add(start until i) // close the page before this sentence
             start = i
             height = 0f
         }
         height += itemHeight + gap
-        i++
-        if (i % 120 == 0) yield() // keep the UI thread responsive on big books
     }
     if (start < sentences.size) pages.add(start until sentences.size)
-    return pages
+    pages
 }
+
+/** Pagination threads; leaves cores free for the UI and the speech engine. */
+private const val MAX_PAGINATION_WORKERS = 4
+
+/** Sentences measured between progress reports (and cancellation checks). */
+private const val PROGRESS_STEP = 64
 
 /**
  * Below this screen height (landscape phones) the reader controls use two rows instead of
@@ -668,6 +726,7 @@ private fun HomeScreen(
             Spacer(Modifier.height(8.dp))
             RecentList(
                 recents = state.recents,
+                loaded = state.libraryLoaded,
                 onOpen = onOpenRecent,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -713,7 +772,11 @@ private val COMPACT_RECENT_HEIGHT = 200.dp
 
 /** Recent documents, scrolling inside whatever height the home screen gives it. */
 @Composable
-private fun RecentList(recents: List<LibraryEntry>, onOpen: (LibraryEntry) -> Unit, modifier: Modifier = Modifier) {
+private fun RecentList(recents: List<LibraryEntry>, loaded: Boolean, onOpen: (LibraryEntry) -> Unit, modifier: Modifier = Modifier) {
+    if (!loaded) {
+        Box(modifier, contentAlignment = Alignment.Center) { InlineLoading("Loading your library…") }
+        return
+    }
     if (recents.isEmpty()) {
         Box(modifier, contentAlignment = Alignment.Center) {
             Text(
@@ -795,6 +858,8 @@ private fun LibraryScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        } else if (!state.libraryLoaded) {
+            InlineLoading("Loading your library…", Modifier.padding(vertical = 12.dp))
         } else if (state.library.isEmpty() && !state.scanning) {
             Text(
                 "Your library is empty. Add a folder of books; " +
@@ -848,7 +913,7 @@ private fun EntryRow(entry: LibraryEntry, onClick: () -> Unit) {
 // ── Dialogs & shared bits ─────────────────────────────────────────────────────
 
 @Composable
-internal fun VoiceDialog(voices: List<VoiceOption>, selectedId: String?, onSelect: (String?) -> Unit, onDismiss: () -> Unit) {
+internal fun VoiceDialog(voices: List<VoiceOption>, selectedId: String?, loading: Boolean, onSelect: (String?) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
@@ -857,6 +922,11 @@ internal fun VoiceDialog(voices: List<VoiceOption>, selectedId: String?, onSelec
             LazyColumn(Modifier.heightIn(max = 420.dp)) {
                 item(key = "default-system") {
                     ChoiceRow("Default (system)", selectedId == null) { onSelect(null) }
+                }
+                // The engine lists its voices once it has started; say so instead of
+                // showing only "Default" as if that were all.
+                if (loading) {
+                    item(key = "loading") { InlineLoading("Loading voices…", Modifier.padding(vertical = 12.dp)) }
                 }
                 // distinctBy + key: Android Voice.name is not unique (e.g. multiple
                 // "zh" voices) — duplicate keys crash Compose ("Key zh was already used").

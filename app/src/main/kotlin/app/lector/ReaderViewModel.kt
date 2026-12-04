@@ -18,6 +18,7 @@ import app.lector.data.LibraryView
 import app.lector.data.AppSettings
 import app.lector.data.PrivacyMode
 import app.lector.data.SettingsStore
+import app.lector.core.TextExtractor
 import app.lector.io.DocumentImporter
 import app.lector.io.ImportResult
 import app.lector.media.MediaCommands
@@ -28,7 +29,9 @@ import app.lector.speech.SpeechEngine
 import app.lector.speech.SpeechPosition
 import app.lector.speech.SystemTtsEngine
 import app.lector.speech.VoiceOption
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,6 +42,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 enum class Screen { HOME, LIBRARY, READER }
+
+/**
+ * A document being opened (D-036): drives the modal loading dialog. [progress] is 0–1, or
+ * null when unknown (indeterminate).
+ */
+data class Loading(val title: String, val message: String, val progress: Float? = null)
 
 data class ReaderUiState(
     val screen: Screen = Screen.HOME,
@@ -56,7 +65,10 @@ data class ReaderUiState(
     val recents: List<LibraryEntry> = emptyList(),
     val scanning: Boolean = false,
     val scanMessage: String? = null,
-    val busy: Boolean = false,
+    /** Non-null while a document is being opened or prepared; the UI shows a modal dialog. */
+    val loading: Loading? = null,
+    /** False until the saved library has been read, so lists don't flash "empty". */
+    val libraryLoaded: Boolean = false,
     val importError: String? = null,
     val sleepMinutes: Int = 0, // 0 = off
     val librarySort: LibrarySort = LibrarySort.TITLE,
@@ -106,6 +118,8 @@ class ReaderViewModel(
     private var currentUri: String? = null
     private var lastSavedSentence = 0
     private var sleepJob: kotlinx.coroutines.Job? = null
+    /** The document being opened; cancelled by the loading dialog or by opening another. */
+    private var loadJob: Job? = null
 
     // Lock-screen / notification-shade controls while a document is open in the reader.
     private val media = MediaSessionController(application, this)
@@ -154,60 +168,106 @@ class ReaderViewModel(
                 _uiState.update { s -> s.copy(library = library.all(), recents = library.recents()) }
             }
         }
-        viewModelScope.launch { library.load() }
+        viewModelScope.launch {
+            library.load()
+            _uiState.update { it.copy(libraryLoaded = true) }
+        }
     }
 
     // ── Text / documents ──────────────────────────────────────────────────────
 
-    private fun setText(text: String, title: String? = null, startSentence: Int = 0) {
-        engine.stop()
-        viewModelScope.launch {
-            val speed = _uiState.value.speed
-            val (doc, times) = withContext(Dispatchers.Default) {
-                val d = segmenter.segment(text)
-                d to speechTimeline.timeline(d, speed)
-            }
-            val start = if (doc.isEmpty) 0 else startSentence.coerceIn(0, doc.sentences.lastIndex)
-            lastSavedSentence = start
-            savedState[KEY_SENTENCE] = start
-            _uiState.update {
-                it.copy(
-                    document = if (doc.isEmpty) null else doc,
-                    title = title,
-                    screen = if (doc.isEmpty) it.screen else Screen.READER,
-                    currentSentence = start,
-                    wordStart = -1, wordEnd = -1,
-                    pages = emptyList(),
-                    timeline = if (doc.isEmpty) null else times,
-                )
-            }
+    /**
+     * Split [text] into sentences and show it in the reader. Runs inside the caller's load
+     * job, so the loading dialog stays up (and Cancel works) until the reader is ready.
+     */
+    private suspend fun loadText(text: String, title: String?, startSentence: Int) {
+        setLoadingMessage("Preparing the text…", null)
+        val speed = _uiState.value.speed
+        val (doc, times) = withContext(Dispatchers.Default) {
+            val d = segmenter.segment(TextExtractor.normalizeSpaces(text))
+            d to speechTimeline.timeline(d, speed)
+        }
+        val start = if (doc.isEmpty) 0 else startSentence.coerceIn(0, doc.sentences.lastIndex)
+        lastSavedSentence = start
+        savedState[KEY_SENTENCE] = start
+        _uiState.update {
+            it.copy(
+                document = if (doc.isEmpty) null else doc,
+                title = title,
+                screen = if (doc.isEmpty) it.screen else Screen.READER,
+                currentSentence = start,
+                wordStart = -1, wordEnd = -1,
+                pages = emptyList(),
+                timeline = if (doc.isEmpty) null else times,
+            )
         }
     }
 
     /** Pasted/shared text has no backing file, so it isn't a library entry. */
     fun setPastedText(text: String) {
-        currentUri = null
-        setText(text, title = null, startSentence = 0)
+        startLoading(Loading("Pasted text", "Preparing the text…")) {
+            currentUri = null
+            loadText(text, title = null, startSentence = 0)
+        }
     }
 
     /** Open a document from the file picker or library; resumes its saved position. */
     fun openUri(uri: Uri) {
-        engine.stop()
-        viewModelScope.launch {
-            _uiState.update { it.copy(busy = true, importError = null) }
-            when (val result = importer.import(uri)) {
-                is ImportResult.Failed -> _uiState.update { it.copy(busy = false, importError = result.message) }
+        startLoading(Loading("Opening…", "Opening the file…")) {
+            val name = withContext(Dispatchers.IO) { importer.nameOf(uri) }
+            _uiState.update { s -> s.copy(loading = s.loading?.copy(title = name.substringBeforeLast('.'))) }
+            var lastPercent = -1
+            val result = importer.import(uri) { p ->
+                // PDFs report every page; only redraw when the shown percentage changes.
+                val percent = p.fraction?.let { (it * 100).toInt() } ?: -1
+                if (p.fraction == null || percent != lastPercent) {
+                    lastPercent = percent
+                    setLoadingMessage(p.message, p.fraction)
+                }
+            }
+            when (result) {
+                is ImportResult.Failed -> _uiState.update { it.copy(importError = result.message) }
                 is ImportResult.Ok -> {
-                    _uiState.update { it.copy(busy = false) }
                     val doc = result.doc
                     val key = uri.toString()
                     currentUri = key
                     importer.rememberFile(uri) // survive reboot in Recents
                     library.markOpened(key, doc.title, doc.format, System.currentTimeMillis())
-                    setText(doc.text, doc.title, startSentence = library.resumeFor(key))
+                    loadText(doc.text, doc.title, startSentence = library.resumeFor(key))
                 }
             }
         }
+    }
+
+    /**
+     * Run [block] as the one load in progress: replaces (cancels) any earlier load, shows the
+     * loading dialog, and always clears it at the end, including on Cancel or failure.
+     */
+    private fun startLoading(initial: Loading, block: suspend () -> Unit) {
+        engine.stop()
+        loadJob?.cancel()
+        _uiState.update { it.copy(loading = initial, importError = null) }
+        // Lazy start: loadJob is set before the body runs, so the finally block can tell
+        // whether it is still the current load.
+        val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
+            try {
+                block()
+            } finally {
+                if (loadJob === coroutineContext[Job]) _uiState.update { it.copy(loading = null) }
+            }
+        }
+        loadJob = job
+        job.start()
+    }
+
+    private fun setLoadingMessage(message: String, progress: Float?) =
+        _uiState.update { s -> s.copy(loading = s.loading?.copy(message = message, progress = progress)) }
+
+    /** Cancel button / back on the loading dialog: stop opening, stay where we were. */
+    fun cancelLoading() {
+        loadJob?.cancel()
+        loadJob = null
+        _uiState.update { it.copy(loading = null) }
     }
 
     /**
@@ -220,6 +280,9 @@ class ReaderViewModel(
             1 -> openUri(uris[0])
             else -> viewModelScope.launch {
                 engine.stop()
+                _uiState.update {
+                    it.copy(scanning = true, scanMessage = "Adding ${uris.size} files…", screen = Screen.LIBRARY, document = null)
+                }
                 val items = withContext(Dispatchers.IO) {
                     uris.mapNotNull { uri ->
                         val name = importer.nameOf(uri)
@@ -232,8 +295,7 @@ class ReaderViewModel(
                 val skipped = uris.size - items.size
                 _uiState.update {
                     it.copy(
-                        screen = Screen.LIBRARY,
-                        document = null,
+                        scanning = false,
                         scanMessage = "Added ${items.size} document(s) to your library." +
                             if (skipped > 0) " Skipped $skipped unsupported file(s)." else "",
                     )
@@ -248,7 +310,9 @@ class ReaderViewModel(
         importer.rememberFolder(treeUri)
         viewModelScope.launch {
             _uiState.update { it.copy(scanning = true, scanMessage = "Scanning folder…", screen = Screen.LIBRARY) }
-            val items = importer.scanFolderRecursive(treeUri)
+            val items = importer.scanFolderRecursive(treeUri) { n ->
+                _uiState.update { it.copy(scanMessage = "Scanning folder… ${if (n == 1) "1 document" else "$n documents"} found so far") }
+            }
             library.addDiscovered(
                 items.map { Triple(it.uri.toString(), it.name, it.name.substringAfterLast('.', "")) },
                 System.currentTimeMillis(),

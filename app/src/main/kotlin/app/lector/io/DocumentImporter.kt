@@ -3,17 +3,24 @@ package app.lector.io
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import androidx.documentfile.provider.DocumentFile
 import app.lector.core.TextExtractor
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.cancellation.CancellationException
 
 /** A document loaded from a file (extension already stripped from [title]; [format] kept). */
 data class ImportedDoc(val title: String, val text: String, val format: String)
 
 /** One openable entry discovered in a folder scan. */
 data class LibraryItem(val name: String, val uri: Uri)
+
+/** What an import is doing, for the loading dialog: [fraction] is null when unknown. */
+data class ImportProgress(val message: String, val fraction: Float? = null)
 
 /** Result of importing a document, with a user-facing message on failure. */
 sealed interface ImportResult {
@@ -33,16 +40,31 @@ class DocumentImporter(context: Context) {
 
     private val appContext = context.applicationContext
     private val pdf by lazy { PdfExtractor(appContext) }
+    private val cache = TextCache(appContext)
 
     fun isSupported(name: String): Boolean =
         TextExtractor.isSupported(name) || extensionOf(name) == "pdf"
 
-    /** Read + extract a single document, classifying failures for the UI. */
-    suspend fun import(uri: Uri): ImportResult = withContext(Dispatchers.IO) {
+    /**
+     * Read + extract a single document, classifying failures for the UI. [onProgress] reports
+     * what is happening (PDFs: page by page). Slow extractions are cached (D-036), so the
+     * next open of an unchanged file is instant. Cancelling the calling coroutine stops a PDF
+     * at the next page.
+     */
+    suspend fun import(uri: Uri, onProgress: (ImportProgress) -> Unit = {}): ImportResult = withContext(Dispatchers.IO) {
+        val job = currentCoroutineContext()[Job]
         val name = displayName(uri) ?: "Document"
         val ext = extensionOf(name)
 
         val size = fileSize(uri)
+        val cacheKey = uri.toString()
+        // Size + modification time identify this version of the file; without a size the
+        // cache could not notice an edit, so it is not used.
+        val version = size?.let { "v1|$it|${lastModified(uri) ?: "-"}" }
+        version?.let { v -> cache.get(cacheKey, v) }?.let { cached ->
+            return@withContext ImportResult.Ok(ImportedDoc(name.substringBeforeLast('.'), cached, ext))
+        }
+
         if (size != null && size > MAX_BYTES) {
             return@withContext ImportResult.Failed(
                 "This file is too large to read on-device (${size / (1024 * 1024)} MB, limit ${MAX_BYTES / (1024 * 1024)} MB).",
@@ -68,11 +90,16 @@ class DocumentImporter(context: Context) {
         // and the cap was then skipped entirely while readBytes() pulled the whole file
         // into memory. Enforcing the limit on the STREAM covers every extraction path —
         // PDF included — whether or not the provider told us the size.
+        val started = System.nanoTime()
+        onProgress(ImportProgress(if (ext == "pdf") "Opening the PDF…" else "Reading the file…"))
         val outcome = stream.use { s ->
             runCatching {
                 val capped = CappedInputStream(s, MAX_BYTES)
                 when {
-                    ext == "pdf" -> pdf.extract(capped)
+                    ext == "pdf" -> pdf.extract(capped) { page, pages ->
+                        if (job?.isActive == false) throw CancellationException("import cancelled")
+                        onProgress(ImportProgress("Reading page $page of $pages…", page / pages.toFloat()))
+                    }
                     TextExtractor.isSupported(name) -> TextExtractor.extract(name, capped.readBytes())
                     else -> {
                         val bytes = capped.readBytes()
@@ -84,6 +111,7 @@ class DocumentImporter(context: Context) {
                 }
             }
         }
+        outcome.exceptionOrNull()?.let { if (it is CancellationException) throw it }
         if (outcome.exceptionOrNull() is FileTooLargeException) {
             return@withContext ImportResult.Failed(
                 "This file is too large to read on-device (limit ${MAX_BYTES / (1024 * 1024)} MB).",
@@ -99,9 +127,25 @@ class DocumentImporter(context: Context) {
                 "This PDF has no selectable text — it looks like a scanned image. Text recognition (OCR) isn’t supported yet.",
             )
             text.isBlank() -> ImportResult.Failed("That file has no readable text.")
-            else -> ImportResult.Ok(ImportedDoc(name.substringBeforeLast('.'), text.trim(), ext))
+            else -> {
+                val trimmed = text.trim()
+                val tookMs = (System.nanoTime() - started) / 1_000_000
+                if (version != null && tookMs >= CACHE_MIN_MS) cache.put(cacheKey, version, trimmed)
+                ImportResult.Ok(ImportedDoc(name.substringBeforeLast('.'), trimmed, ext))
+            }
         }
     }
+
+    private fun lastModified(uri: Uri): Long? = runCatching {
+        appContext.contentResolver.query(uri, arrayOf(DocumentsContract.Document.COLUMN_LAST_MODIFIED), null, null, null)
+            ?.use { c ->
+                if (c.moveToFirst()) {
+                    val idx = c.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
+                    if (idx >= 0 && !c.isNull(idx)) return@runCatching c.getLong(idx)
+                }
+                null
+            }
+    }.getOrNull()
 
     /** Persist read access to a chosen folder so it (and its files) survive restarts. */
     fun rememberFolder(treeUri: Uri) = persistRead(treeUri)
@@ -121,7 +165,7 @@ class DocumentImporter(context: Context) {
      * Recursively collect supported documents under [treeUri]. Depth-bounded to
      * avoid pathological trees; SAF traversal is slow, so this runs on IO.
      */
-    suspend fun scanFolderRecursive(treeUri: Uri): List<LibraryItem> = withContext(Dispatchers.IO) {
+    suspend fun scanFolderRecursive(treeUri: Uri, onFound: (Int) -> Unit = {}): List<LibraryItem> = withContext(Dispatchers.IO) {
         val root = runCatching { DocumentFile.fromTreeUri(appContext, treeUri) }.getOrNull()
             ?: return@withContext emptyList()
         val found = mutableListOf<LibraryItem>()
@@ -136,6 +180,7 @@ class DocumentImporter(context: Context) {
                         child.name?.let { found.add(LibraryItem(it, child.uri)) }
                 }
             }
+            onFound(found.size) // after each folder: the banner counts up
         }
         found.sortedBy { it.name.lowercase() }
     }
@@ -170,6 +215,8 @@ class DocumentImporter(context: Context) {
 
     private companion object {
         const val MAX_DEPTH = 8
+        /** Extractions at least this slow are cached; quick ones are not worth the space. */
+        const val CACHE_MIN_MS = 500L
         const val MAX_BYTES = 40L * 1024 * 1024 // 40 MB
     }
 }

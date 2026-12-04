@@ -43,6 +43,8 @@ music-player style interface, settings (theme, text size, pauses, privacy mode) 
 - Any installed offline voice; the choice is remembered.
 - Natural pauses between sentences and paragraphs (short, normal or long).
 - Reading position is saved per document and resumed when you reopen it.
+- Clear progress while opening ("Reading page 312 of 997…") with Cancel; large books reopen quickly
+  because their extracted text is cached on the device.
 
 ### Away from the screen
 - **Background playback:** keeps reading with the screen off or another app open.
