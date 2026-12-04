@@ -2,16 +2,16 @@
 
 ## Invariants
 
-Decision-backed: D-001 (no permissions/network), D-006 (atomic catalog), D-008 (sniffer ↔ decoder),
+Decision-backed: D-001 + D-033 (no network; only the two foreground-service permissions), D-006 (atomic catalog), D-008 (sniffer ↔ decoder),
 D-009 (bounded regexes), D-010 (≤ 3800-char sentences), D-011 (generation + main-looper queue),
 D-012 (applicationId), D-013 (unique list keys).
 
 Others:
 - `rawText.substring(start, end) == sentence.text` for every sentence (tested).
 - `paginate` measurement constants mirror `PagedReader` render padding/gaps.
-- No foreground service: lock-screen controls rely on the media-session notification exemption (D-023).
+- Foreground service only while playing (D-033): `startForegroundService` must be followed by `startForeground` even if playback already paused (else the system crashes the app); `PlaybackService` always calls it, then leaves. Notification is exempt from POST_NOTIFICATIONS (media session, D-023).
 - Show-over-lock only while reading aloud or while the lock-screen player is up; everything else stays behind the keyguard.
-- APK permissions must be empty: `aapt2 dump permissions <apk>` lists only the package (D-001, D-026). New library manifests can merge permissions in — check after dependency bumps.
+- APK permissions: `aapt2 dump permissions <apk>` lists exactly `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_MEDIA_PLAYBACK` (D-033, D-026). New library manifests can merge permissions in — check after dependency bumps.
 - No `ContextCompat.registerReceiver(…, RECEIVER_NOT_EXPORTED)`: its permission is stripped (D-026).
 - Never hard-code the app name in user-visible text: `R.string.app_name` (D-027). "Lector" literals in Credits refer to the original app.
 - Keep-screen-on only via `MainActivity.updateKeepScreenOn` (window flag); don't reintroduce `View.keepScreenOn`.

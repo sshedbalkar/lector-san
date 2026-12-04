@@ -10,6 +10,6 @@ Features:
 * Page view with a slider to move through a whole book
 * Adjustable speech speed, sleep timer, and background-friendly controls
 
-Private by design: no ads, no accounts, no trackers, no network access, and no permissions at all. Your text never leaves your device. Speech is generated on-device by the text to speech engine already on your phone.
+Private by design: no ads, no accounts, no trackers and no network access. Its only permissions let it keep reading aloud with the screen off. Your text never leaves your device. Speech is generated on-device by the text to speech engine already on your phone.
 
 Free and open source (GPLv3). Lector - San is a modified version of Lector by QuantEmber.

@@ -24,7 +24,8 @@ tuned for following along with the highlight.
 
 ## Principles
 
-1. **Private by design.** No accounts, ads, analytics, trackers, network access, or Android permissions.
+1. **Private by design.** No accounts, ads, analytics, trackers or network access; no Android permissions
+   beyond the two a media-playback foreground service needs (reading on with the screen off).
    Nothing the user reads leaves the device — including via Android's backup.
 2. **Free and open source.** GPL-3.0; only FOSS dependencies so it qualifies for F-Droid.
 3. **Offline first.** Only offline TTS voices are offered.
@@ -55,8 +56,7 @@ tuned for following along with the highlight.
 
 ## Out of scope / not yet implemented
 
-OCR for scanned PDFs; MOBI/AZW (proprietary formats); removing library entries; a foreground service (playback
-relies on the app staying alive); translations (UI is English); an embedded TTS engine (the code has an
+OCR for scanned PDFs; MOBI/AZW (proprietary formats); removing library entries; translations (UI is English); an embedded TTS engine (the code has an
 abstraction ready for one).
 
 ## Version history (published)

@@ -5,7 +5,7 @@ Rules future changes must respect. Append new entries; never rewrite history —
 D-001…D-016 reconstructed 2026-12-03 from code, commits, changelogs.
 
 ### D-001 — Zero permissions, zero network
-Active · v0.6.0. No `<uses-permission>`, no network. SAF for files, on-device TTS for speech. Excludes auto-granted permissions too (they appear in the listing). Why: core product promise.
+Active, permission part superseded by D-033 (zero network stands) · v0.6.0. No `<uses-permission>`, no network. SAF for files, on-device TTS for speech. Excludes auto-granted permissions too (they appear in the listing). Why: core product promise.
 
 ### D-002 — FOSS-only dependencies
 Active · v0.6.0. Nothing proprietary (Play Services, Firebase, billing, analytics); must pass F-Droid. Prefer platform APIs (`org.json`). Where: `app/build.gradle.kts`.
@@ -50,7 +50,7 @@ Active · v0.6.1–0.6.2. `vcsInfo.include = false`; `dependenciesInfo` off. Why
 Active · v0.6.0. Sign only if gitignored `keystore.properties` exists; else unsigned.
 
 ### D-016 — Release conventions
-Active, commit-subject part superseded by D-029 · v0.6.0. Bump `versionCode` + `versionName`; add `changelogs/<versionCode>.txt` ending "Still private, offline, zero permissions."; tag `v<versionName>`; commit `Lector vX.Y.Z — summary (versionCode N)`.
+Active, commit-subject part superseded by D-029, closing line by D-033 · v0.6.0. Bump `versionCode` + `versionName`; add `changelogs/<versionCode>.txt` ending "Still private, offline, zero permissions."; tag `v<versionName>`; commit `Lector vX.Y.Z — summary (versionCode N)`.
 
 ### D-017 — No personal names or private tracker ids in comments
 Active · 2026-11-30. Public issue numbers only.
@@ -71,7 +71,7 @@ Partly superseded by D-027 (the label; the debug id suffix stays) · 2026-12-03.
 Active · 2026-12-03. ±5 s / ±10 s / ±1 min buttons use `core/SpeechTimeline`: duration ≈ chars ÷ 15 chars/s ÷ rate + cadence pause; land on the nearest sentence start (tie → earlier); every press moves ≥ 1 sentence, except back from inside a sentence restarts it. Why: system TTS has no audio timeline and can only start at an utterance (sentence) boundary.
 
 ### D-023 — Lock-screen controls without permissions or a service
-Active · 2026-12-03. Two layers: (1) platform `MediaSession` + MediaStyle notification → system lock-screen/shade player (max 5 controls on Android 13+: play/pause, page Back/Next, −10 s, +10 s; seek bar); (2) own Spotify-style `LockScreenPlayer` via `setShowWhenLocked` while reading aloud, with all controls. No foreground service (would need FOREGROUND_SERVICE permissions, D-001); media-session notifications are exempt from POST_NOTIFICATIONS. Why: requested lock-screen UI; the system player cannot show nine buttons.
+Active, "no foreground service" part superseded by D-033 · 2026-12-03. Two layers: (1) platform `MediaSession` + MediaStyle notification → system lock-screen/shade player (max 5 controls on Android 13+: play/pause, page Back/Next, −10 s, +10 s; seek bar); (2) own Spotify-style `LockScreenPlayer` via `setShowWhenLocked` while reading aloud, with all controls. No foreground service (would need FOREGROUND_SERVICE permissions, D-001); media-session notifications are exempt from POST_NOTIFICATIONS. Why: requested lock-screen UI; the system player cannot show nine buttons.
 
 ### D-024 — Silent audio anchor for media buttons
 Active · 2026-12-03. While speaking, `MediaButtonAnchor` loops a static buffer of silence on an `AudioTrack` in Lector's process (same attributes as speech); stopped on pause/stop/finish/error. Why: Android routes media buttons by the app playing audio, attributed per process; speech plays in the TTS engine's process, so headset buttons went to other apps. No permission; negligible cost.
@@ -99,6 +99,9 @@ Active · 2026-12-03. `HomeScreen`: header on top; `RecentList` takes the remain
 
 ### D-032 — "Now playing" look across the app
 Active · 2026-12-04. Dark-first near-black/grey scheme (light mirror on white), one amber accent (deeper amber in light for contrast), bold sans headings, sans reader text. Music-player structure: backdrop gradient (document cover colour on the reader, accent elsewhere), generated `CoverThumb` in lists, pill buttons, round Listen/Pause between page Back/Next, thin scrubber, lyrics-style highlight (current sentence bright on an accent wash, others dimmed). Sentences differ only in colour so one measuring style paginates exactly. Selection never colour-only (✓). Inspired by Spotify's layout, not its branding: own accent, no Spotify names, logos or green. D-031 layout kept. Lock-screen sentence up to 6 lines. Why: user request for a more appealing UI. (Where: `ui/Theme.kt`, `ui/Components.kt`, `ui/ReaderScreen.kt`, `ui/SettingsScreen.kt`, `ui/LockScreenPlayer.kt`.)
+
+### D-033 — Foreground service while reading aloud
+Active · 2026-12-04. `PlaybackService` (type `mediaPlayback`, not exported, `stopWithTask`) runs in the foreground only while playing, showing the existing media notification; started/stopped by `MediaSessionController` on play/pause transitions (pause detaches the notification). Only permissions: `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_MEDIA_PLAYBACK` (install-time, no prompt). Still no network and no other permission. Release changelogs end "Still private and offline." Why: without it, reading aloud in the background or with the screen off left the app cached; Android froze it and killed it within ~45 s (exit reason `FREEZER BINDER ASYNC FULL`: per-word TTS callbacks into a frozen process), and OEM killers took it too. User chose this over pausing in the background. (Where: `media/PlaybackService.kt`, `media/MediaSessionController.kt`, `AndroidManifest.xml`.)
 
 ### Template
 ```

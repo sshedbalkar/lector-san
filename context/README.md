@@ -4,7 +4,7 @@ AI routing map. Code is the source of truth; on conflict, trust code and fix the
 Writing rule for this folder: [D-019](decisions.md#d-019--context-notes-are-minimal-and-non-redundant).
 
 Lector - San (modified version of Lector by QuantEmber; name in `lector.appName`, D-027): GPL-3.0, offline,
-zero-permission Android TTS reader. `:core` (pure Kotlin) extracts and
+no-network Android TTS reader. `:core` (pure Kotlin) extracts and
 segments text; `:app` (Compose) imports via SAF, stores the library, speaks via system TTS. Ships on F-Droid.
 
 ## Routes
@@ -17,7 +17,7 @@ segments text; `:app` (Compose) imports via SAF, stores the library, speaks via 
 | TTS playback, voices, audio focus | [modules/app/speech.md](modules/app/speech.md) |
 | File import, SAF, PDF, size cap, folder scan | [modules/app/io.md](modules/app/io.md) |
 | Library catalog, resume, search/sort | [modules/app/data.md](modules/app/data.md) |
-| Lock-screen player, media session, notification | [modules/app/media.md](modules/app/media.md) |
+| Lock-screen player, media session, notification, playback service | [modules/app/media.md](modules/app/media.md) |
 | ViewModel, screens, pagination, theme | [modules/app/ui.md](modules/app/ui.md) |
 | Build, versions, signing, F-Droid | [modules/build-and-release.md](modules/build-and-release.md) |
 | Feature → code | [features.md](features.md) |

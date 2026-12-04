@@ -19,7 +19,8 @@ QuantEmber — thank you! It adds time skips, a lock-screen player, headset cont
 - Adjustable speed, sleep timer, background-friendly controls
 
 ## Private by design
-No ads, no accounts, no trackers, **no network access, and no permissions at all.**
+No ads, no accounts, no trackers, and **no network access**. The only permissions are the two that let
+it keep reading aloud with the screen off (a media-playback foreground service; granted at install, no prompt).
 Your text never leaves your device. Reading aloud uses the text-to-speech engine
 already on your phone. See [PRIVACY_POLICY.md](PRIVACY_POLICY.md).
 

@@ -60,6 +60,9 @@ Run on a real device or emulator with a TTS engine installed (and once with none
       Then `adb shell am crash com.android.systemui` (restarts System UI): some OEM fingerprint overlays keep
       a stale screen size and draw the lock-screen fingerprint animation oversized until System UI restarts.
 - [ ] Screen stays on while playing and times out normally when paused.
+- [ ] Reading aloud keeps going for several minutes after switching to another app and with the screen off;
+      `adb shell dumpsys activity exit-info <package>` shows no new FREEZER kill. Pausing removes the
+      foreground service (`dumpsys activity services <package>` empty) but keeps the paused controls.
 - [ ] Incoming call / other audio app → playback stops; unplugging headphones stops playback.
 - [ ] Rotate during playback → position kept. Kill app → reopen document resumes at saved sentence.
 - [ ] Share text from another app and use the text-selection "Lector - San" action.

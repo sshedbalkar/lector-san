@@ -2,13 +2,17 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Lector requests NO permissions. Zero network, zero storage, zero telemetry.
-         Files/folders come through SAF; TTS is the device's own engine. -->
+    <!-- Zero network, zero storage, zero telemetry. Files/folders come through SAF; TTS is
+         the device's own engine. The only permissions are the two install-time ones (no
+         prompt) a media-playback foreground service needs: without that service Android
+         freezes and kills the app while it reads aloud in the background (D-033). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
     <!-- androidx.core merges in a signature permission that only
          ContextCompat.registerReceiver(…, RECEIVER_NOT_EXPORTED) uses, on Android 12 and
          older. Nothing in Lector or its libraries calls that (verified in the dex), and it
-         made the APK list a permission despite the promise above, so it is removed. If a
+         made the APK list a permission nothing uses, so it is removed. If a
          future change does call it, it fails fast on Android ≤ 12 with an error naming the
          missing permission (D-026). Use Context.registerReceiver for system broadcasts. -->
     <permission
@@ -72,5 +76,12 @@
         <receiver
             android:name=".media.MediaActionReceiver"
             android:exported="false" />
+
+        <!-- Held only while reading aloud; shows the existing media notification. -->
+        <service
+            android:name=".media.PlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback"
+            android:stopWithTask="true" />
     </application>
 </manifest>

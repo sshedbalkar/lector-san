@@ -1,10 +1,12 @@
 # Lector - San — Privacy Policy
 
-_Last updated: 2026-12-03_
+_Last updated: 2026-12-04_
 
 **Lector - San collects no personal data. None.**
 
-- Lector - San requests **no Android permissions**.
+- Lector - San requests **only two Android permissions**, `FOREGROUND_SERVICE` and
+  `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, so it can keep reading aloud while the screen is off or another
+  app is open. They grant no access to your data, the network or other apps.
 - Lector - San has **no analytics, no trackers, no advertising, and no accounts**.
 - Lector - San makes **no network connections**. Your text and documents never leave your device.
 - Documents you open (files, folders, pasted or shared text) are read **on your device

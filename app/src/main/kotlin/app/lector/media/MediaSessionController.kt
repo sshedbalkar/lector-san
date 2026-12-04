@@ -41,9 +41,9 @@ interface MediaCommands {
 
 /**
  * Lock-screen / notification-shade media controls through the platform [MediaSession] and a
- * MediaStyle notification — the same surface Spotify uses. No permissions: media-session
- * notifications are exempt from POST_NOTIFICATIONS, and there is deliberately no foreground
- * service (that would need FOREGROUND_SERVICE permissions, see D-001).
+ * MediaStyle notification — the same surface Spotify uses. Media-session notifications are
+ * exempt from POST_NOTIFICATIONS. While playing, [PlaybackService] holds the notification as
+ * a foreground service so the process is not frozen and killed in the background (D-033).
  *
  * Android 13+ builds the controls from the session: play/pause, previous/next (= page
  * Back/Next) and the first two custom actions (−10 s, +10 s). Older releases use the
@@ -71,19 +71,21 @@ class MediaSessionController(context: Context, private val commands: MediaComman
     private var cover: Bitmap? = null
     private var lastNotified: List<Any>? = null
     private var lastMetadata: Pair<String, Long>? = null
+    private var notification: Notification? = null
+
+    /** Whether the last snapshot was playing (read by [PlaybackService]). */
+    var isPlaying = false
+        private set
 
     init {
         active = this
-        notifications.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Playback", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Reading controls on the lock screen and in the notification shade"
-                setShowBadge(false)
-            },
-        )
+        createChannel(app)
     }
 
     fun update(snapshot: MediaSnapshot?) {
         if (snapshot == null) {
+            setPlaying(false, keepNotification = false)
+            notification = null
             notifications.cancel(NOTIFICATION_ID)
             session.isActive = false
             lastNotified = null
@@ -113,7 +115,25 @@ class MediaSessionController(context: Context, private val commands: MediaComman
         val key = listOf(snapshot.title, snapshot.coverSeed, snapshot.isPlaying, snapshot.canGoBack, snapshot.canGoForward)
         if (key != lastNotified) {
             lastNotified = key
-            notifications.notify(NOTIFICATION_ID, notification(snapshot))
+            notification = notification(snapshot).also { notifications.notify(NOTIFICATION_ID, it) }
+        }
+        setPlaying(snapshot.isPlaying, keepNotification = true)
+    }
+
+    /** The notification last posted, for [PlaybackService]'s startForeground(). */
+    fun currentNotification(): Notification? = notification
+
+    /** Holds the foreground service exactly while playing; acts on transitions only. */
+    private fun setPlaying(playing: Boolean, keepNotification: Boolean) {
+        if (playing == isPlaying) return
+        isPlaying = playing
+        if (playing) {
+            // Allowed: playback starts from the visible app, or from a media button / session
+            // callback, which grants a short foreground-service start exemption. If refused
+            // anyway, reading still works while the app stays on screen.
+            runCatching { app.startForegroundService(Intent(app, PlaybackService::class.java)) }
+        } else {
+            PlaybackService.stop(keepNotification)
         }
     }
 
@@ -196,7 +216,25 @@ class MediaSessionController(context: Context, private val commands: MediaComman
 
     companion object {
         private const val CHANNEL = "playback"
-        private const val NOTIFICATION_ID = 1
+        const val NOTIFICATION_ID = 1
+
+        private fun createChannel(context: Context) {
+            context.getSystemService(NotificationManager::class.java).createNotificationChannel(
+                NotificationChannel(CHANNEL, "Playback", NotificationManager.IMPORTANCE_LOW).apply {
+                    description = "Reading controls on the lock screen and in the notification shade"
+                    setShowBadge(false)
+                },
+            )
+        }
+
+        /** Minimal notification for a service start that outlived its controller. */
+        fun placeholder(context: Context): Notification {
+            createChannel(context)
+            return Notification.Builder(context, CHANNEL)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(context.applicationInfo.loadLabel(context.packageManager))
+                .build()
+        }
         const val ACTION_PLAY = "app.lector.media.PLAY"
         const val ACTION_PAUSE = "app.lector.media.PAUSE"
         const val ACTION_PAGE_BACK = "app.lector.media.PAGE_BACK"

@@ -5,8 +5,9 @@ history are recorded in [`context/decisions.md`](../context/decisions.md).
 
 ## Product non-negotiables
 
-- **No Android permissions and no network access**, in any build. If a feature appears to need a
-  permission, find a permission-free design (e.g. window flag instead of `WakeLock`) or drop it.
+- **No network access**, in any build, and **no Android permissions** beyond the two foreground-service ones
+  playback needs (D-033). If a feature appears to need a permission, find a permission-free design (e.g.
+  window flag instead of `WakeLock`) or drop it.
 - **No proprietary or tracking dependencies** (Play Services, Firebase, billing, analytics). Every
   dependency must be FOSS and acceptable to F-Droid.
 - **User data stays on the device** — including backups.

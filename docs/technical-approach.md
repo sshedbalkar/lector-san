@@ -74,13 +74,13 @@ shutdown/selectVoice) so the UI is independent of the engine. `SystemTtsEngine` 
 
 ## Lock screen and media controls
 
-Two layers, both without permissions:
+Two layers, plus a foreground service while playing:
 
 1. **System media controls.** A platform `MediaSession` plus a `MediaStyle` notification gives the standard
    lock-screen / notification-shade player (the surface Spotify uses), headset buttons and Bluetooth controls.
    It shows the title, a generated cover (`CoverArt`), an estimated, seekable progress bar, and — the most
    Android 13+ allows — play/pause, page Back/Next, −10 s and +10 s. Media-session notifications are exempt
-   from the notification permission, and there is no foreground service (it would require permissions).
+   from the notification permission.
 2. **Lock-screen player.** While reading aloud, the activity is allowed to show over the keyguard
    (`setShowWhenLocked`). When the phone is locked, it renders only `LockScreenPlayer`: cover, title, page,
    the current sentence, progress bar with elapsed/remaining time, Back / Play-Pause / Next and all six time
@@ -90,6 +90,12 @@ Headset and Bluetooth buttons need one more step: Android routes them to the app
 speech is played by the TTS engine's process, not Lector - San's. While reading, Lector - San therefore loops a silent
 `AudioTrack` in its own process (`MediaButtonAnchor`), which makes it the media-button target; it stops with
 playback.
+
+Reading on in the background needs a foreground service. Without one, Android counts the app as idle as soon
+as the reader leaves the screen (another app, screen off): it freezes the process, the speech engine's
+per-word callbacks fill its binder buffer, and the system kills it within about a minute. `PlaybackService`
+(type `mediaPlayback`) is therefore in the foreground exactly while playing, showing the media notification
+the session already posts; pausing detaches the notification and stops the service.
 
 Progress and seeking use `Timeline`, the same per-sentence time estimates as the time skips.
 
@@ -130,12 +136,13 @@ Backup and device transfer are disabled for all data domains.
 
 ## Platform integration
 
-- Manifest declares **no permissions**. It declares a `<queries>` entry for the TTS service (required on
+- Manifest declares only `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_MEDIA_PLAYBACK` (install-time, for
+  `PlaybackService`, see below). It declares a `<queries>` entry for the TTS service (required on
   Android 11+), and intent filters for `SEND text/plain` and `PROCESS_TEXT`.
 - `launchMode="singleTask"`; new shares arrive via `onNewIntent`.
 - Keep-screen-on uses the window flag while playing (no `WAKE_LOCK`).
 
 ## Known limitations
 
-No OCR; no foreground service (playback relies on the app process staying alive); pagination
+No OCR; pagination
 is recomputed on size changes; UI strings are not externalised for translation.
