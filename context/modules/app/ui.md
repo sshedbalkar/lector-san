@@ -28,8 +28,8 @@ Resume: every `RESUME_STEP = 10` sentences while playing; immediate on pause/see
 
 ## ReaderScreen
 
-- Look (D-032): `Backdrop` gradient behind a transparent `Scaffold` (needs `contentColor = onBackground`, else text is black); Scaffold (and lock player) padded by horizontal `displayCutout` insets so landscape content clears the camera hole: document cover colour on Reader, accent on Home/Library. Headers: `ScreenHeader` (Home greeting, "Your Library" + Add folder), `ReaderHeader` (↓ Home, "Now reading" + title, gear). Dialogs: voice, sleep, import error.
-- Gear (`SettingsButton`) → `SettingsScreen` (full-screen `Dialog`; voice row opens `VoiceDialog`; About; Credits: original-app and this-version links, D-028/D-029).
+- Look (D-032): `Backdrop` gradient (document cover colour on Reader, accent on Home/Library) behind a transparent `Scaffold` (needs `contentColor = onBackground`, else text is black). Scaffolds (main, Settings, lock player) pad horizontal `displayCutout` insets: landscape content clears the camera hole. Headers: `ScreenHeader` (Home greeting, "Your Library" + Add folder), `ReaderHeader` (↓ Home, "Now reading" + title, gear). Dialogs: voice, sleep, import error.
+- Gear (`SettingsButton`) → `SettingsScreen` (full-screen layer in the activity window, `BackHandler` closes; not a `Dialog`: its window sat below the status bar/after the cutout at full screen size, clipping the bottom and right edge; voice row opens `VoiceDialog`; About; Credits: original-app and this-version links, D-028/D-029).
 - App name always `stringResource(R.string.app_name)` (D-027).
 - Reader text size from `settings.textSize`; pagination keyed on the style.
 - Pickers: `OpenMultipleDocuments(*/*)`, `OpenDocumentTree`.
