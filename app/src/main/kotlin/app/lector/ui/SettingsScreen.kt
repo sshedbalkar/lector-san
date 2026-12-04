@@ -3,12 +3,19 @@ package app.lector.ui
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,8 +38,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import app.lector.R
 import app.lector.ReaderUiState
 import app.lector.data.AppSettings
@@ -83,98 +88,105 @@ internal fun SettingsScreen(
     val settings = state.settings
     val context = LocalContext.current
     val appName = stringResource(R.string.app_name)
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
-            topBar = { ScreenHeader("Settings", onBack = onClose) },
-        ) { padding ->
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 8.dp),
-            ) {
-                Section("Reading")
-                val voice = state.voices.firstOrNull { it.id == state.selectedVoiceId }?.label ?: "Default (system)"
-                LinkRow(
-                    title = "Voice",
-                    summary = if (state.voices.isEmpty()) "No offline voices found" else voice,
-                    enabled = state.voices.isNotEmpty(),
-                    onClick = onVoice,
-                )
-                ChoiceRow("Text size", TextSize.entries, settings.textSize, { it.label }) { v -> onChange { it.copy(textSize = v) } }
-                ChoiceRow("Pauses between sentences", PauseLength.entries, settings.pauses, { it.label }) { v ->
-                    onChange { it.copy(pauses = v) }
-                }
-                LinkRow(
-                    title = "Speech engine & voice downloads",
-                    summary = "Android text-to-speech settings",
-                    onClick = {
-                        runCatching {
-                            context.startActivity(Intent("com.android.settings.TTS_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                        }
-                    },
-                )
+    // A full-screen layer in the activity's own window, not a Dialog: a dialog window was placed
+    // below the status bar and after the landscape camera cutout but kept the full screen size,
+    // so its bottom and right edges (last lines, switches) ran off screen.
+    BackHandler(onBack = onClose)
+    Scaffold(
+        // Background under the cutout strip too; content pads clear of it (landscape).
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = { ScreenHeader("Settings", onBack = onClose) },
+    ) { padding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+        ) {
+            Section("Reading")
+            val voice = state.voices.firstOrNull { it.id == state.selectedVoiceId }?.label ?: "Default (system)"
+            LinkRow(
+                title = "Voice",
+                summary = if (state.voices.isEmpty()) "No offline voices found" else voice,
+                enabled = state.voices.isNotEmpty(),
+                onClick = onVoice,
+            )
+            ChoiceRow("Text size", TextSize.entries, settings.textSize, { it.label }) { v -> onChange { it.copy(textSize = v) } }
+            ChoiceRow("Pauses between sentences", PauseLength.entries, settings.pauses, { it.label }) { v ->
+                onChange { it.copy(pauses = v) }
+            }
+            LinkRow(
+                title = "Speech engine & voice downloads",
+                summary = "Android text-to-speech settings",
+                onClick = {
+                    runCatching {
+                        context.startActivity(Intent("com.android.settings.TTS_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
+                },
+            )
 
-                Section("Appearance")
-                ChoiceRow("Theme", ThemeMode.entries, settings.theme, { it.label }) { v -> onChange { it.copy(theme = v) } }
+            Section("Appearance")
+            ChoiceRow("Theme", ThemeMode.entries, settings.theme, { it.label }) { v -> onChange { it.copy(theme = v) } }
 
-                Section("Lock screen & privacy")
-                SwitchRow(
-                    title = "Show player on lock screen",
-                    summary = "The full player appears when you lock the phone while it is reading.",
-                    checked = settings.lockScreenPlayer,
-                ) { v -> onChange { it.copy(lockScreenPlayer = v) } }
-                SwitchRow(
-                    title = "Privacy mode",
-                    summary = "Hide the document's title, cover and text on the lock screen. Media controls " +
-                        "show “Reading aloud” instead (also in the notification shade).",
-                    checked = settings.privacyMode,
-                ) { v -> onChange { it.copy(privacyMode = v) } }
+            Section("Lock screen & privacy")
+            SwitchRow(
+                title = "Show player on lock screen",
+                summary = "The full player appears when you lock the phone while it is reading.",
+                checked = settings.lockScreenPlayer,
+            ) { v -> onChange { it.copy(lockScreenPlayer = v) } }
+            SwitchRow(
+                title = "Privacy mode",
+                summary = "Hide the document's title, cover and text on the lock screen. Media controls " +
+                    "show “Reading aloud” instead (also in the notification shade).",
+                checked = settings.privacyMode,
+            ) { v -> onChange { it.copy(privacyMode = v) } }
 
-                Section("Playback")
-                SwitchRow(
-                    title = "Keep screen on while reading",
-                    summary = "The screen stays awake while reading aloud.",
-                    checked = settings.keepScreenOn,
-                ) { v -> onChange { it.copy(keepScreenOn = v) } }
+            Section("Playback")
+            SwitchRow(
+                title = "Keep screen on while reading",
+                summary = "The screen stays awake while reading aloud.",
+                checked = settings.keepScreenOn,
+            ) { v -> onChange { it.copy(keepScreenOn = v) } }
 
-                Section("About")
-                val version = runCatching {
-                    context.packageManager.getPackageInfo(context.packageName, 0).versionName
-                }.getOrNull() ?: "?"
-                Text("$appName $version", style = MaterialTheme.typography.titleSmall)
+            Section("About")
+            val version = runCatching {
+                context.packageManager.getPackageInfo(context.packageName, 0).versionName
+            }.getOrNull() ?: "?"
+            Text("$appName $version", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "No ads, accounts, trackers, network access or permissions. Your documents and settings " +
+                    "stay on this device. Free software (GPL-3.0).",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            Section("Credits")
+            LinkRow(
+                title = "Original app: Lector, by ${Credits.ORIGINAL_AUTHOR}",
+                summary = "$appName is built on Lector, the free, private text-to-speech reader created by " +
+                    "${Credits.ORIGINAL_AUTHOR}. Thank you! ${Credits.ORIGINAL_URL_LABEL}",
+                onClick = { openUrl(context, Credits.ORIGINAL_URL) },
+            )
+            LinkRow(
+                title = "This version: $appName",
+                summary = "$appName is a modified version of Lector, distributed under the same license, " +
+                    "the GNU General Public License v3.0. ${Credits.FORK_URL_LABEL}",
+                onClick = { openUrl(context, Credits.FORK_URL) },
+            )
+            Text("Open-source components", style = MaterialTheme.typography.titleSmall)
+            Credits.COMPONENTS.forEach { (name, use) ->
                 Text(
-                    "No ads, accounts, trackers, network access or permissions. Your documents and settings " +
-                        "stay on this device. Free software (GPL-3.0).",
+                    "• $name — $use",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-
-                Section("Credits")
-                LinkRow(
-                    title = "Original app: Lector, by ${Credits.ORIGINAL_AUTHOR}",
-                    summary = "$appName is built on Lector, the free, private text-to-speech reader created by " +
-                        "${Credits.ORIGINAL_AUTHOR}. Thank you! ${Credits.ORIGINAL_URL_LABEL}",
-                    onClick = { openUrl(context, Credits.ORIGINAL_URL) },
-                )
-                LinkRow(
-                    title = "This version: $appName",
-                    summary = "$appName is a modified version of Lector, distributed under the same license, " +
-                        "the GNU General Public License v3.0. ${Credits.FORK_URL_LABEL}",
-                    onClick = { openUrl(context, Credits.FORK_URL) },
-                )
-                Text("Open-source components", style = MaterialTheme.typography.titleSmall)
-                Credits.COMPONENTS.forEach { (name, use) ->
-                    Text(
-                        "• $name — $use",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Spacer(Modifier.height(24.dp))
             }
+            Spacer(Modifier.height(24.dp))
         }
     }
 }
