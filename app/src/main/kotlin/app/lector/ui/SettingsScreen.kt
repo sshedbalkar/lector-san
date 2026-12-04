@@ -159,7 +159,7 @@ internal fun SettingsScreen(
             }.getOrNull() ?: "?"
             Text("$appName $version", style = MaterialTheme.typography.titleSmall)
             Text(
-                "No ads, accounts, trackers, network access or permissions. Your documents and settings " +
+                "No ads, accounts, trackers or network access. Your documents and settings " +
                     "stay on this device. Free software (GPL-3.0).",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

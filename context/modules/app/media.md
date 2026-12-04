@@ -1,6 +1,6 @@
 # `app/media` + lock screen
 
-`media/MediaSessionController.kt`, `media/MediaActionReceiver.kt`, `media/CoverArt.kt`, `ui/LockScreenPlayer.kt`, `MainActivity.kt` (D-023)
+`media/MediaSessionController.kt`, `media/PlaybackService.kt`, `media/MediaActionReceiver.kt`, `media/CoverArt.kt`, `ui/LockScreenPlayer.kt`, `MainActivity.kt` (D-023, D-033)
 
 Two layers:
 
@@ -18,6 +18,7 @@ Two layers:
 - Notification rebuilt only when title / playing / back / forward change. `VISIBILITY_PUBLIC`: title shows on lock screen.
 - Privacy mode: `MediaSnapshot.title` = `PrivacyMode.TITLE`, `coverSeed` = app name; lock player hides the sentence (D-025).
 - Commands: `MediaCommands` (implemented by `ReaderViewModel`).
+- Foreground service (D-033): `setPlaying` acts on play/pause transitions only. Play → `startForegroundService(PlaybackService)` (allowed from the visible app or a media-button/session callback; refusal is caught). Pause → `PlaybackService.stop(keepNotification = true)` (detach: paused controls stay). `update(null)` → stop and remove. The service takes `currentNotification()` (placeholder if none) and leaves at once if playback is no longer on.
 - Headset/Bluetooth buttons reach the session only because `MediaButtonAnchor` makes Lector - San's process an active player (D-024).
 
 ## Lock-screen player

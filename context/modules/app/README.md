@@ -17,7 +17,7 @@
 
 ## Manifest
 
-- No `<uses-permission>` (D-001); androidx.core's merged receiver permission is stripped with `tools:node="remove"` (D-026).
+- Only `<uses-permission>`: the two foreground-service ones (D-033); androidx.core's merged receiver permission is stripped with `tools:node="remove"` (D-026). `PlaybackService` declared `mediaPlayback`.
 - `android:label="@string/app_name"` (generated from `lector.appName`, D-027).
 - `MediaActionReceiver`, `exported=false` (D-023).
 - `<queries>` `TTS_SERVICE`: required on Android 11+, else silent.

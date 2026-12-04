@@ -23,6 +23,7 @@
 | Time skip ±5 s / ±10 s / ±1 min | `ReaderControls` → `skipSeconds` | `core/SpeechTimeline` (D-022) |
 | Lock-screen player (full controls) | `MainActivity` → `LockScreenPlayer` | `setShowWhenLocked` (D-023) |
 | System media controls (lock screen, shade, headset) | `MediaSessionController` | `CoverArt`, `MediaActionReceiver` |
+| Reading on in the background / screen off | `MediaSessionController` → `PlaybackService` | foreground service while playing (D-033) |
 | Play / pause | `playPause` | `SystemTtsEngine` |
 | Speed | `setSpeed` | prefs |
 | App name ("Lector - San") | `gradle.properties` `lector.appName` | `@string/app_name` (D-027) |
@@ -42,4 +43,4 @@
 | Privacy guarantees | manifest, `data_extraction_rules.xml` | D-001, D-004 |
 | Reproducible build | `app/build.gradle.kts` | D-014 |
 
-**Absent:** OCR, MOBI/AZW, library delete, foreground service, translations, embedded TTS, instrumented tests, CI.
+**Absent:** OCR, MOBI/AZW, library delete, translations, embedded TTS, instrumented tests, CI.

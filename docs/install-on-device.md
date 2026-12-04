@@ -97,7 +97,8 @@ For a quick test you can sign with the debug key instead:
 
 1. Open Lector - San. If it says *No speech engine found*, tap *Install voice data* or install a TTS app, then reopen Lector - San.
 2. Pick a voice under *Voice* (only installed offline voices are listed).
-3. Lector - San asks for **no permissions**. Files and folders are opened through the system picker.
+3. Lector - San shows no permission prompts. Files and folders are opened through the system picker. Its only
+   permissions (granted at install) let it keep reading aloud with the screen off.
 
 ## Updating and uninstalling
 

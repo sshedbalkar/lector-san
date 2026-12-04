@@ -18,7 +18,7 @@ with the code, trust the code and fix the note.
 
 ## Project in one line
 
-Lector - San — a modified version of Lector (by QuantEmber): a GPL-3.0, offline, zero-permission Android
+Lector - San — a modified version of Lector (by QuantEmber): a GPL-3.0, offline, no-network Android
 text-to-speech reader (Kotlin, Jetpack Compose),
 with a pure-Kotlin `:core` module (text extraction + sentence segmentation) and an `:app` module
 (SAF import, PDF, library, system TTS, UI). Distributed on F-Droid with reproducible builds.
@@ -36,7 +36,8 @@ scripts/build.sh [debug|release|test|all|install|clean]
 
 ## Hard rules (see decisions log for rationale)
 
-- No Android permissions and no network access — ever (D-001).
+- No network access — ever (D-001). No Android permissions beyond the two foreground-service ones
+  playback needs (D-033).
 - Only FOSS, F-Droid-acceptable dependencies; no Play Services/Firebase/analytics/billing (D-002).
 - `:core` stays free of Android imports (D-003).
 - Keep release builds reproducible (`vcsInfo`, `dependenciesInfo` settings) (D-014).
