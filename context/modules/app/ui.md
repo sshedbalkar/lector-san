@@ -35,7 +35,7 @@ Resume: every `RESUME_STEP = 10` sentences while playing; immediate on pause/see
 - Pickers: `OpenMultipleDocuments(*/*)`, `OpenDocumentTree`.
 - `paginate`: greedy pages via `TextMeasurer`; yields every 120 sentences. Measurement constants must match render padding/gaps.
 - Highlight (lyrics-style): current sentence full colour on `primary` 16 % wash, others `onSurface` 62 %; word bold + `primary`. Only colour may differ between sentences (one measuring style). Tap sentence → seek.
-- Controls: `ThinSlider` over sentences (preview while dragging, seek on release); page label + estimated time left; speed pill (menu 0.75/1/1.25/1.5/2) · page Back · round Listen/Pause · page Next · sleep (moon, minutes when set); time skips `TIME_SKIPS` −1m −10s −5s +5s +10s +1m (spoken descriptions).
+- Controls: `ThinSlider` over sentences (preview while dragging, seek on release); page label + estimated time left; speed pill (menu 0.75/1/1.25/1.5/2) · page Back · round Listen/Pause · page Next · sleep (moon, minutes when set); time skips `TIME_SKIPS` −1m −10s −5s +5s +10s +1m (spoken descriptions). Screen height < `COMPACT_CONTROLS_HEIGHT_DP` (480, landscape phones): two rows instead of four (page · scrubber · time left; speed · back skips · transport · forward skips · sleep).
 - Home: shortcut tiles (Open file/folder, Library); `RecentList` fills the remaining height, scrolls inside; paste box anchored at the bottom; < 600 dp tall → whole page scrolls, Recent 200 dp; content `imePadding` keeps it above the keyboard (D-031); `NoEngineNotice` when FAILED.
 - Library: count, search + sort `SelectPill`s (> 1 entry), entry list. Rows (`EntryRow`): `CoverThumb` + title + "FORMAT · Resume".
 - List keys unique (D-013).
