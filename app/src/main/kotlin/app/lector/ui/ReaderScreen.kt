@@ -871,7 +871,8 @@ private fun SleepDialog(current: Int, onPick: (Int) -> Unit, onDismiss: () -> Un
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
         title = { Text("Sleep timer") },
         text = {
-            Column {
+            // Scrolls when the dialog is shorter than the list (landscape); otherwise "60 minutes" was squeezed out.
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 SLEEP_OPTIONS.forEach { m -> ChoiceRow(if (m == 0) "Off" else "$m minutes", current == m) { onPick(m) } }
             }
         },
