@@ -14,6 +14,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -139,6 +144,9 @@ fun ReaderScreen(viewModel: ReaderViewModel) {
     val tint = if (reading) Color(CoverArt.accentColor(state.title ?: PASTED_TITLE)) else MaterialTheme.colorScheme.primary
     Backdrop(tint = tint, strength = if (reading) 0.55f else 0.18f) {
         Scaffold(
+            // Landscape puts the camera cutout on a side edge; keep content (not the backdrop)
+            // clear of it. Portrait has no horizontal cutout inset, so nothing changes there.
+            modifier = Modifier.windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
             containerColor = Color.Transparent,
             // A transparent container has no content colour of its own; without this text is black.
             contentColor = MaterialTheme.colorScheme.onBackground,

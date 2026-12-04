@@ -28,7 +28,7 @@ Resume: every `RESUME_STEP = 10` sentences while playing; immediate on pause/see
 
 ## ReaderScreen
 
-- Look (D-032): `Backdrop` gradient behind a transparent `Scaffold` (needs `contentColor = onBackground`, else text is black): document cover colour on Reader, accent on Home/Library. Headers: `ScreenHeader` (Home greeting, "Your Library" + Add folder), `ReaderHeader` (↓ Home, "Now reading" + title, gear). Dialogs: voice, sleep, import error.
+- Look (D-032): `Backdrop` gradient behind a transparent `Scaffold` (needs `contentColor = onBackground`, else text is black); Scaffold (and lock player) padded by horizontal `displayCutout` insets so landscape content clears the camera hole: document cover colour on Reader, accent on Home/Library. Headers: `ScreenHeader` (Home greeting, "Your Library" + Add folder), `ReaderHeader` (↓ Home, "Now reading" + title, gear). Dialogs: voice, sleep, import error.
 - Gear (`SettingsButton`) → `SettingsScreen` (full-screen `Dialog`; voice row opens `VoiceDialog`; About; Credits: original-app and this-version links, D-028/D-029).
 - App name always `stringResource(R.string.app_name)` (D-027).
 - Reader text size from `settings.textSize`; pagination keyed on the style.
