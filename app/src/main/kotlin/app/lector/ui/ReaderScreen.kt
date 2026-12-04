@@ -73,6 +73,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -381,6 +382,12 @@ private suspend fun paginate(
     return pages
 }
 
+/**
+ * Below this screen height (landscape phones) the reader controls use two rows instead of
+ * four, so the page keeps room for more than a few lines.
+ */
+private const val COMPACT_CONTROLS_HEIGHT_DP = 480
+
 @Composable
 private fun ReaderControls(
     state: ReaderUiState,
@@ -394,7 +401,45 @@ private fun ReaderControls(
     val lastIndex = state.document?.sentences?.lastIndex ?: 0
     val displaySentence = (scrub?.toInt() ?: state.currentSentence).coerceIn(0, maxOf(0, lastIndex))
     val pageIndex = pages.indexOfLast { it.first <= displaySentence }.coerceAtLeast(0)
-    val onSurface = MaterialTheme.colorScheme.onSurface
+    val compact = LocalConfiguration.current.screenHeightDp < COMPACT_CONTROLS_HEIGHT_DP
+
+    val pageLabel = if (pages.isNotEmpty()) "Page ${pageIndex + 1} of ${pages.size}" else " "
+    val timeLeft = state.timeline?.let { formatTime(it.totalMs - it.startOf(displaySentence)) }
+    // Time skips (estimated; land on sentence starts — see SpeechTimeline).
+    val canGoBack = state.currentSentence > 0 || (state.isPlaying && state.wordStart > 0)
+    val canGoForward = state.currentSentence < lastIndex
+
+    // Book-length scrubber: drag to move through the whole book.
+    val scrubber = @Composable { modifier: Modifier ->
+        ThinSlider(
+            value = (scrub ?: state.currentSentence.toFloat()).coerceIn(0f, maxOf(1f, lastIndex.toFloat())),
+            onValueChange = onScrub,
+            onValueChangeFinished = onScrubCommit,
+            valueRange = 0f..maxOf(1f, lastIndex.toFloat()),
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = modifier,
+        )
+    }
+    val timeLeftLabel = @Composable {
+        timeLeft?.let { Subtle("−$it", Modifier.semantics { contentDescription = "About $it left" }) }
+    }
+    // Page back · Listen/Pause · page next.
+    val transport = @Composable {
+        TransportIcon(R.drawable.ic_page_back, "Previous page", enabled = pageIndex > 0) {
+            pages.getOrNull(pageIndex - 1)?.let { viewModel.seekTo(it.first) }
+        }
+        Spacer(Modifier.width(12.dp))
+        PlayButton(state, viewModel::playPause)
+        Spacer(Modifier.width(12.dp))
+        TransportIcon(R.drawable.ic_page_next, "Next page", enabled = pageIndex < pages.lastIndex) {
+            pages.getOrNull(pageIndex + 1)?.let { viewModel.seekTo(it.first) }
+        }
+    }
+    val skip = @Composable { seconds: Int, label: String, description: String, modifier: Modifier ->
+        SkipButton(label, description, enabled = if (seconds < 0) canGoBack else canGoForward, modifier) {
+            viewModel.skipSeconds(seconds)
+        }
+    }
 
     Column(
         Modifier
@@ -402,62 +447,69 @@ private fun ReaderControls(
             .padding(horizontal = 20.dp)
             .padding(top = 4.dp, bottom = 8.dp),
     ) {
-        // Book-length scrubber: drag to move through the whole book.
-        ThinSlider(
-            value = (scrub ?: state.currentSentence.toFloat()).coerceIn(0f, maxOf(1f, lastIndex.toFloat())),
-            onValueChange = onScrub,
-            onValueChangeFinished = onScrubCommit,
-            valueRange = 0f..maxOf(1f, lastIndex.toFloat()),
-            color = onSurface,
-        )
-        Row(Modifier.fillMaxWidth()) {
-            Subtle(if (pages.isNotEmpty()) "Page ${pageIndex + 1} of ${pages.size}" else " ", Modifier.weight(1f))
-            state.timeline?.let { timeline ->
-                val left = formatTime(timeline.totalMs - timeline.startOf(displaySentence))
-                Subtle("−$left", Modifier.semantics { contentDescription = "About $left left" })
+        if (compact) {
+            // Row 1: page · scrubber · time left.
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Subtle(pageLabel)
+                scrubber(Modifier.weight(1f).padding(horizontal = 16.dp))
+                timeLeftLabel()
             }
-        }
-
-        // Transport: speed · page back · Listen/Pause · page next · sleep.
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            // Row 2: speed · back skips · transport · forward skips · sleep.
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 SpeedButton(state.speed, viewModel::setSpeed)
-            }
-            TransportIcon(R.drawable.ic_page_back, "Previous page", enabled = pageIndex > 0) {
-                pages.getOrNull(pageIndex - 1)?.let { viewModel.seekTo(it.first) }
-            }
-            Spacer(Modifier.width(12.dp))
-            PlayButton(state, viewModel::playPause)
-            Spacer(Modifier.width(12.dp))
-            TransportIcon(R.drawable.ic_page_next, "Next page", enabled = pageIndex < pages.lastIndex) {
-                pages.getOrNull(pageIndex + 1)?.let { viewModel.seekTo(it.first) }
-            }
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                Spacer(Modifier.width(12.dp))
+                Row(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
+                    TIME_SKIPS.filter { it.first < 0 }.forEach { (s, l, d) -> skip(s, l, d, Modifier.weight(1f)) }
+                }
+                Spacer(Modifier.width(12.dp))
+                transport()
+                Spacer(Modifier.width(12.dp))
+                Row(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
+                    TIME_SKIPS.filter { it.first > 0 }.forEach { (s, l, d) -> skip(s, l, d, Modifier.weight(1f)) }
+                }
+                Spacer(Modifier.width(12.dp))
                 SleepButton(state.sleepMinutes, onSleep)
             }
-        }
-
-        // Time skips (estimated; land on sentence starts — see SpeechTimeline).
-        val canGoBack = state.currentSentence > 0 || (state.isPlaying && state.wordStart > 0)
-        val canGoForward = state.currentSentence < lastIndex
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(6.dp)) {
-            TIME_SKIPS.forEach { (seconds, label, description) ->
-                Button(
-                    onClick = { viewModel.skipSeconds(seconds) },
-                    enabled = if (seconds < 0) canGoBack else canGoForward,
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        contentColor = onSurface,
-                        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        disabledContentColor = onSurface.copy(alpha = 0.35f),
-                    ),
-                    contentPadding = PaddingValues(0.dp),
-                    modifier = Modifier.weight(1f).height(38.dp).semantics { contentDescription = description },
-                ) { Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+        } else {
+            scrubber(Modifier)
+            Row(Modifier.fillMaxWidth()) {
+                Subtle(pageLabel, Modifier.weight(1f))
+                timeLeftLabel()
+            }
+            // Transport: speed · page back · Listen/Pause · page next · sleep.
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    SpeedButton(state.speed, viewModel::setSpeed)
+                }
+                transport()
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                    SleepButton(state.sleepMinutes, onSleep)
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(6.dp)) {
+                TIME_SKIPS.forEach { (s, l, d) -> skip(s, l, d, Modifier.weight(1f)) }
             }
         }
     }
+}
+
+/** Grey pill for a time skip ("−10s"); [description] is what screen readers say. */
+@Composable
+private fun SkipButton(label: String, description: String, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        shape = CircleShape,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            contentColor = onSurface,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            disabledContentColor = onSurface.copy(alpha = 0.35f),
+        ),
+        contentPadding = PaddingValues(0.dp),
+        modifier = modifier.height(38.dp).semantics { contentDescription = description },
+    ) { Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
 }
 
 /** Big round Listen/Pause button: inverted colours (white on dark, black on light). */
