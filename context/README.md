@@ -17,8 +17,8 @@ segments text; `:app` (Compose) imports via SAF, stores the library, speaks via 
 | TTS playback, voices, audio focus | [modules/app/speech.md](modules/app/speech.md) |
 | File import, SAF, PDF, size cap, folder scan | [modules/app/io.md](modules/app/io.md) |
 | Library catalog, resume, search/sort | [modules/app/data.md](modules/app/data.md) |
-| Lock-screen player, media session, notification, playback service | [modules/app/media.md](modules/app/media.md) |
-| ViewModel, screens, pagination, theme | [modules/app/ui.md](modules/app/ui.md) |
+| Lock-screen player, media session, notification, playback service, Android Auto | [modules/app/media.md](modules/app/media.md) |
+| ReadingSession, ViewModel, screens, pagination, theme | [modules/app/ui.md](modules/app/ui.md) |
 | Build, versions, signing, releases | [modules/build-and-release.md](modules/build-and-release.md) |
 | Feature → code | [features.md](features.md) |
 | Tests | [testing.md](testing.md) |
@@ -36,7 +36,7 @@ docs/                     human docs
 settings.gradle.kts       :app, :core
 gradle/libs.versions.toml version catalog
 core/src/{main,test}/kotlin/app/lector/core/
-app/src/main/kotlin/app/lector/{MainActivity,ReaderViewModel}.kt, {data,io,speech,ui}/
+app/src/main/kotlin/app/lector/{MainActivity,ReaderViewModel}.kt, {data,io,media,playback,speech,ui}/
 app/src/main/res/         icons, base theme, data_extraction_rules.xml
 app/src/test/kotlin/app/lector/data/
 fastlane/metadata/android/en-US/   store listing, changelogs/<versionCode>.txt

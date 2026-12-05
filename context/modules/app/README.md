@@ -5,11 +5,11 @@
 | Path | Note |
 |---|---|
 | `MainActivity.kt` | below |
-| `ReaderViewModel.kt`, `ui/` | [ui.md](ui.md) |
+| `ReaderViewModel.kt`, `playback/`, `ui/` | [ui.md](ui.md) |
 | `speech/` | [speech.md](speech.md) |
 | `io/` | [io.md](io.md) |
 | `data/` | [data.md](data.md) |
-| `media/`, `ui/LockScreenPlayer.kt` | [media.md](media.md) |
+| `media/` (incl. Android Auto), `ui/LockScreenPlayer.kt` | [media.md](media.md) |
 
 ## MainActivity
 
@@ -19,10 +19,10 @@
 
 - Only `<uses-permission>`: the two foreground-service ones (D-033); androidx.core's merged receiver permission is stripped with `tools:node="remove"` (D-026). `PlaybackService` declared `mediaPlayback`.
 - `android:label="@string/app_name"` (generated from `lector.appName`, D-027).
-- `MediaActionReceiver`, `exported=false` (D-023).
+- `MediaActionReceiver`, `exported=false` (D-023). `LectorMediaService` exported for Android Auto, callers checked in code; car meta-data `automotive_app_desc.xml` (D-042).
 - `<queries>` `TTS_SERVICE`: required on Android 11+, else silent.
 - `allowBackup="false"` + `data_extraction_rules.xml` (D-004).
 
 ## Resources
 
-Vector adaptive + monochrome icon; `Theme.Lector` base theme (styling is Compose); `data_extraction_rules.xml`. No `strings.xml`: UI strings inline, English only; `app_name` is generated from `lector.appName` (D-027).
+Vector adaptive + monochrome icon; `Theme.Lector` base theme (styling is Compose); `data_extraction_rules.xml`; `automotive_app_desc.xml`. No `strings.xml`: UI strings inline, English only; `app_name` is generated from `lector.appName` (D-027).

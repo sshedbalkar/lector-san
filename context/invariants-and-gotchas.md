@@ -18,6 +18,8 @@ Others:
 - Never hard-code the app name in user-visible text: `R.string.app_name` (D-027). "Lector" literals in Credits refer to the original app.
 - Keep-screen-on only via `MainActivity.updateKeepScreenOn` (window flag); don't reintroduce `View.keepScreenOn`.
 - Pref keys (`lector.*`, `resume:<uri>`) are on-device schema; renaming loses user data.
+- One `ReadingSession` per process (D-042): never construct a second `SystemTtsEngine` or `MediaSession`; screens and services go through `ReadingSession.get`. Clearing the ViewModel must not stop reading.
+- `LectorMediaService` is exported: every new browse node goes through `CarBrowseTree` (privacy mode hides titles) and callers through `CarCallers`.
 
 ## Gotchas
 

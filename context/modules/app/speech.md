@@ -17,11 +17,11 @@ Commands: `speak(doc, from, rate)`, `stop`, `shutdown`, `selectVoice(id?)`.
 - Audio focus `GAIN_TRANSIENT`; loss → stop. Focus denied → `speak` no-ops. Headphones unplugged → stop.
 - Voices: installed + offline only; labels "Language (Country) — quality", duplicates get "· n".
 - Voice id `name|bcp47` (+`#n`); legacy bare names still resolve; missing voice → default (D-013). Persisted `lector.selectedVoiceId`. `null` (Default) sets `tts.defaultVoice` explicitly.
-- Voice change applies only to utterances queued after it; `ReaderViewModel.selectVoice` restarts the current sentence while playing (D-037).
+- Voice change applies only to utterances queued after it; `ReadingSession.selectVoice` restarts the current sentence while playing (D-037).
 
 | Change | Where |
 |---|---|
 | Pause lengths | `core/ReadingCadence` |
 | Look-ahead | `WINDOW` |
-| New engine | implement `SpeechEngine`, construct in `ReaderViewModel` |
+| New engine | implement `SpeechEngine`, construct in `ReadingSession` |
 | Voice list | `loadVoices` |

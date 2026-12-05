@@ -1,25 +1,35 @@
 # `app/media` + lock screen
 
-`media/MediaSessionController.kt`, `media/PlaybackService.kt`, `media/MediaActionReceiver.kt`, `media/CoverArt.kt`, `ui/LockScreenPlayer.kt`, `MainActivity.kt` (D-023, D-033)
+`media/MediaSessionController.kt`, `media/PlaybackService.kt`, `media/MediaActionReceiver.kt`, `media/CoverArt.kt`, `media/LectorMediaService.kt`, `media/CarBrowseTree.kt`, `ui/LockScreenPlayer.kt`, `MainActivity.kt` (D-023, D-033, D-042)
 
 Two layers:
 
 | Layer | When | Controls |
 |---|---|---|
 | System media player (lock screen, shade, headset, Bluetooth) | Document open in reader | Play/Pause, Back/Next (page), −10 s, +10 s, seek bar |
+| Android Auto (D-042) | Car connected | Browse Recent / Library (privacy: one "Continue reading"), play item, voice search, Play/Pause, Back/Next, −10 s, +10 s, seek |
 | `LockScreenPlayer` (own UI over keyguard) | Locked while reading aloud | Play/Pause, Back/Next, −1m −10s −5s +5s +10s +1m, seek bar, Unlock; current sentence ≤ 6 lines (`SENTENCE_MAX_LINES`, cover shrinks) |
 
 ## MediaSessionController
 
 - Platform `MediaSession` + `Notification.MediaStyle`; no AndroidX media dependency.
-- Fed `MediaSnapshot?` by `ReaderViewModel` (`mediaSnapshot`, `distinctUntilChanged`); null → notification cancelled, session inactive.
+- Owned by `ReadingSession` (process-wide, D-042), fed `MediaSnapshot?` (`mediaSnapshot`, `distinctUntilChanged`); null → notification cancelled, session inactive, idle state still offers Play / play-from-media-id / search. Nothing open but a remote open in progress → `MediaSnapshot.status(buffering)` (`STATE_BUFFERING`); failed car request → `STATE_ERROR` + message, no notification.
 - Metadata: title, app label, estimated duration, `CoverArt` bitmap. State: position = `Timeline.startOf(current)`, speed 1.0 while playing (system interpolates).
 - Android 13+: system builds controls from session actions + first two custom actions. ≤ 12: notification actions → `MediaActionReceiver` (not exported) → `MediaSessionController.active.dispatch`.
 - Notification rebuilt only when title / playing / back / forward change. `VISIBILITY_PUBLIC`: title shows on lock screen.
 - Privacy mode: `MediaSnapshot.title` = `PrivacyMode.TITLE`, `coverSeed` = app name; lock player hides the sentence (D-025).
-- Commands: `MediaCommands` (implemented by `ReaderViewModel`).
+- Commands: `MediaCommands` (implemented by `ReadingSession`): play (nothing open → reopen most recent and read), pause, skips, page Back/Next, seek, `playFromMediaId`, `playFromSearch` (best `LibraryView` match, RECENT order; blank → play).
 - Foreground service (D-033): `setPlaying` acts on play/pause transitions only. Play → `startForegroundService(PlaybackService)` (allowed from the visible app or a media-button/session callback; refusal is caught). Pause → `PlaybackService.stop(keepNotification = true)` (detach: paused controls stay). `update(null)` → stop and remove. The service takes `currentNotification()` (placeholder if none) and leaves at once if playback is no longer on.
 - Headset/Bluetooth buttons reach the session only because `MediaButtonAnchor` makes Lector - San's process an active player (D-024).
+
+## Android Auto (D-042)
+
+- `LectorMediaService` (platform `MediaBrowserService`, exported, intent `android.media.browse.MediaBrowserService`) + manifest meta-data `com.google.android.gms.car.application` → `res/xml/automotive_app_desc.xml` (`media`), car small icon. No Google library.
+- `onCreate`: `ReadingSession.get` + `sessionToken`; re-notifies root/recent/library when recents, library or privacy mode change.
+- `onGetRoot`: `CarCallers.allowed` — own uid, system uid, system-image apps (`FLAG_SYSTEM`/`UPDATED_SYSTEM_APP`), or `com.google.android.projection.gearhead` with Google's cert SHA-256 (`ANDROID_AUTO_CERTS`, read from a device's Android Auto APK). Others → null. `EXTRA_RECENT` (shade resumption) → null: no titles after reboot. List content style hints.
+- Tree (`CarBrowseTree`, pure): root → Recent, Library tabs; documents `doc:<uri>`, subtitle `FORMAT · Resume`; Library by title. Privacy mode: root = one playable `continue` (none if nothing read), Recent/Library empty.
+- Sideloaded (GitHub) installs show in Android Auto only with its developer setting "Unknown sources" on.
+- Car Back/Next = page when the reader has measured pages for this document, else one sentence.
 
 ## Lock-screen player
 

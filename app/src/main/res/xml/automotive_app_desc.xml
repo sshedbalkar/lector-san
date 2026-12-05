@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Declares Lector - San to Android Auto as a media app (D-042). Only a marker for the
+     car host; it pulls in no Google library. -->
+<automotiveApp>
+    <uses name="media" />
+</automotiveApp>
