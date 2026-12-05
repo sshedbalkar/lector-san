@@ -2,7 +2,7 @@
 
 ## Stack
 
-Kotlin 2.0 (K2) · Jetpack Compose with Material 3 · AndroidX Lifecycle (ViewModel, `SavedStateHandle`)
+Kotlin 2.0 (K2) · Jetpack Compose with Material 3 · AndroidX Lifecycle (ViewModel)
 · Kotlin coroutines & `StateFlow` · Android `TextToSpeech` · Storage Access Framework + `DocumentFile`
 · PdfBox-Android · Gradle (Kotlin DSL) with a version catalog · JUnit 4.
 
@@ -132,7 +132,6 @@ accent, bold sans headings, generated document covers, and a backdrop washed in 
 | Library catalog | `files/library.json` (org.json) | Written atomically (temp file + rename) only on add/open |
 | Resume positions | SharedPreferences `lector_prefs`, `resume:<uri>` | Throttled to every 10 sentences while playing; immediate on pause/seek; committed on exit |
 | Speed, sort, voice | `lector_prefs` (`lector.speed`, `lector.librarySort`, `lector.selectedVoiceId`) | |
-| Current sentence over process death | `SavedStateHandle` | |
 | File/folder access | Persisted SAF URI permissions | |
 | Extracted text of slow documents | `cacheDir/text/` (`TextCache`) | Only extractions ≥ 0.5 s; keyed by URI + size + modification time; least recently used dropped past 64 MB; the system may clear it |
 
