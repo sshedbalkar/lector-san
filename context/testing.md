@@ -15,4 +15,4 @@ JUnit 4, JVM only. No instrumented tests, no CI. Conventions and manual checklis
 
 Run: `./gradlew test` (or `:core:test`, `:app:testDebugUnitTest`).
 
-Untested: TTS engine, SAF import, PDF, `LibraryStore` I/O, Compose UI, media session, lock-screen player, `ReadingSession`, `LectorMediaService` binding (needs Android Auto / DHU).
+Untested: TTS engine, SAF import, PDF, `LibraryStore` I/O, Compose UI, media session, lock-screen player, `ReadingSession`, `LectorMediaService` binding (manual: [DHU](../docs/testing.md#android-auto-with-the-desktop-head-unit)).

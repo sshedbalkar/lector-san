@@ -87,3 +87,24 @@ Run on a real device or emulator with a TTS engine installed (and once with none
 - [ ] Light and dark themes render correctly: headings and titles readable on the backdrop, status bar icons
       visible (dark on light), selected pills show ✓.
 - [ ] Lock-screen player: a long sentence shows up to 6 lines, then ends with “…”; the cover shrinks to fit.
+
+## Android Auto with the Desktop Head Unit
+
+The DHU shows the car screen in a desktop window, driven by the phone over USB.
+
+1. Install it once: `sdkmanager "extras;google;auto"` (JDK 17–21 in `JAVA_HOME`). On Linux it needs
+   `libc++.so.1` and `libc++abi.so.1` (Fedora: `sudo dnf install libcxx libcxxabi`; Debian/Ubuntu:
+   `libc++1 libc++abi1`).
+2. On the phone, open Android Auto's settings (`adb shell am start -n
+   com.google.android.projection.gearhead/.companion.settings.DefaultSettingsActivity`), tap **Version** ten times
+   and allow developer settings. In ⋮ → *Developer settings*, tick **Unknown sources** (sideloaded builds are
+   hidden otherwise); then ⋮ → **Start head unit server**.
+3. `adb forward tcp:5277 tcp:5277`, then run `desktop-head-unit` from `<sdk>/extras/google/auto/`.
+4. Run the Android Auto item of the checklist above. To test a cold start, `adb shell am force-stop <package>`
+   while connected: Android Auto rebinds the service, and picking a book must play with no activity
+   (`dumpsys activity activities` shows none) and a foreground `PlaybackService`.
+5. Afterwards: ⋮ → **Stop head unit server**, `adb forward --remove tcp:5277`.
+
+The DHU reads commands on stdin (`help`, `screenshot <file.png>`, `tap <x> <y>`), which allows scripted
+checks. Testing moves the saved reading position; note `resume:<uri>` in `shared_prefs/lector_prefs.xml`
+first if it matters.

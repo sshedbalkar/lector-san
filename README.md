@@ -201,8 +201,10 @@ scripts/build.sh test               # or ./gradlew test
 ```
 
 JVM unit tests cover sentence segmentation, text extraction (EPUB, HTML, RTF, encodings), cleanup
-(including timed tests against slow regexes), time-skip estimates, settings and library search/sort.
-UI, speech and media are checked by hand with the [manual checklist](docs/testing.md#manual-test-checklist-before-a-release).
+(including timed tests against slow regexes), time-skip estimates, percent read and go-to input, settings,
+library search/sort, and the Android Auto lists and caller check. UI, speech, media and Android Auto playback
+are checked by hand with the [manual checklist](docs/testing.md#manual-test-checklist-before-a-release)
+(Android Auto: [Desktop Head Unit](docs/testing.md#android-auto-with-the-desktop-head-unit)).
 
 ## Project layout
 
