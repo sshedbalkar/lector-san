@@ -1,0 +1,5 @@
+* Reader shows percent read between the page number and time left
+* Tap the page number to jump to any page
+* Tap the percentage to jump to any point in the book
+* Tidier spacing around the progress bar
+Still private and offline.

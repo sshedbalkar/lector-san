@@ -121,6 +121,12 @@ Active · 2026-12-05 · v0.7.0. Release `io.github.sshedbalkar.lectorsan`, debug
 ### D-039 — Releases on GitHub, built by Actions
 Active · 2026-12-05. Pushing tag `v<versionName>` runs `.github/workflows/release.yml`: checks tag = `versionName` and `changelogs/<versionCode>.txt` exists; writes `keystore.properties` from secrets `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD` (never committed, D-015); `test` + `assembleRelease`; `apksigner verify`; publishes `lector-san-X.Y.Z.apk` + `.sha256` with the changelog as notes. Fails instead of publishing an unsigned APK. GitHub-official actions only. One key for ever: a different key stops updates. Why: user wants friends to install from GitHub. (Where: `.github/workflows/release.yml`, `docs/build.md#releases-on-github`.)
 
+### D-040 — Reader % read; go to page or percentage
+Active · 2026-12-05. Row under the scrubber: page · % read (centred) · time left. % = position like the scrubber: first sentence 0 %, last 100 %, between by estimated speech time (`SpeechTimeline`; by sentence count if the timeline doesn't match); rounded down, but 0 and 100 only at the ends. Tapping the page or % opens a number dialog prefilled with the current value (selected); out-of-range input disables Go; Go → page start, or the sentence whose % is nearest (earlier on a tie, so the shown % reads back the same); dismiss changes nothing and reading carries on. Why: user request; "99 %" on the last sentence and "0 %" well into a big book read as wrong. (Where: `ui/ReaderScreen.kt` `ReaderControls`, `progressPercent`, `sentenceForPercent`, `GoToDialog`.)
+
+### D-041 — Local builds signed with the release key
+Active · 2026-12-05. Refines D-015. When `keystore.properties` exists, debug builds use the same `release` signing config as release builds; without it, debug falls back to the SDK debug key and release stays unsigned. Debug keeps its `.debug` id (D-038), so it still installs next to the release app. Switching keys on a device needs one uninstall of the debug app (its library is lost). CI only builds release; unchanged. Why: user request — all local builds signed with the project key. (Where: `app/build.gradle.kts`, `docs/build.md#signing`.)
+
 ### Template
 ```
 ### D-0NN — Title

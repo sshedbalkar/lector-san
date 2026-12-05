@@ -7,7 +7,7 @@ Features:
 * Works with any installed TTS engine and voice (choose voice and language)
 * A real library: scan a folder and Lector - San remembers your books
 * Picks up where you left off in every document
-* Page view with a slider to move through a whole book
+* Page view with a slider to move through a whole book; jump to any page or percentage
 * Adjustable speech speed, sleep timer, and background-friendly controls
 
 Private by design: no ads, no accounts, no trackers and no network access. Its only permissions let it keep reading aloud with the screen off. Your text never leaves your device. Speech is generated on-device by the text to speech engine already on your phone.

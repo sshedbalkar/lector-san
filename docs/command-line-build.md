@@ -119,13 +119,13 @@ It becomes `@string/app_name` for every build type. Override for a single build 
 
 | Task | APK |
 |---|---|
-| debug | `app/build/outputs/apk/debug/app-debug.apk` (debug-signed, installable; id `….lectorsan.debug`) |
+| debug | `app/build/outputs/apk/debug/app-debug.apk` (installable; id `….lectorsan.debug`; signed with the release key when `keystore.properties` exists, else the SDK debug key) |
 | release, no keystore | `app/build/outputs/apk/release/app-release-unsigned.apk` (must be signed before install) |
 | release, with keystore | `app/build/outputs/apk/release/app-release.apk` |
 | tests | reports in `core/build/reports/tests/` and `app/build/reports/tests/` |
 
-Signing a release: create `keystore.properties` in the repo root (gitignored) — format in
-[build.md](build.md#release-signing).
+Signing (debug and release): create `keystore.properties` in the repo root (gitignored) — format in
+[build.md](build.md#signing).
 
 Install on a device: [install-on-device.md](install-on-device.md).
 

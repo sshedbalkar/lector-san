@@ -31,7 +31,7 @@ scripts/build.sh [debug|release|test|all|install|clean]
 ./gradlew test                    # all unit tests
 ./gradlew :core:test              # core only
 ./gradlew :app:assembleDebug      # debug APK (needs Android SDK via local.properties or ANDROID_HOME)
-./gradlew :app:assembleRelease    # release APK (unsigned without keystore.properties)
+./gradlew :app:assembleRelease    # release APK (debug + release signed with keystore.properties; else release unsigned)
 ```
 
 ## Hard rules (see decisions log for rationale)
