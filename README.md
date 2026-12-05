@@ -38,6 +38,8 @@ music-player style interface, settings (theme, text size, pauses, privacy mode) 
   the text.
 - Listen/Pause, previous/next page, a scrubber across the whole book, and tap any sentence to read
   from there.
+- Page number, percent read and time left under the scrubber; tap the page number or the percentage
+  to jump to any page or percentage.
 - Time skips: −1 min, −10 s, −5 s, +5 s, +10 s, +1 min (estimated, landing on a sentence start).
 - Speed 0.75× to 2× (remembered), sleep timer (5, 15, 30 or 60 minutes).
 - Any installed offline voice; the choice is remembered.
@@ -89,7 +91,7 @@ Store; you download it from this page on GitHub instead. It is free, and you don
 1. **Open the download page on your phone.** In your phone's browser (Chrome, Firefox, Samsung Internet…),
    go to **https://github.com/sshedbalkar/lector-san/releases/latest**.
 2. **Download the app.** Scroll down to **Assets** and tap the file whose name starts with `lector-san-`
-   and ends in `.apk` (for example `lector-san-0.7.0.apk`). Ignore the other files. If the browser
+   and ends in `.apk` (for example `lector-san-0.8.0.apk`). Ignore the other files. If the browser
    warns that the file might be harmful, choose **Download anyway**.
 3. **Open the file.** Tap the download notification, or open your *Downloads* / *Files* app and tap the file.
 4. **Allow the install (first time only).** Android may say that your browser isn't allowed to install
@@ -136,7 +138,7 @@ You can also copy the APK to the phone and open it from a file manager (allow *I
 | Build | App id | Notes |
 |---|---|---|
 | Release | `io.github.sshedbalkar.lectorsan` | The GitHub Releases APK. Built locally it is unsigned unless a keystore is configured. |
-| Debug | `io.github.sshedbalkar.lectorsan.debug` | Signed with your machine's debug key; installs next to the release. |
+| Debug | `io.github.sshedbalkar.lectorsan.debug` | Signed with the release key when `keystore.properties` exists, else your machine's debug key; installs next to the release. |
 
 Both install next to the original Lector. Copies of Lector - San from before v0.7.0 used another id and
 are a separate app.
@@ -176,8 +178,9 @@ With Gradle directly (set `sdk.dir` in `local.properties` or `ANDROID_HOME`, and
 ./gradlew test                      # all unit tests
 ```
 
-**Release signing:** create a gitignored `keystore.properties` in the repo root (`storeFile`,
-`storePassword`, `keyAlias`, `keyPassword`); without it the release APK is unsigned. Never commit
+**Signing:** create a gitignored `keystore.properties` in the repo root (`storeFile`,
+`storePassword`, `keyAlias`, `keyPassword`); with it every local build (debug and release) is signed
+with that key, without it the release APK is unsigned and debug uses the SDK debug key. Never commit
 keystores. Release builds are reproducible byte for byte.
 
 **Publishing a release:** push a tag `vX.Y.Z` matching `versionName`; GitHub Actions tests, builds,

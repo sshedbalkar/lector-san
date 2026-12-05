@@ -3,7 +3,7 @@
 #
 # Usage: scripts/build.sh [target...]
 #   debug     debug APK                       (default)
-#   release   release APK (signed only if keystore.properties exists)
+#   release   release APK (signed only if keystore.properties exists; debug too, D-041)
 #   test      all JVM unit tests
 #   all       test + debug + release
 #   install   install the debug APK on a connected device (adb)

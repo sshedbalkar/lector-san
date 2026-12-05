@@ -10,6 +10,7 @@ JUnit 4, JVM only. No instrumented tests, no CI. Conventions and manual checklis
 | `TextCleanupTest` | same | #4, #7, #9; linear-time timeouts (D-009) |
 | `AppSettingsTest` | `app/src/test/kotlin/app/lector/data/` | Defaults, save/load round trip, corrupt values |
 | `LibraryViewTest` | `app/src/test/kotlin/app/lector/data/` | Sorts, search |
+| `ReaderProgressTest` | `app/src/test/kotlin/app/lector/ui/` | `progressPercent` ends/clamps/fallbacks, `sentenceForPercent` (round trip 0–100, nearest, ties), `parseInRange` |
 
 Run: `./gradlew test` (or `:core:test`, `:app:testDebugUnitTest`).
 

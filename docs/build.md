@@ -40,9 +40,9 @@ Gradle build cache and configuration cache are enabled in `gradle.properties` (2
 - `app/build.gradle.kts` — Android app; depends on `:core`.
 - `gradle/libs.versions.toml` — version catalog shared with other apps; only some entries are used here.
 
-## Release signing
+## Signing
 
-Signing is optional and driven by a gitignored `keystore.properties` in the repo root:
+<a id="release-signing"></a>Signing is optional and driven by a gitignored `keystore.properties` in the repo root:
 
 ```properties
 storeFile=path/to/release.jks
@@ -51,8 +51,13 @@ keyAlias=…
 keyPassword=…
 ```
 
-If the file exists, `assembleRelease` signs with it; otherwise the release APK is unsigned (so a fresh
-clone still builds). Never commit keystores or this file.
+If the file exists, **every local build — debug and release — is signed with it** (D-041); otherwise the
+debug APK uses the SDK's debug key and the release APK is unsigned (so a fresh clone still builds). Never
+commit keystores or this file.
+
+Switching a device's debug app between the two keys (e.g. first build after adding the file) needs one
+uninstall of `….lectorsan.debug`: Android won't update an app signed with a different key. That deletes
+the debug app's library and positions; the release app is untouched.
 
 ## Releases on GitHub
 

@@ -6,9 +6,10 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// Release signing is driven by a gitignored keystore.properties (see
-// 05_release/signing/). Absent it (e.g. a fresh clone of the public repo), the
-// release build simply goes unsigned — the project still compiles for anyone.
+// Signing is driven by a gitignored keystore.properties (docs/build.md#signing). With it,
+// debug and release are both signed with the release key (D-041). Absent it (e.g. a fresh
+// clone of the public repo), debug uses the SDK debug key and release goes unsigned — the
+// project still compiles for anyone.
 val keystorePropsFile = rootProject.file("keystore.properties")
 val keystoreProps = Properties().apply {
     if (keystorePropsFile.exists()) keystorePropsFile.inputStream().use { load(it) }
@@ -47,17 +48,22 @@ android {
         applicationId = "io.github.sshedbalkar.lectorsan"
         minSdk = 26
         targetSdk = 35
-        versionCode = 22
-        versionName = "0.7.0"
+        versionCode = 23
+        versionName = "0.8.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resValue("string", "app_name", appName)
     }
 
     buildTypes {
-        // Debug builds get their own id so they install next to the released app (signed
-        // with a different key) instead of replacing it and its library. Release keeps the id.
+        // Debug builds get their own id so they install next to the released app instead of
+        // replacing it and its library. Release keeps the id. With keystore.properties present,
+        // every local build (debug too) is signed with the release key (D-041); without it,
+        // debug falls back to the SDK debug key and release goes unsigned.
         debug {
             applicationIdSuffix = ".debug"
+            if (keystorePropsFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
         release {
             isMinifyEnabled = true

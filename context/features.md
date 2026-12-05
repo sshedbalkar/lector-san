@@ -23,6 +23,7 @@
 | Segmentation + highlight | `Segmenter.segment` | `ReaderScreen.highlighted` |
 | Pauses | `ReadingCadence` | `SystemTtsEngine.enqueueSentence` |
 | Pages, flip, slider, tap-seek | `PagedReader`, `ReaderControls` | `paginate`, `seekTo` |
+| % read; go to page / percentage | `ReaderControls` page / % label → `GoToDialog` | `progressPercent`, `sentenceForPercent`, `parseInRange` (D-040) |
 | Time skip ±5 s / ±10 s / ±1 min | `ReaderControls` → `skipSeconds` | `core/SpeechTimeline` (D-022) |
 | Lock-screen player (full controls) | `MainActivity` → `LockScreenPlayer` | `setShowWhenLocked` (D-023) |
 | System media controls (lock screen, shade, headset) | `MediaSessionController` | `CoverArt`, `MediaActionReceiver` |

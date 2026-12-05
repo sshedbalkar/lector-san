@@ -45,7 +45,10 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -76,6 +79,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
@@ -93,6 +99,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
@@ -103,6 +113,7 @@ import app.lector.ReaderUiState
 import app.lector.ReaderViewModel
 import app.lector.Screen
 import app.lector.core.Sentence
+import app.lector.core.Timeline
 import app.lector.data.LibraryEntry
 import app.lector.data.LibrarySort
 import app.lector.media.CoverArt
@@ -480,6 +491,10 @@ private fun ReaderControls(
 
     val pageLabel = if (pages.isNotEmpty()) "Page ${pageIndex + 1} of ${pages.size}" else " "
     val timeLeft = state.timeline?.let { formatTime(it.totalMs - it.startOf(displaySentence)) }
+    val percent = progressPercent(state.timeline, displaySentence, sentenceCount = state.document?.sentences?.size ?: 0)
+    // Go-to dialogs; each holds the value it opened on, so playback moving on doesn't change it.
+    var goToPageFrom by remember { mutableStateOf<Int?>(null) }
+    var goToPercentFrom by remember { mutableStateOf<Int?>(null) }
     // Time skips (estimated; land on sentence starts — see SpeechTimeline).
     val canGoBack = state.currentSentence > 0 || (state.isPlaying && state.wordStart > 0)
     val canGoForward = state.currentSentence < lastIndex
@@ -494,6 +509,26 @@ private fun ReaderControls(
             color = MaterialTheme.colorScheme.onSurface,
             modifier = modifier,
         )
+    }
+    // Tap the page label → go-to-page dialog (only once pages are measured).
+    val pageLabelView = @Composable { modifier: Modifier ->
+        Subtle(
+            pageLabel,
+            modifier
+                .clip(RoundedCornerShape(4.dp))
+                .clickable(enabled = pages.isNotEmpty(), onClickLabel = "Go to page") { goToPageFrom = pageIndex + 1 },
+        )
+    }
+    val percentLabel = @Composable {
+        percent?.let { p ->
+            Subtle(
+                "$p%",
+                Modifier
+                    .clip(RoundedCornerShape(4.dp))
+                    .clickable(onClickLabel = "Go to percentage") { goToPercentFrom = p }
+                    .semantics { contentDescription = "$p percent read" },
+            )
+        }
     }
     val timeLeftLabel = @Composable {
         timeLeft?.let { Subtle("−$it", Modifier.semantics { contentDescription = "About $it left" }) }
@@ -525,8 +560,10 @@ private fun ReaderControls(
         if (compact) {
             // Row 1: page · scrubber · time left.
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Subtle(pageLabel)
+                pageLabelView(Modifier)
                 scrubber(Modifier.weight(1f).padding(horizontal = 16.dp))
+                percentLabel()
+                Spacer(Modifier.width(8.dp))
                 timeLeftLabel()
             }
             // Row 2: speed · back skips · transport · forward skips · sleep.
@@ -547,12 +584,15 @@ private fun ReaderControls(
             }
         } else {
             scrubber(Modifier)
-            Row(Modifier.fillMaxWidth()) {
-                Subtle(pageLabel, Modifier.weight(1f))
-                timeLeftLabel()
+            // Page · percent read (centred) · time left. Pulled up into the empty lower half of
+            // the scrubber's 48 dp touch area, so the row sits just under the track.
+            Row(Modifier.fillMaxWidth().pullUp(SCRUBBER_ROW_PULL), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { pageLabelView(Modifier) }
+                percentLabel()
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { timeLeftLabel() }
             }
             // Transport: speed · page back · Listen/Pause · page next · sleep.
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     SpeedButton(state.speed, viewModel::setSpeed)
                 }
@@ -566,7 +606,139 @@ private fun ReaderControls(
             }
         }
     }
+
+    // Dismissing either dialog moves nothing: reading carries on where it is.
+    goToPageFrom?.let { from ->
+        GoToDialog(
+            title = "Go to page",
+            label = "Page",
+            unit = "",
+            current = from,
+            range = 1..maxOf(1, pages.size),
+            onGo = { page ->
+                goToPageFrom = null
+                pages.getOrNull(page - 1)?.let { viewModel.seekTo(it.first) }
+            },
+            onDismiss = { goToPageFrom = null },
+        )
+    }
+    goToPercentFrom?.let { from ->
+        GoToDialog(
+            title = "Go to percentage",
+            label = "Percent",
+            unit = "%",
+            current = from,
+            range = 0..100,
+            onGo = { p ->
+                goToPercentFrom = null
+                val count = state.document?.sentences?.size ?: 0
+                sentenceForPercent(state.timeline, p, count)?.let(viewModel::seekTo)
+            },
+            onDismiss = { goToPercentFrom = null },
+        )
+    }
 }
+
+/**
+ * How far through the book [sentence] is, 0–100, like the scrubber: the first sentence is 0 %,
+ * the last 100 %. Weighted by estimated speech time when [timeline] matches the document (long
+ * sentences count for more), else by sentence count. Rounds down, but 0 % only at the first
+ * sentence and 100 % only at the last. Null for an empty document.
+ */
+internal fun progressPercent(timeline: Timeline?, sentence: Int, sentenceCount: Int): Int? {
+    if (sentenceCount <= 0) return null
+    val last = sentenceCount - 1
+    val s = sentence.coerceIn(0, last)
+    if (s == 0) return 0
+    if (s == last) return 100
+    val (done, span) = if (timeline != null && timeline.sentenceCount == sentenceCount && timeline.startOf(last) > 0) {
+        timeline.startOf(s) to timeline.startOf(last)
+    } else {
+        s.toLong() to last.toLong()
+    }
+    return (done * 100 / span).toInt().coerceIn(1, 99)
+}
+
+/**
+ * The sentence to jump to for [percent] (0–100): the one whose [progressPercent] is nearest,
+ * the earliest on a tie, so going to the % shown lands where it reads that % again. 0 → first
+ * sentence, 100 → last. Null for an empty document.
+ */
+internal fun sentenceForPercent(timeline: Timeline?, percent: Int, sentenceCount: Int): Int? {
+    if (sentenceCount <= 0) return null
+    val p = percent.coerceIn(0, 100)
+    fun pct(i: Int) = progressPercent(timeline, i, sentenceCount)!!
+    // First sentence reading at least p % (percent never decreases along the book).
+    var lo = 0
+    var hi = sentenceCount - 1
+    while (lo < hi) {
+        val mid = (lo + hi) ushr 1
+        if (pct(mid) >= p) hi = mid else lo = mid + 1
+    }
+    return if (lo > 0 && p - pct(lo - 1) <= pct(lo) - p) lo - 1 else lo
+}
+
+/** [input] as a whole number in [range], or null (empty, not a number, out of range, too long). */
+internal fun parseInRange(input: String, range: IntRange): Int? =
+    input.trim().toIntOrNull()?.takeIf { it in range }
+
+/**
+ * Asks for a number in [range] ("Go to page" / "Go to percentage"), prefilled with [current]
+ * and selected, so typing replaces it. Only digits can be typed; out-of-range input shows an
+ * error and disables Go. Go (button or keyboard) calls [onGo]; Cancel, back or outside tap
+ * calls [onDismiss].
+ */
+@Composable
+private fun GoToDialog(
+    title: String,
+    label: String,
+    unit: String,
+    current: Int,
+    range: IntRange,
+    onGo: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val start = current.coerceIn(range).toString()
+    var value by remember { mutableStateOf(TextFieldValue(start, TextRange(0, start.length))) }
+    val number = parseInRange(value.text, range)
+    val invalid = number == null && value.text.isNotEmpty()
+    val bounds = "${range.first}$unit to ${range.last}$unit"
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            OutlinedTextField(
+                value = value,
+                onValueChange = { v -> value = v.copy(text = v.text.filter(Char::isDigit).take(MAX_GO_TO_DIGITS)) },
+                singleLine = true,
+                label = { Text("$label (${range.first}–${range.last})") },
+                suffix = if (unit.isNotEmpty()) ({ Text(unit) }) else null,
+                isError = invalid,
+                supportingText = if (invalid) ({ Text("Enter a number from $bounds") }) else null,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = { number?.let(onGo) }),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            )
+        },
+        confirmButton = { TextButton(onClick = { number?.let(onGo) }, enabled = number != null) { Text("Go") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+/** Digits a go-to field accepts; fits any page count and keeps `toIntOrNull` from overflowing. */
+private const val MAX_GO_TO_DIGITS = 9
+
+/** Lifts the content [by] and shortens its height to match, so what follows moves up too. */
+private fun Modifier.pullUp(by: androidx.compose.ui.unit.Dp): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val pull = by.roundToPx().coerceAtMost(placeable.height)
+    layout(placeable.width, placeable.height - pull) { placeable.place(0, -pull) }
+}
+
+/** How far the page · % · time row is pulled up under the scrubber track (portrait). */
+private val SCRUBBER_ROW_PULL = 14.dp
 
 /** Grey pill for a time skip ("−10s"); [description] is what screen readers say. */
 @Composable

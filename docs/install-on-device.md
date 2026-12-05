@@ -9,7 +9,7 @@ How to get a Lector - San APK onto a phone or tablet. To build the APK first, se
 |---|---|
 | Android **8.0 or newer** (API 26+) | Lector - San's minimum. |
 | A **text-to-speech engine** with at least one voice | Lector - San speaks through the device's TTS (Google Speech Services, SherpaTTS, RHVoice, …). Without one, Lector - San shows "No speech engine found". |
-| An **installable (signed) APK** | The debug APK is signed and ready. The release APK from a plain build is **unsigned** and Android will refuse it — sign it first ([below](#signing-a-release-apk)). |
+| An **installable (signed) APK** | The debug APK is signed and ready (with your release key when `keystore.properties` exists, else the SDK debug key). The release APK from a plain build is **unsigned** and Android will refuse it — sign it first ([below](#signing-a-release-apk)). |
 | **Side by side** | The app is named **Lector - San** in every build. Release builds use the id `io.github.sshedbalkar.lectorsan`, debug builds `io.github.sshedbalkar.lectorsan.debug`, so both install next to each other and next to the original Lector. Copies installed before v0.7.0 (`io.github.quantember.lector…`) are a separate app; their library doesn't carry over. **Uninstalling deletes the library and reading positions**; Lector - San has no backup by design. |
 
 Which APK to use:

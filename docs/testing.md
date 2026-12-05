@@ -42,6 +42,10 @@ Run on a real device or emulator with a TTS engine installed (and once with none
 - [ ] Open folder → recursive scan populates the Library; search and each sort order work; sort survives restart.
 - [ ] Listen / Pause / Back / Next / scrubber / tap-to-seek; highlight follows speech; words never shift as the
       highlighted word moves; read sentences dimmer than upcoming ones, current brightest.
+- [ ] Row under the scrubber: page · % (centred) · time left. % reads 0 on the first sentence, 100 only on the last.
+      Tap page → "Go to page" prefilled + selected; out-of-range (0, > pages) shows an error and disables Go; Go jumps
+      to that page. Tap % → "Go to percentage" (0–100) the same way; Go to the shown % lands where it reads that %.
+      Cancel/back while reading leaves the position alone and reading continues. Check portrait and landscape.
 - [ ] Time skips −1m −10s −5s +5s +10s +1m, paused and while playing; buttons disable at the document's start/end.
 - [ ] Change speed while playing; restart app → speed remembered.
 - [ ] Voice dialog lists voices without crashing; chosen voice survives restart. Changing it while reading switches
