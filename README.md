@@ -55,6 +55,9 @@ music-player style interface, settings (theme, text size, pauses, privacy mode) 
 - **System media controls** on the lock screen and in the notification shade: play/pause, page
   back/next, ±10 s and a seek bar, with a generated cover for each document.
 - **Headset and Bluetooth buttons** control Lector - San while it reads.
+- **Android Auto:** browse Recent and Library on the car screen, pick a book or ask by voice, and control
+  playback; works with the phone app closed. Privacy mode shows only "Continue reading". Installed from
+  GitHub? Turn on *Unknown sources* in Android Auto's developer settings once, or it won't list the app.
 - Stops on an incoming call, when another app starts playing, or when headphones are unplugged.
 
 ### Library
@@ -91,7 +94,7 @@ Store; you download it from this page on GitHub instead. It is free, and you don
 1. **Open the download page on your phone.** In your phone's browser (Chrome, Firefox, Samsung Internet…),
    go to **https://github.com/sshedbalkar/lector-san/releases/latest**.
 2. **Download the app.** Scroll down to **Assets** and tap the file whose name starts with `lector-san-`
-   and ends in `.apk` (for example `lector-san-0.8.0.apk`). Ignore the other files. If the browser
+   and ends in `.apk` (for example `lector-san-0.9.0.apk`). Ignore the other files. If the browser
    warns that the file might be harmful, choose **Download anyway**.
 3. **Open the file.** Tap the download notification, or open your *Downloads* / *Files* app and tap the file.
 4. **Allow the install (first time only).** Android may say that your browser isn't allowed to install

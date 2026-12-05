@@ -27,9 +27,20 @@ data class MediaSnapshot(
     val durationMs: Long,
     val canGoBack: Boolean,
     val canGoForward: Boolean,
-)
+    /** A document is being opened for a remote request (car): shown as buffering. */
+    val buffering: Boolean = false,
+    /** A remote request failed: shown as an error (car), no notification. */
+    val error: String? = null,
+) {
+    companion object {
+        /** Nothing open yet, but something to report (opening, or a failed request). */
+        fun status(title: String, coverSeed: String, buffering: Boolean = false, error: String? = null) =
+            MediaSnapshot(title, coverSeed, isPlaying = false, positionMs = 0, durationMs = 0,
+                canGoBack = false, canGoForward = false, buffering = buffering, error = error)
+    }
+}
 
-/** Commands from the lock screen, notification shade, headset or Bluetooth. */
+/** Commands from the lock screen, notification shade, headset, Bluetooth or Android Auto. */
 interface MediaCommands {
     fun play()
     fun pause()
@@ -37,6 +48,10 @@ interface MediaCommands {
     fun pageBack()
     fun pageNext()
     fun seekToMs(ms: Long)
+    /** Android Auto: an item from the browse list ([CarBrowseTree] id). */
+    fun playFromMediaId(mediaId: String)
+    /** Voice search; null/blank = play whatever makes sense (resume). */
+    fun playFromSearch(query: String?)
 }
 
 /**
@@ -63,6 +78,10 @@ class MediaSessionController(context: Context, private val commands: MediaComman
             override fun onSkipToPrevious() = commands.pageBack()
             override fun onSkipToNext() = commands.pageNext()
             override fun onSeekTo(pos: Long) = commands.seekToMs(pos)
+            override fun onPlayFromMediaId(mediaId: String?, extras: android.os.Bundle?) {
+                if (mediaId != null) commands.playFromMediaId(mediaId)
+            }
+            override fun onPlayFromSearch(query: String?, extras: android.os.Bundle?) = commands.playFromSearch(query)
             override fun onCustomAction(action: String, extras: android.os.Bundle?) = dispatch(action)
         }, Handler(Looper.getMainLooper()))
     }
@@ -77,19 +96,25 @@ class MediaSessionController(context: Context, private val commands: MediaComman
     var isPlaying = false
         private set
 
+    /** For [LectorMediaService]: Android Auto controls playback through this session. */
+    val token: MediaSession.Token get() = session.sessionToken
+
     init {
         active = this
         createChannel(app)
+        session.setPlaybackState(idleState())
     }
 
     fun update(snapshot: MediaSnapshot?) {
-        if (snapshot == null) {
+        if (snapshot == null || snapshot.error != null) {
             setPlaying(false, keepNotification = false)
             notification = null
             notifications.cancel(NOTIFICATION_ID)
-            session.isActive = false
             lastNotified = null
             lastMetadata = null
+            // Still accepts play requests (car browse list, voice search, Play to resume).
+            session.setPlaybackState(idleState(snapshot?.error))
+            session.isActive = snapshot != null
             return
         }
         val coverChanged = coverTitle != snapshot.coverSeed
@@ -143,21 +168,29 @@ class MediaSessionController(context: Context, private val commands: MediaComman
         if (active === this) active = null
     }
 
+    /** Nothing open: no transport, but Play / browse / voice search still work. */
+    private fun idleState(error: String? = null): PlaybackState =
+        PlaybackState.Builder()
+            .setActions(REMOTE_ACTIONS or PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PLAY_PAUSE)
+            .setState(if (error != null) PlaybackState.STATE_ERROR else PlaybackState.STATE_NONE, 0, 0f, SystemClock.elapsedRealtime())
+            .apply { if (error != null) setErrorMessage(error) }
+            .build()
+
     private fun playbackState(s: MediaSnapshot): PlaybackState {
-        var actions = PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
+        var actions = REMOTE_ACTIONS or PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
             PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_STOP or PlaybackState.ACTION_SEEK_TO
         if (s.canGoBack) actions = actions or PlaybackState.ACTION_SKIP_TO_PREVIOUS
         if (s.canGoForward) actions = actions or PlaybackState.ACTION_SKIP_TO_NEXT
+        val state = when {
+            s.buffering -> PlaybackState.STATE_BUFFERING
+            s.isPlaying -> PlaybackState.STATE_PLAYING
+            else -> PlaybackState.STATE_PAUSED
+        }
         return PlaybackState.Builder()
             .setActions(actions)
             // Speed 1.0 while playing: the system advances the bar itself between updates
             // (the estimates already account for the reading rate).
-            .setState(
-                if (s.isPlaying) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
-                s.positionMs,
-                if (s.isPlaying) 1f else 0f,
-                SystemClock.elapsedRealtime(),
-            )
+            .setState(state, s.positionMs, if (s.isPlaying) 1f else 0f, SystemClock.elapsedRealtime())
             .addCustomAction(PlaybackState.CustomAction.Builder(ACTION_BACK_10, "Back 10 seconds", R.drawable.ic_rewind).build())
             .addCustomAction(PlaybackState.CustomAction.Builder(ACTION_FORWARD_10, "Forward 10 seconds", R.drawable.ic_fast_forward).build())
             .build()
@@ -216,6 +249,8 @@ class MediaSessionController(context: Context, private val commands: MediaComman
 
     companion object {
         private const val CHANNEL = "playback"
+        /** Requests a car or voice assistant can make even with nothing open. */
+        private const val REMOTE_ACTIONS = PlaybackState.ACTION_PLAY_FROM_MEDIA_ID or PlaybackState.ACTION_PLAY_FROM_SEARCH
         const val NOTIFICATION_ID = 1
 
         private fun createChannel(context: Context) {
@@ -242,7 +277,7 @@ class MediaSessionController(context: Context, private val commands: MediaComman
         const val ACTION_BACK_10 = "app.lector.media.BACK_10"
         const val ACTION_FORWARD_10 = "app.lector.media.FORWARD_10"
 
-        /** The live controller, for [MediaActionReceiver]. Null when no reader is alive. */
+        /** The live controller, for [MediaActionReceiver] and [PlaybackService]. */
         @Volatile
         var active: MediaSessionController? = null
             private set

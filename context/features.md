@@ -17,9 +17,9 @@
 | PDF | `io/PdfExtractor` | PdfBox |
 | Unknown-extension text | `DocumentImporter.import` | `looksLikeText` |
 | 40 MB cap | `CappedInputStream` | — |
-| Loading dialog (open/prepare, progress, Cancel) | `ReaderViewModel.startLoading` → `LoadingDialog` | `ImportProgress`, `PdfExtractor` `onPage` (D-036) |
+| Loading dialog (open/prepare, progress, Cancel) | `ReadingSession.startLoading` → `LoadingDialog` | `ImportProgress`, `PdfExtractor` `onPage` (D-036) |
 | Text cache (fast reopen) | `DocumentImporter.import` | `io/TextCache` (D-036) |
-| Tab / odd-space normalisation | `ReaderViewModel.loadText` | `TextExtractor.normalizeSpaces` |
+| Tab / odd-space normalisation | `ReadingSession.loadText` | `TextExtractor.normalizeSpaces` |
 | Segmentation + highlight | `Segmenter.segment` | `ReaderScreen.highlighted` |
 | Pauses | `ReadingCadence` | `SystemTtsEngine.enqueueSentence` |
 | Pages, flip, slider, tap-seek | `PagedReader`, `ReaderControls` | `paginate`, `seekTo` |
@@ -27,6 +27,7 @@
 | Time skip ±5 s / ±10 s / ±1 min | `ReaderControls` → `skipSeconds` | `core/SpeechTimeline` (D-022) |
 | Lock-screen player (full controls) | `MainActivity` → `LockScreenPlayer` | `setShowWhenLocked` (D-023) |
 | System media controls (lock screen, shade, headset) | `MediaSessionController` | `CoverArt`, `MediaActionReceiver` |
+| Android Auto (browse, play, voice search) | `LectorMediaService` | `ReadingSession`, `CarBrowseTree`, `CarCallers` (D-042) |
 | Reading on in the background / screen off | `MediaSessionController` → `PlaybackService` | foreground service while playing (D-033) |
 | Play / pause | `playPause` | `SystemTtsEngine` |
 | Speed | `setSpeed` | prefs |

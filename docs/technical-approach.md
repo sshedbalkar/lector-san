@@ -111,8 +111,10 @@ continues underneath.
 
 ## State & UI
 
-A single `ReaderViewModel` owns one immutable `ReaderUiState` in a `StateFlow`. It orchestrates importer,
-library, segmenter and engine, and folds engine flows into state. The UI is a single Compose entry point
+Reading lives in one process-wide `ReadingSession` (engine, open document, library, settings, media
+session), so it does not depend on any screen: Android Auto can browse the library and start a book with
+the phone app closed. `ReaderViewModel` adds screen-only state and merges both into one immutable
+`ReaderUiState` in a `StateFlow`. The UI is a single Compose entry point
 (`ReaderScreen`) that switches between Home, Library and Reader based on a `Screen` enum.
 
 The reader paginates at runtime: it measures each sentence with Compose's `TextMeasurer` at the actual

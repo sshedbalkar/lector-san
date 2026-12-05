@@ -12,19 +12,25 @@ Code namespace `app.lector`; applicationId `io.github.sshedbalkar.lectorsan`, de
 ## Layers (`:app`)
 
 ```
-MainActivity ─intents─▶ ReaderViewModel ◀─ ui/ReaderScreen
-                          │  StateFlow<ReaderUiState>
-     ┌──────────────┬─────┴─────────┬──────────────┐
-io/DocumentImporter data/LibraryStore speech/SystemTtsEngine core/Segmenter
-io/PdfExtractor     data/LibraryView  (core/ReadingCadence)   media/MediaSessionController
+MainActivity ─intents─▶ ReaderViewModel ◀─ ui/ReaderScreen        Android Auto ─binds─▶ media/LectorMediaService
+                          │ screen state + StateFlow<ReaderUiState>                     │ browse (CarBrowseTree)
+                          ▼                                                             ▼
+                 playback/ReadingSession (process singleton, StateFlow<SessionState>) ◀─┘ session token
+     ┌──────────────┬─────┴─────────┬──────────────┬──────────────────────────┐
+io/DocumentImporter data/LibraryStore speech/SystemTtsEngine core/Segmenter  media/MediaSessionController
+io/PdfExtractor     data/LibraryView  (core/ReadingCadence)                    (lock screen, shade, headset, car)
 core/TextExtractor, core/MarkdownText
 ```
 
-One activity, one ViewModel, one state object; screens are `enum Screen`; over the keyguard the activity shows `LockScreenPlayer` instead (D-023). No DI, no navigation library.
+`ReadingSession` (D-042) owns engine, open document, library, settings, sleep timer and the media session for the
+whole process, so reading needs no activity (Android Auto can start a book with the app closed). `ReaderViewModel`
+adds screen-only state (screen, scans, voice pill, library sort/query) and merges both into `ReaderUiState`; it never
+stops playback when cleared. One activity; screens are `enum Screen`; over the keyguard the activity shows
+`LockScreenPlayer` instead (D-023). No DI, no navigation library.
 
 ## Flow: open → listen
 
-1. Picker → `openUris` → `openUri` → `DocumentImporter.import` (IO).
+1. Picker (or car browse list) → `ReadingSession.openUri` → `DocumentImporter.import` (IO).
 2. Ok → persist grant → `LibraryStore.markOpened` → `setText` → `Segmenter.segment` (Default) → `Screen.READER` at resume.
 3. `PagedReader` paginates.
 4. `playPause` → `SystemTtsEngine.speak` (windowed queue, D-011).
@@ -40,7 +46,6 @@ On-device only; backup off (D-004).
 | Catalog | file | `filesDir/library.json` (atomic, D-006) |
 | Resume | prefs `lector_prefs` | `resume:<uri>` |
 | Speed / sort / voice | prefs `lector_prefs` | `lector.speed`, `lector.librarySort`, `lector.selectedVoiceId` |
-| Sentence across process death | `SavedStateHandle` | `lector.currentSentence` |
 | File access | persisted SAF grants | — |
 
 ## Threads

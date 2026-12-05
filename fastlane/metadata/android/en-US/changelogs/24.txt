@@ -1,0 +1,5 @@
+* Android Auto: browse Recent and Library on the car screen and pick a book to read aloud
+* Play, pause, page back/next and ±10 s from the car; works with the phone app closed
+* Privacy mode shows only "Continue reading" in the car
+* Installed from GitHub? Turn on Unknown sources in Android Auto's developer settings once
+Still private and offline.

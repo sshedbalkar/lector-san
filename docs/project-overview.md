@@ -14,7 +14,7 @@ engine supports it).
 - **Distribution:** signed APKs on GitHub Releases (reproducible builds); application id
   `io.github.sshedbalkar.lectorsan`
 - **Platform:** Android 8.0+ (minSdk 26), targets Android 15 (SDK 35)
-- **Current version:** 0.8.0 (versionCode 23)
+- **Current version:** 0.9.0 (versionCode 24)
 
 ## Who it's for
 
@@ -46,6 +46,7 @@ tuned for following along with the highlight.
   title, last opened, date added, or type; Recents on the home screen.
 - Reader: book-like pages, page flip, book-length scrubber, page · % read · time left (tap page or % to jump there), time skips (±5 s, ±10 s, ±1 min), tap a sentence to jump, sentence + word
   highlight, resume where you left off in every document.
+- Android Auto: browse Recent / Library, play, voice search, controls; follows privacy mode.
 - Lock screen: a Spotify-style player (cover, title, page, current sentence, progress bar, Back / Play-Pause / Next,
   ±5 s, ±10 s, ±1 min) when you lock the phone while Lector - San is reading, and standard media controls (lock screen,
   notification shade, headset) whenever a document is open.

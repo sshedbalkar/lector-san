@@ -1,0 +1,486 @@
+package app.lector.playback
+
+import android.app.Application
+import android.content.Context
+import android.net.Uri
+import app.lector.Loading
+import app.lector.R
+import app.lector.core.Document
+import app.lector.core.ReadingCadence
+import app.lector.core.Segmenter
+import app.lector.core.SpeechTimeline
+import app.lector.core.TextExtractor
+import app.lector.core.Timeline
+import app.lector.data.AppSettings
+import app.lector.data.LibraryEntry
+import app.lector.data.LibrarySort
+import app.lector.data.LibraryStore
+import app.lector.data.LibraryView
+import app.lector.data.PrivacyMode
+import app.lector.data.SettingsStore
+import app.lector.io.DocumentImporter
+import app.lector.io.ImportResult
+import app.lector.media.CarBrowseTree
+import app.lector.media.MediaCommands
+import app.lector.media.MediaSessionController
+import app.lector.media.MediaSnapshot
+import app.lector.speech.EngineStatus
+import app.lector.speech.SpeechEngine
+import app.lector.speech.SpeechPosition
+import app.lector.speech.SystemTtsEngine
+import app.lector.speech.VoiceOption
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** Everything about reading aloud that outlives a screen (D-042). */
+data class SessionState(
+    val document: Document? = null,
+    val title: String? = null,
+    /** Library key of the open document; null for pasted/shared text. */
+    val uri: String? = null,
+    /** Bumped each time a (non-empty) document is loaded, so the UI can switch to it. */
+    val docVersion: Int = 0,
+    val engineStatus: EngineStatus = EngineStatus.INITIALIZING,
+    val isPlaying: Boolean = false,
+    val currentSentence: Int = 0,
+    val wordStart: Int = -1,
+    val wordEnd: Int = -1,
+    val speed: Float = 1.0f,
+    val voices: List<VoiceOption> = emptyList(),
+    val selectedVoiceId: String? = null,
+    val library: List<LibraryEntry> = emptyList(),
+    val recents: List<LibraryEntry> = emptyList(),
+    val libraryLoaded: Boolean = false,
+    /** Non-null while a document is being opened (from the phone or the car). */
+    val loading: Loading? = null,
+    /** Last failed open started on the phone (shown as a dialog). */
+    val importError: String? = null,
+    /** Last failed request from the car / media controls (shown there, not on the phone). */
+    val remoteError: String? = null,
+    val sleepMinutes: Int = 0,
+    /** Reader pages (sentence ranges), measured by the reader screen; empty until laid out. */
+    val pages: List<IntRange> = emptyList(),
+    /** Estimated sentence start times for the open document at the current speed. */
+    val timeline: Timeline? = null,
+    val settings: AppSettings = AppSettings(),
+) {
+    /** Index of the page holding the current sentence (0 when pages are not known yet). */
+    val pageIndex: Int get() = pages.indexOfLast { it.first <= currentSentence }.coerceAtLeast(0)
+}
+
+/**
+ * The one reader of the process: speech engine, open document, library, settings and the
+ * media session (lock screen, notification, headset, Android Auto). It lives as long as the
+ * process, so playback no longer depends on an activity: Android Auto can browse the library
+ * and start a book with the phone app closed (D-042). The reader screen's [app.lector.ReaderViewModel]
+ * is a thin layer over it that adds screen-only state.
+ *
+ * Main thread only (UI, media session callbacks and the browser service all run there).
+ */
+class ReadingSession private constructor(private val app: Application) : MediaCommands {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val segmenter = Segmenter()
+    private var speechTimeline = SpeechTimeline()
+    private val engine: SpeechEngine = SystemTtsEngine(app)
+    val importer = DocumentImporter(app)
+    val library = LibraryStore(app)
+
+    // Same private prefs file the voice choice already lives in.
+    private val prefs = app.getSharedPreferences("lector_prefs", Context.MODE_PRIVATE)
+    private val settingsStore = SettingsStore(prefs)
+    private val appName = app.getString(R.string.app_name)
+
+    private val _state = MutableStateFlow(
+        SessionState(
+            speed = prefs.getFloat(KEY_SPEED, 1.0f).coerceIn(MIN_SPEED, MAX_SPEED),
+            settings = settingsStore.load(),
+        ),
+    )
+    val state: StateFlow<SessionState> = _state.asStateFlow()
+
+    /** Word/sentence callbacks from the engine (the voice-switch notice waits on these). */
+    val speechPosition: StateFlow<SpeechPosition?> get() = engine.position
+
+    private var lastSavedSentence = 0
+    private var sleepJob: Job? = null
+    /** The document being opened; replaced by the next open, cancelled by [cancelLoading]. */
+    private var loadJob: Job? = null
+
+    val media = MediaSessionController(app, this)
+
+    init {
+        applyPauses(_state.value.settings)
+        scope.launch { _state.map(::mediaSnapshot).distinctUntilChanged().collect(media::update) }
+        scope.launch { engine.status.collect { s -> _state.update { it.copy(engineStatus = s) } } }
+        scope.launch { engine.speaking.collect { p -> _state.update { it.copy(isPlaying = p) } } }
+        scope.launch { engine.voices.collect { v -> _state.update { it.copy(voices = v) } } }
+        scope.launch { engine.selectedVoiceId.collect { id -> _state.update { it.copy(selectedVoiceId = id) } } }
+        scope.launch {
+            engine.position.collect { pos ->
+                if (pos != null) {
+                    _state.update { it.copy(currentSentence = pos.sentenceIndex, wordStart = pos.wordStart, wordEnd = pos.wordEnd) }
+                    maybePersistResume(pos.sentenceIndex)
+                } else {
+                    _state.update { it.copy(wordStart = -1, wordEnd = -1) }
+                }
+            }
+        }
+        scope.launch {
+            engine.finished.collect { finished ->
+                if (finished) {
+                    _state.value.uri?.let { uri -> library.saveResume(uri, 0) }
+                    _state.update { it.copy(currentSentence = 0, wordStart = -1, wordEnd = -1) }
+                }
+            }
+        }
+        scope.launch {
+            library.entries.collect {
+                _state.update { s -> s.copy(library = library.all(), recents = library.recents()) }
+            }
+        }
+        scope.launch {
+            library.load()
+            _state.update { it.copy(libraryLoaded = true) }
+        }
+    }
+
+    // ── Opening documents ─────────────────────────────────────────────────────
+
+    /** Pasted/shared text has no backing file, so it isn't a library entry. */
+    fun openText(text: String) {
+        startLoading(Loading("Pasted text", "Preparing the text…"), fromCar = false) {
+            loadText(text, title = null, uri = null, startSentence = 0)
+        }
+    }
+
+    /** Open a document and resume its saved position; [play] starts reading when ready. */
+    fun openUri(uri: Uri, play: Boolean = false, fromCar: Boolean = false) {
+        startLoading(Loading("Opening…", "Opening the file…"), fromCar) {
+            val name = withContext(Dispatchers.IO) { importer.nameOf(uri) }
+            _state.update { s -> s.copy(loading = s.loading?.copy(title = name.substringBeforeLast('.'))) }
+            var lastPercent = -1
+            val result = importer.import(uri) { p ->
+                // PDFs report every page; only redraw when the shown percentage changes.
+                val percent = p.fraction?.let { (it * 100).toInt() } ?: -1
+                if (p.fraction == null || percent != lastPercent) {
+                    lastPercent = percent
+                    setLoadingMessage(p.message, p.fraction)
+                }
+            }
+            when (result) {
+                is ImportResult.Failed -> _state.update {
+                    if (fromCar) it.copy(remoteError = result.message) else it.copy(importError = result.message)
+                }
+                is ImportResult.Ok -> {
+                    val doc = result.doc
+                    val key = uri.toString()
+                    importer.rememberFile(uri) // survive reboot in Recents
+                    library.markOpened(key, doc.title, doc.format, System.currentTimeMillis())
+                    loadText(doc.text, doc.title, key, startSentence = library.resumeFor(key))
+                    if (play) playWhenReady()
+                }
+            }
+        }
+    }
+
+    /** Split [text] into sentences and make it the open document. */
+    private suspend fun loadText(text: String, title: String?, uri: String?, startSentence: Int) {
+        setLoadingMessage("Preparing the text…", null)
+        val speed = _state.value.speed
+        val (doc, times) = withContext(Dispatchers.Default) {
+            val d = segmenter.segment(TextExtractor.normalizeSpaces(text))
+            d to speechTimeline.timeline(d, speed)
+        }
+        if (doc.isEmpty) {
+            _state.update { it.copy(document = null, title = title, uri = null, pages = emptyList(), timeline = null) }
+            return
+        }
+        val start = startSentence.coerceIn(0, doc.sentences.lastIndex)
+        lastSavedSentence = start
+        _state.update {
+            it.copy(
+                document = doc,
+                title = title,
+                uri = uri,
+                docVersion = it.docVersion + 1,
+                currentSentence = start,
+                wordStart = -1, wordEnd = -1,
+                pages = emptyList(),
+                timeline = times,
+            )
+        }
+    }
+
+    /**
+     * Run [block] as the one open in progress: replaces (cancels) any earlier one, stops
+     * speech, shows progress, and always clears it at the end (Cancel and failure included).
+     */
+    private fun startLoading(initial: Loading, fromCar: Boolean, block: suspend () -> Unit) {
+        engine.stop()
+        persistResumeNow(_state.value.currentSentence)
+        loadJob?.cancel()
+        _state.update { it.copy(loading = initial, importError = null, remoteError = null) }
+        // Lazy start: loadJob is set before the body runs, so finally can tell whether it is current.
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            try {
+                block()
+            } finally {
+                if (loadJob === coroutineContext[Job]) _state.update { it.copy(loading = null) }
+            }
+        }
+        loadJob = job
+        job.start()
+    }
+
+    private fun setLoadingMessage(message: String, progress: Float?) =
+        _state.update { s -> s.copy(loading = s.loading?.copy(message = message, progress = progress)) }
+
+    /** Cancel on the loading dialog: stop opening, stay where we were. */
+    fun cancelLoading() {
+        loadJob?.cancel()
+        loadJob = null
+        _state.update { it.copy(loading = null) }
+    }
+
+    /** Leave the reader: stop and close the document (the media controls go away). */
+    fun close() {
+        engine.stop()
+        persistResumeNow(_state.value.currentSentence)
+        _state.update { it.copy(document = null, uri = null, pages = emptyList(), timeline = null) }
+    }
+
+    fun dismissImportError() = _state.update { it.copy(importError = null) }
+
+    // ── Playback ──────────────────────────────────────────────────────────────
+
+    /** Start speaking once the engine is ready (a cold start from the car may still be binding it). */
+    private suspend fun playWhenReady() {
+        val status = withTimeoutOrNull(ENGINE_READY_TIMEOUT_MS) { engine.status.first { it != EngineStatus.INITIALIZING } }
+        if (status == EngineStatus.READY) play()
+        else _state.update { it.copy(remoteError = "No speech engine available") }
+    }
+
+    fun playPause() {
+        val s = _state.value
+        val doc = s.document ?: return
+        if (s.isPlaying) {
+            engine.stop()
+            persistResumeNow(s.currentSentence)
+        } else {
+            engine.speak(doc, s.currentSentence, s.speed)
+        }
+    }
+
+    fun seekTo(sentenceIndex: Int) {
+        val s = _state.value
+        val doc = s.document ?: return
+        val index = sentenceIndex.coerceIn(0, doc.sentences.lastIndex)
+        if (s.isPlaying) engine.speak(doc, index, s.speed)
+        _state.update { it.copy(currentSentence = index, wordStart = -1, wordEnd = -1) }
+        persistResumeNow(index)
+    }
+
+    fun skip(delta: Int) = seekTo(_state.value.currentSentence + delta)
+
+    /** Skip by estimated listening time ([seconds] < 0 = back); lands on a sentence start. */
+    override fun skipSeconds(seconds: Int) {
+        val s = _state.value
+        val doc = s.document ?: return
+        val offset = if (s.isPlaying) s.wordStart.coerceAtLeast(0) else 0
+        seekTo(speechTimeline.skip(doc, s.currentSentence, offset, seconds, s.speed))
+    }
+
+    fun setSpeed(speed: Float) {
+        val s = _state.value
+        _state.update { it.copy(speed = speed, timeline = it.document?.let { d -> speechTimeline.timeline(d, speed) }) }
+        prefs.edit().putFloat(KEY_SPEED, speed).apply()
+        if (s.isPlaying && s.document != null) engine.speak(s.document, s.currentSentence, speed)
+    }
+
+    /**
+     * Change the voice. Returns true when it restarted the current sentence in the new voice
+     * (reading was on), so the caller can say "Switching…" until it speaks.
+     */
+    fun selectVoice(id: String?): Boolean {
+        engine.selectVoice(id)
+        val s = _state.value
+        val doc = s.document
+        if (!s.isPlaying || doc == null) return false
+        engine.speak(doc, s.currentSentence, s.speed)
+        return true
+    }
+
+    fun setSleepTimer(minutes: Int) {
+        sleepJob?.cancel()
+        _state.update { it.copy(sleepMinutes = minutes) }
+        if (minutes <= 0) return
+        sleepJob = scope.launch {
+            delay(minutes * 60_000L)
+            engine.stop()
+            persistResumeNow(_state.value.currentSentence)
+            _state.update { it.copy(sleepMinutes = 0) }
+        }
+    }
+
+    /** The reader reports its measured pages so Back/Next work from any surface. */
+    fun setPages(pages: List<IntRange>) = _state.update { it.copy(pages = pages) }
+
+    /** Previous page (or previous sentence before pages are measured). */
+    override fun pageBack() {
+        val s = _state.value
+        val target = s.pages.getOrNull(s.pageIndex - 1)?.first
+        if (target != null) seekTo(target) else if (s.pages.isEmpty()) skip(-1)
+    }
+
+    /** Next page (or next sentence before pages are measured). */
+    override fun pageNext() {
+        val s = _state.value
+        val target = s.pages.getOrNull(s.pageIndex + 1)?.first
+        if (target != null) seekTo(target) else if (s.pages.isEmpty()) skip(1)
+    }
+
+    /** Play; with nothing open (e.g. Play in the car), resume the most recent document. */
+    override fun play() {
+        val s = _state.value
+        when {
+            s.isPlaying -> Unit
+            s.document != null -> playPause()
+            s.loading == null -> scope.launch { resumeMostRecent() }
+        }
+    }
+
+    override fun pause() { if (_state.value.isPlaying) playPause() }
+
+    /** Seek to an estimated time (lock-screen / system / car progress bar). */
+    override fun seekToMs(ms: Long) {
+        val timeline = _state.value.timeline ?: return
+        seekTo(timeline.sentenceAt(ms))
+    }
+
+    /** A document picked in the car's browse list ([CarBrowseTree] ids). */
+    override fun playFromMediaId(mediaId: String) {
+        if (mediaId == CarBrowseTree.CONTINUE) {
+            play()
+            return
+        }
+        val uri = CarBrowseTree.uriOf(mediaId) ?: return
+        if (uri == _state.value.uri && _state.value.document != null) {
+            play()
+            return
+        }
+        openUri(Uri.parse(uri), play = true, fromCar = true)
+    }
+
+    /** Voice search ("read Moby Dick on …"): best title match; empty query = resume. */
+    override fun playFromSearch(query: String?) {
+        if (query.isNullOrBlank()) {
+            play()
+            return
+        }
+        scope.launch {
+            library.awaitReady()
+            val match = LibraryView.arrange(library.all(), LibrarySort.RECENT, query).firstOrNull()
+            if (match == null) _state.update { it.copy(remoteError = "Nothing in your library matches “$query”") }
+            else playFromMediaId(CarBrowseTree.DOC_PREFIX + match.uri)
+        }
+    }
+
+    private suspend fun resumeMostRecent() {
+        library.awaitReady()
+        val recent = library.recents(limit = 1).firstOrNull()
+        if (recent == null) _state.update { it.copy(remoteError = "Open a document on your phone first") }
+        else openUri(Uri.parse(recent.uri), play = true, fromCar = true)
+    }
+
+    // ── Settings ──────────────────────────────────────────────────────────────
+
+    /** Change and persist settings; applies pause length to speech and the time estimates. */
+    fun updateSettings(change: (AppSettings) -> AppSettings) {
+        val old = _state.value.settings
+        val new = change(old)
+        if (new == old) return
+        settingsStore.save(new)
+        if (new.pauses != old.pauses) applyPauses(new)
+        _state.update { s -> s.copy(settings = new, timeline = s.document?.let { speechTimeline.timeline(it, s.speed) }) }
+    }
+
+    private fun applyPauses(settings: AppSettings) {
+        val cadence = ReadingCadence().scaled(settings.pauses.factor)
+        engine.setCadence(cadence)
+        speechTimeline = SpeechTimeline(cadence)
+    }
+
+    // ── Resume persistence ────────────────────────────────────────────────────
+
+    private fun maybePersistResume(sentence: Int) {
+        // Throttle disk writes: save at most every RESUME_STEP sentences during playback.
+        if (kotlin.math.abs(sentence - lastSavedSentence) >= RESUME_STEP) persistResumeNow(sentence)
+    }
+
+    /** Save the position now; [flush] writes synchronously (on the way out). */
+    fun persistResumeNow(sentence: Int = _state.value.currentSentence, flush: Boolean = false) {
+        lastSavedSentence = sentence
+        val uri = _state.value.uri ?: return
+        library.saveResume(uri, sentence, flush)
+    }
+
+    // ── Media controls ────────────────────────────────────────────────────────
+
+    private fun mediaSnapshot(s: SessionState): MediaSnapshot? {
+        val hide = s.settings.privacyMode
+        fun shown(title: String) = if (hide) PrivacyMode.TITLE else title
+        val doc = s.document
+        val timeline = s.timeline
+        if (doc == null || timeline == null) {
+            // Nothing open: tell the car (or other controller) what is happening, if anything.
+            return when {
+                s.loading != null -> MediaSnapshot.status(shown(s.loading.title), coverSeed = if (hide) appName else s.loading.title, buffering = true)
+                s.remoteError != null -> MediaSnapshot.status(s.remoteError, coverSeed = appName, error = s.remoteError)
+                else -> null
+            }
+        }
+        val title = s.title ?: "Pasted text"
+        return MediaSnapshot(
+            title = shown(title),
+            coverSeed = if (hide) appName else title,
+            isPlaying = s.isPlaying,
+            positionMs = timeline.startOf(s.currentSentence),
+            durationMs = timeline.totalMs,
+            canGoBack = s.currentSentence > 0,
+            canGoForward = s.currentSentence < doc.sentences.lastIndex,
+        )
+    }
+
+    companion object {
+        private const val RESUME_STEP = 10
+        private const val KEY_SPEED = "lector.speed"
+        // Clamp a stored value so a corrupt/edited pref can't produce silent or absurd speech.
+        private const val MIN_SPEED = 0.5f
+        private const val MAX_SPEED = 3.0f
+        /** Longest wait for the TTS engine to bind before a car request gives up. */
+        private const val ENGINE_READY_TIMEOUT_MS = 15_000L
+
+        @Volatile private var instance: ReadingSession? = null
+
+        /** The process-wide session, created on first use (activity, or Android Auto binding). */
+        fun get(context: Context): ReadingSession =
+            instance ?: synchronized(this) {
+                instance ?: ReadingSession(context.applicationContext as Application).also { instance = it }
+            }
+    }
+}

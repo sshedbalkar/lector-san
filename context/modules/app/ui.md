@@ -1,30 +1,33 @@
 # `app` UI
 
-`ReaderViewModel.kt`, `ui/ReaderScreen.kt`, `ui/Components.kt`, `ui/Theme.kt`
+`ReaderViewModel.kt`, `playback/ReadingSession.kt`, `ui/ReaderScreen.kt`, `ui/Components.kt`, `ui/Theme.kt`
 
-## ReaderViewModel
+## ReadingSession (D-042)
 
-State `ReaderUiState` (one `StateFlow`); holds `pages` (set by the reader) and `timeline` (per document + speed); derived `engineReady`, `pageIndex`, `shownLibrary`. Implements `MediaCommands`; owns `MediaSessionController` ([media.md](media.md)).
+Process singleton (`ReadingSession.get`, main thread), `StateFlow<SessionState>`: document, title, uri, `docVersion`, engine status/voices, playing, position, speed, library/recents, `loading`, `importError` (phone) / `remoteError` (car), sleep, `pages`, `timeline`, settings. Implements `MediaCommands`; owns engine, `LibraryStore`, `DocumentImporter`, `MediaSessionController` ([media.md](media.md)). Never shut down.
 
 | Method | Effect |
 |---|---|
-| `setPastedText` | Read text; not a library entry |
-| `openUri` | Import, persist grant, `markOpened`, read from resume; error → `importError` |
-| `openUris` | 1 → `openUri`; many → add supported to library, show Library |
-| `chooseFolder` | Persist grant, scan, add, show Library |
-| `showHome` / `showLibrary` | Stop, switch screen |
+| `openText` | Read text; not a library entry |
+| `openUri(uri, play, fromCar)` | One load job (replaces any): stop, import, persist grant, `markOpened`, segment, resume; `play` → wait ≤ 15 s for engine READY then speak; failure → `importError` or `remoteError` |
+| `cancelLoading` / `close` | Cancel the load / stop + drop the document |
 | `playPause` | Stop + save resume, or speak |
 | `seekTo` / `skip` | Clamp, re-speak if playing, save resume |
 | `skipSeconds(s)` | `SpeechTimeline.skip` (uses `wordStart` while playing) → `seekTo` |
 | `pageBack` / `pageNext` | Previous/next page start (± 1 sentence before pages are measured) |
-| `play` / `pause` / `seekToMs` | Media and lock-screen commands |
+| `play` | Nothing open → open most recent and read |
+| `playFromMediaId` / `playFromSearch` | Car list item / voice search |
 | `setPages` | Reader reports measured pages |
 | `updateSettings(change)` | Persist; pause change → `engine.setCadence` + new `SpeechTimeline` + timeline recomputed |
 | `setSpeed` | Persist; re-speak if playing; loaded value clamped 0.5–3 |
+| `selectVoice` | Engine voice; restarts current sentence if playing (returns true) |
 | `setSleepTimer` | Delay → stop + save; 0 = off |
-| `setLibrarySort` / `setLibraryQuery` | Sort persisted; query not |
 
-Resume: every `RESUME_STEP = 10` sentences while playing; immediate on pause/seek/sleep; flushed in `onCleared`.
+Resume: every `RESUME_STEP = 10` sentences while playing; immediate on pause/seek/sleep/open/close; flushed by `ReaderViewModel.onCleared` and `LectorMediaService.onDestroy`.
+
+## ReaderViewModel
+
+Screen layer over `ReadingSession`: `ScreenState` (screen, scan banner, voice pill, library sort/query) `combine`d with `SessionState` into `ReaderUiState` (`stateIn`, eager); derived `engineReady`, `pageIndex`, `shownLibrary`. Other methods delegate. A new `docVersion` (phone or car open) → `Screen.READER`; starts on READER if a document is already open. `openUris` (many) / `chooseFolder` scan here; `showHome`/`showLibrary` switch screen, then `close`. `onCleared` only flushes resume: reading continues without the activity.
 
 ## ReaderScreen
 

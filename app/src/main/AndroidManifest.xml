@@ -77,6 +77,25 @@
             android:name=".media.MediaActionReceiver"
             android:exported="false" />
 
+        <!-- Android Auto (D-042): the car finds the app through this media browser and plays
+             through ReadingSession's media session. Exported because Android Auto binds it;
+             LectorMediaService.onGetRoot admits only this app, the system and Android Auto.
+             No permission, no network, no library: platform MediaBrowserService only. -->
+        <service
+            android:name=".media.LectorMediaService"
+            android:exported="true"
+            tools:ignore="ExportedService">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+        <meta-data
+            android:name="com.google.android.gms.car.notification.SmallIcon"
+            android:resource="@drawable/ic_notification" />
+
         <!-- Held only while reading aloud; shows the existing media notification. -->
         <service
             android:name=".media.PlaybackService"

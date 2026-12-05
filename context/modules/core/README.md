@@ -20,7 +20,7 @@
 - EPUB: in-memory unzip → `container.xml` → OPF → spine order → `htmlToText` per chapter. Hrefs resolved against OPF dir, `..` normalised, `#` stripped.
 - `htmlToText`: drop script/style, footnote markers (#4), block tags → newlines, strip tags, `decodeEntities`, collapse spaces.
 - `decodeEntities`: single pass (#7); any valid numeric ref; small named table; unknown kept.
-- `normalizeSpaces`: tab, VT, FF, Unicode space separators (not NBSP) → space, 1:1 (offsets kept). Applied to every document before segmenting (`ReaderViewModel.loadText`): tab-separated PDFs rendered words joined (D-036).
+- `normalizeSpaces`: tab, VT, FF, Unicode space separators (not NBSP) → space, 1:1 (offsets kept). Applied to every document before segmenting (`ReadingSession.loadText`): tab-separated PDFs rendered words joined (D-036).
 - Regexes bounded (D-009).
 
 ## MarkdownText

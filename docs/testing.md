@@ -54,6 +54,11 @@ Run on a real device or emulator with a TTS engine installed (and once with none
 - [ ] Sleep timer stops playback.
 - [ ] Settings (gear): each option applies immediately and survives an app restart; theme System/Light/Dark;
       text size re-paginates; pause length changes the time estimates; voice list opens.
+- [ ] Android Auto (car or Desktop Head Unit; sideloaded build needs Android Auto developer setting "Unknown sources"):
+      app listed; Recent and Library tabs; pick a book with the phone app closed → it opens (buffering) and reads;
+      play/pause, Back/Next, ±10 s, seek; voice "play <title> on Lector - San"; Play with nothing open resumes the
+      latest book; privacy mode → only "Continue reading", Now Playing says "Reading aloud".
+- [ ] Back out of the app while reading → reading continues; notification controls still work.
 - [ ] Privacy mode on → lock-screen player and system card show "Reading aloud", neutral cover, no sentence.
 - [ ] Lock-screen player off → locking while reading shows the normal lock screen (system card only).
 - [ ] Keep screen on: off → screen times out while reading; on → stays awake; also after a lock-screen round trip.
