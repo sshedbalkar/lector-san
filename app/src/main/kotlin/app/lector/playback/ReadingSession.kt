@@ -56,6 +56,8 @@ data class SessionState(
     val docVersion: Int = 0,
     val engineStatus: EngineStatus = EngineStatus.INITIALIZING,
     val isPlaying: Boolean = false,
+    /** Paused by a call, alarm, timer or navigation prompt; reading resumes when it ends. */
+    val interrupted: Boolean = false,
     val currentSentence: Int = 0,
     val wordStart: Int = -1,
     val wordEnd: Int = -1,
@@ -121,6 +123,15 @@ class ReadingSession private constructor(private val app: Application) : MediaCo
     /** The document being opened; replaced by the next open, cancelled by [cancelLoading]. */
     private var loadJob: Job? = null
 
+    private val _pasteDraft = MutableStateFlow("")
+    /**
+     * The Home paste box's text. Kept here (memory only, never written to disk) so it survives
+     * leaving Home and activity re-creation for as long as the process lives.
+     */
+    val pasteDraft: StateFlow<String> = _pasteDraft.asStateFlow()
+
+    fun setPasteDraft(text: String) { _pasteDraft.value = text }
+
     val media = MediaSessionController(app, this)
 
     init {
@@ -128,6 +139,13 @@ class ReadingSession private constructor(private val app: Application) : MediaCo
         scope.launch { _state.map(::mediaSnapshot).distinctUntilChanged().collect(media::update) }
         scope.launch { engine.status.collect { s -> _state.update { it.copy(engineStatus = s) } } }
         scope.launch { engine.speaking.collect { p -> _state.update { it.copy(isPlaying = p) } } }
+        scope.launch {
+            engine.interrupted.collect { i ->
+                _state.update { it.copy(interrupted = i) }
+                if (i) persistResumeNow(_state.value.currentSentence)
+            }
+        }
+        engine.onInterruptionEnded = ::resumeAfterInterruption
         scope.launch { engine.voices.collect { v -> _state.update { it.copy(voices = v) } } }
         scope.launch { engine.selectedVoiceId.collect { id -> _state.update { it.copy(selectedVoiceId = id) } } }
         scope.launch {
@@ -364,7 +382,24 @@ class ReadingSession private constructor(private val app: Application) : MediaCo
         }
     }
 
-    override fun pause() { if (_state.value.isPlaying) playPause() }
+    /** Pause; during an interruption, cancels the pending resume. */
+    override fun pause() {
+        val s = _state.value
+        when {
+            s.isPlaying -> playPause()
+            s.interrupted -> {
+                engine.stop()
+                persistResumeNow(s.currentSentence)
+            }
+        }
+    }
+
+    /** The call/alarm/prompt is over: carry on from where reading is now, at today's speed. */
+    private fun resumeAfterInterruption() {
+        val s = _state.value
+        val doc = s.document ?: return
+        if (!s.isPlaying) engine.speak(doc, s.currentSentence, s.speed)
+    }
 
     /** Seek to an estimated time (lock-screen / system / car progress bar). */
     override fun seekToMs(ms: Long) {
@@ -459,6 +494,7 @@ class ReadingSession private constructor(private val app: Application) : MediaCo
             title = shown(title),
             coverSeed = if (hide) appName else title,
             isPlaying = s.isPlaying,
+            interrupted = s.interrupted,
             positionMs = timeline.startOf(s.currentSentence),
             durationMs = timeline.totalMs,
             canGoBack = s.currentSentence > 0,

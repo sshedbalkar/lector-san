@@ -94,7 +94,7 @@ Store; you download it from this page on GitHub instead. It is free, and you don
 1. **Open the download page on your phone.** In your phone's browser (Chrome, Firefox, Samsung Internet…),
    go to **https://github.com/sshedbalkar/lector-san/releases/latest**.
 2. **Download the app.** Scroll down to **Assets** and tap the file whose name starts with `lector-san-`
-   and ends in `.apk` (for example `lector-san-0.9.0.apk`). Ignore the other files. If the browser
+   and ends in `.apk` (for example `lector-san-0.9.1.apk`). Ignore the other files. If the browser
    warns that the file might be harmful, choose **Download anyway**.
 3. **Open the file.** Tap the download notification, or open your *Downloads* / *Files* app and tap the file.
 4. **Allow the install (first time only).** Android may say that your browser isn't allowed to install

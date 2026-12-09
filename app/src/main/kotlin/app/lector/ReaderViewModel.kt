@@ -164,6 +164,11 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setPastedText(text: String) = session.openText(text)
 
+    /** The paste box's text, as last typed or pasted (process lifetime, memory only). */
+    val pasteDraft: String get() = session.pasteDraft.value
+
+    fun setPasteDraft(text: String) = session.setPasteDraft(text)
+
     fun openUri(uri: Uri) = session.openUri(uri)
 
     fun cancelLoading() = session.cancelLoading()

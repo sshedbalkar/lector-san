@@ -227,6 +227,8 @@ fun ReaderScreen(viewModel: ReaderViewModel) {
                 )
                 Screen.HOME -> HomeScreen(
                     state = state,
+                    draft = viewModel.pasteDraft,
+                    onDraftChange = viewModel::setPasteDraft,
                     onListen = viewModel::setPastedText,
                     onOpenFile = { openFile.launch(arrayOf("*/*")) },
                     onOpenFolder = { openFolder.launch(null) },
@@ -859,6 +861,9 @@ private fun SleepButton(minutes: Int, onClick: () -> Unit) {
 @Composable
 private fun HomeScreen(
     state: ReaderUiState,
+    /** Paste box text kept for the whole session (survives leaving Home). */
+    draft: String,
+    onDraftChange: (String) -> Unit,
     onListen: (String) -> Unit,
     onOpenFile: () -> Unit,
     onOpenFolder: () -> Unit,
@@ -866,7 +871,13 @@ private fun HomeScreen(
     onOpenRecent: (LibraryEntry) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var input by rememberSaveable { mutableStateOf("") }
+    // Typed into locally (no lag from a round trip) and written through, so the text is still
+    // here after the reader or library has been open; rememberSaveable alone lost it.
+    var input by remember { mutableStateOf(draft) }
+    fun change(text: String) {
+        input = text
+        onDraftChange(text)
+    }
     val clipboard = LocalClipboardManager.current
 
     // Layout: header on top, the paste box anchored to the bottom, and Recent filling all the
@@ -926,7 +937,7 @@ private fun HomeScreen(
                 Column(Modifier.padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 12.dp)) {
                     TextField(
                         value = input,
-                        onValueChange = { input = it },
+                        onValueChange = ::change,
                         modifier = Modifier.fillMaxWidth().height(116.dp),
                         placeholder = { Text("Paste or type text to listen to…") },
                         colors = TextFieldDefaults.colors(
@@ -937,7 +948,7 @@ private fun HomeScreen(
                         ),
                     )
                     Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        TonalPill("Paste", { clipboard.getText()?.text?.let { input = it } }, icon = painterResource(R.drawable.ic_paste))
+                        TonalPill("Paste", { clipboard.getText()?.text?.let(::change) }, icon = painterResource(R.drawable.ic_paste))
                         Spacer(Modifier.weight(1f))
                         PrimaryPill("Listen", { onListen(input) }, enabled = input.isNotBlank(), icon = painterResource(R.drawable.ic_play))
                     }

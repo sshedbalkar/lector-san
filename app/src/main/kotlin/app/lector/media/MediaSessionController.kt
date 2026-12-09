@@ -23,6 +23,8 @@ data class MediaSnapshot(
     /** Seed for the generated cover (the title, or a neutral word in privacy mode). */
     val coverSeed: String,
     val isPlaying: Boolean,
+    /** Paused by a call/alarm/prompt and resuming when it ends: shown paused, service kept. */
+    val interrupted: Boolean = false,
     val positionMs: Long,
     val durationMs: Long,
     val canGoBack: Boolean,
@@ -92,7 +94,7 @@ class MediaSessionController(context: Context, private val commands: MediaComman
     private var lastMetadata: Pair<String, Long>? = null
     private var notification: Notification? = null
 
-    /** Whether the last snapshot was playing (read by [PlaybackService]). */
+    /** Whether the last snapshot was playing or interrupted, i.e. holds the service (read by [PlaybackService]). */
     var isPlaying = false
         private set
 
@@ -137,12 +139,13 @@ class MediaSessionController(context: Context, private val commands: MediaComman
         session.isActive = true
 
         // Rebuild the notification only when what it shows changes, not on every sentence.
-        val key = listOf(snapshot.title, snapshot.coverSeed, snapshot.isPlaying, snapshot.canGoBack, snapshot.canGoForward)
+        val key = listOf(snapshot.title, snapshot.coverSeed, snapshot.isPlaying, snapshot.interrupted, snapshot.canGoBack, snapshot.canGoForward)
         if (key != lastNotified) {
             lastNotified = key
             notification = notification(snapshot).also { notifications.notify(NOTIFICATION_ID, it) }
         }
-        setPlaying(snapshot.isPlaying, keepNotification = true)
+        // An interruption keeps the service: resuming from the background could not restart it.
+        setPlaying(snapshot.isPlaying || snapshot.interrupted, keepNotification = true)
     }
 
     /** The notification last posted, for [PlaybackService]'s startForeground(). */
@@ -210,7 +213,7 @@ class MediaSessionController(context: Context, private val commands: MediaComman
             .setContentIntent(open)
             .setVisibility(Notification.VISIBILITY_PUBLIC) // show controls on the lock screen
             .setCategory(Notification.CATEGORY_TRANSPORT)
-            .setOngoing(s.isPlaying)
+            .setOngoing(s.isPlaying || s.interrupted)
             .setShowWhen(false)
             .setOnlyAlertOnce(true)
             .addAction(action(R.drawable.ic_page_back, "Back", ACTION_PAGE_BACK))
