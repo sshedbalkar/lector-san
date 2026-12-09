@@ -1,0 +1,3 @@
+* Reading pauses for a call, alarm, timer or navigation prompt and carries on by itself when it ends
+* Text in the paste box stays put when you open the reader or library and come back
+Still private and offline.

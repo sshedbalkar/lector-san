@@ -33,9 +33,10 @@ import kotlinx.coroutines.flow.asStateFlow
  * Robustness:
  *  - Generation token in every utterance id: callbacks from a superseded
  *    speak() are dropped, so a straggling onDone can't stomp fresh state.
- *  - Audio focus + ACTION_AUDIO_BECOMING_NOISY: we duck out of others'
- *    audio politely and stop when headphones are unplugged, so a private article
- *    never blares from the speaker.
+ *  - Audio focus + ACTION_AUDIO_BECOMING_NOISY: a call, alarm, timer or
+ *    navigation prompt pauses reading ([interrupted]) and it resumes when that
+ *    ends; another player taking over or headphones being unplugged stops it,
+ *    so a private article never blares from the speaker.
  *  - INITIALIZING/READY/FAILED status: a missing/failed engine surfaces to
  *    the UI instead of hanging on "Preparing…".
  *  - [finished] fires only on natural completion, distinguishing it from stop().
@@ -67,6 +68,7 @@ class SystemTtsEngine(
     private val _finished = MutableStateFlow(false)
     private val _voices = MutableStateFlow<List<VoiceOption>>(emptyList())
     private val _selectedVoiceId = MutableStateFlow(prefs.getString(KEY_VOICE, null))
+    private val _interrupted = MutableStateFlow(false)
 
     override val status: StateFlow<EngineStatus> = _status.asStateFlow()
     override val speaking: StateFlow<Boolean> = _speaking.asStateFlow()
@@ -74,6 +76,8 @@ class SystemTtsEngine(
     override val finished: StateFlow<Boolean> = _finished.asStateFlow()
     override val voices: StateFlow<List<VoiceOption>> = _voices.asStateFlow()
     override val selectedVoiceId: StateFlow<String?> = _selectedVoiceId.asStateFlow()
+    override val interrupted: StateFlow<Boolean> = _interrupted.asStateFlow()
+    override var onInterruptionEnded: (() -> Unit)? = null
 
     // Guards against stale callbacks: only the current generation may mutate state.
     @Volatile private var generation = 0
@@ -105,14 +109,7 @@ class SystemTtsEngine(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
                 .setAudioAttributes(audioAttributes)
-                .setOnAudioFocusChangeListener { change ->
-                    // Lost focus (a call, another player) → stop rather than talk over.
-                    if (change == AudioManager.AUDIOFOCUS_LOSS ||
-                        change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
-                    ) {
-                        stop()
-                    }
-                }
+                .setOnAudioFocusChangeListener({ change -> onFocusChange(change) }, mainHandler)
                 .build()
         } else {
             null
@@ -180,7 +177,9 @@ class SystemTtsEngine(
         playDoc = document
         playRate = rate
 
+        // Denied (e.g. during a call): an interruption stays pending and resumes when it ends.
         if (!requestFocus()) return
+        _interrupted.value = false
         registerNoisy()
         mediaButtonAnchor.start()
         applySelectedVoice()
@@ -230,18 +229,16 @@ class SystemTtsEngine(
         playDoc = null // no residual document for a stray callback to act on
         tts.stop()
         _speaking.value = false
-        mediaButtonAnchor.stop()
-        abandonFocus()
-        unregisterNoisy()
+        _interrupted.value = false // a deliberate stop cancels any pending resume
+        releaseAudio()
     }
 
     override fun shutdown() {
         generation++
         tts.stop()
         tts.shutdown()
-        mediaButtonAnchor.stop()
-        abandonFocus()
-        unregisterNoisy()
+        _interrupted.value = false
+        releaseAudio()
         _status.value = EngineStatus.FAILED
         _speaking.value = false
         _position.value = null
@@ -325,6 +322,42 @@ class SystemTtsEngine(
             _selectedVoiceId.value = null
             prefs.edit().remove(KEY_VOICE).apply()
         }
+    }
+
+    /**
+     * Audio focus changes (main thread). A transient loss (call, alarm, timer, navigation
+     * prompt) pauses but keeps the focus request, so the system hands focus back when the
+     * interruption ends and reading resumes. "May duck" pauses too: the speech is played by
+     * the TTS engine's process, so the system's ducking of this app would not lower it.
+     * A permanent loss (another player) stops for good.
+     */
+    private fun onFocusChange(change: Int) {
+        when (change) {
+            AudioManager.AUDIOFOCUS_LOSS -> stop()
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> if (_speaking.value) pauseForInterruption()
+            AudioManager.AUDIOFOCUS_GAIN -> if (_interrupted.value) {
+                _interrupted.value = false
+                onInterruptionEnded?.invoke() // normally speak() again from the current sentence
+                if (!_speaking.value) releaseAudio() // nothing resumed: don't hold focus idle
+            }
+        }
+    }
+
+    /** Silence for an interruption. Keeps focus (to be told when it ends) and the unplug watch. */
+    private fun pauseForInterruption() {
+        generation++
+        playDoc = null
+        tts.stop()
+        _speaking.value = false
+        mediaButtonAnchor.stop()
+        _interrupted.value = true
+    }
+
+    private fun releaseAudio() {
+        mediaButtonAnchor.stop()
+        abandonFocus()
+        unregisterNoisy()
     }
 
     private fun finishNaturally() {

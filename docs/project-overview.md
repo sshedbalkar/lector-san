@@ -14,7 +14,7 @@ engine supports it).
 - **Distribution:** signed APKs on GitHub Releases (reproducible builds); application id
   `io.github.sshedbalkar.lectorsan`
 - **Platform:** Android 8.0+ (minSdk 26), targets Android 15 (SDK 35)
-- **Current version:** 0.9.0 (versionCode 24)
+- **Current version:** 0.9.1 (versionCode 25)
 
 ## Who it's for
 
@@ -51,7 +51,7 @@ tuned for following along with the highlight.
   ±5 s, ±10 s, ±1 min) when you lock the phone while Lector - San is reading, and standard media controls (lock screen,
   notification shade, headset) whenever a document is open.
 - Playback: speeds 0.75×–2× (remembered), voice choice, sleep timer, keeps the screen on while playing,
-  pauses for calls/other audio, stops when headphones are unplugged.
+  pauses for calls, alarms and timers and resumes afterwards, stops for other audio, stops when headphones are unplugged.
 - Settings (gear icon): voice, text size, pauses between sentences, theme (system/light/dark), lock-screen player
   on/off, privacy mode (hides what you're reading on the lock screen), keep screen on while reading.
 - Light and dark "reading room" theme.

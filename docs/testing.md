@@ -84,6 +84,8 @@ Run on a real device or emulator with a TTS engine installed (and once with none
 - [ ] Large book (thousands of sentences, e.g. a ~1000-page PDF): opening shows "Preparing pages…" without
       freezing or an ANR; paging and seeking stay responsive.
 - [ ] Home: Recent fills the space between the header and the paste box at any number of entries (0, 1, many → scrolls); paste box sits at the bottom; on a short/landscape window the page scrolls instead; typing in the paste box keeps it visible above the keyboard.
+- [ ] Paste text, open the reader (Listen) or the Library, go back Home → the text is still there; also after rotating or backing out and reopening the app; gone only when edited, cleared or replaced (or the app process ends).
+- [ ] Interruptions while reading aloud (screen off too): incoming call, alarm/timer, navigation prompt → reading pauses (shown paused, notification stays) and resumes the current sentence when it ends; Pause from the notification during the call cancels the resume; another music app starting, or unplugging headphones, stops for good.
 - [ ] Light and dark themes render correctly: headings and titles readable on the backdrop, status bar icons
       visible (dark on light), selected pills show ✓.
 - [ ] Lock-screen player: a long sentence shows up to 6 lines, then ends with “…”; the cover shrinks to fit.

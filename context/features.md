@@ -4,7 +4,7 @@
 
 | Feature | Entry | Support |
 |---|---|---|
-| Paste / type | `HomeScreen` → `setPastedText` | `Segmenter` |
+| Paste / type | `HomeScreen` → `setPastedText`; text kept in `ReadingSession.pasteDraft` | `Segmenter` |
 | Share / text selection | `MainActivity.handleIncomingText` | manifest filters |
 | Open file | `openUris` → `openUri` | `DocumentImporter.import` |
 | Multi-select → library | `openUris` | `LibraryStore.addDiscovered` |
@@ -39,7 +39,7 @@
 | Privacy mode (lock screen) | Settings | `PrivacyMode`, `mediaSnapshot`, `LockScreenPlayer` |
 | Sleep timer | `SleepDialog` → `setSleepTimer` | — |
 | Screen on while playing | `MainActivity.updateKeepScreenOn` | setting `keepScreenOn` |
-| Focus / headphones | `SystemTtsEngine` | — |
+| Focus / headphones; resume after call/alarm | `SystemTtsEngine.onFocusChange` | `ReadingSession.resumeAfterInterruption` |
 | Library, search, sort | `LibraryScreen` | `LibraryStore`, `LibraryView` |
 | Recents | `HomeScreen` → `RecentList` (fills height, D-031) | `LibraryStore.recents` |
 | Resume | `openUri`, `persistResumeNow` | `LibraryStore.saveResume` |

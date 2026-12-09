@@ -64,7 +64,8 @@ shutdown/selectVoice) so the UI is independent of the engine. `SystemTtsEngine` 
 - Utterance ids embed a generation counter; any callback from an older `speak()`/`stop()` is ignored.
   Queue mutation happens only on the main looper.
 - Word-level highlighting uses `onRangeStart` where the engine supports it; otherwise sentence-level.
-- Audio focus is requested for transient playback; losing focus or unplugging headphones stops speech.
+- Audio focus is requested for transient playback. A temporary loss (call, alarm, timer, navigation prompt) pauses
+  speech and resumes it when the interruption ends; another player taking focus or unplugging headphones stops it.
 - Voices are filtered to installed, offline ones and given stable unique ids (`name|locale`), with
   backward-compatible resolution of older saved ids.
 - Android TTS has no pause; pause is stop, and resume restarts the current sentence.

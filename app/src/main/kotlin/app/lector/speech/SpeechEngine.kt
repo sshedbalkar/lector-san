@@ -43,6 +43,18 @@ interface SpeechEngine {
     /** Currently selected voice id, or null for the engine default. */
     val selectedVoiceId: StateFlow<String?>
 
+    /**
+     * True while speech is paused by a transient interruption (call, alarm, timer, navigation
+     * prompt) and will resume when it ends. Cleared by [speak], [stop] and the resume itself.
+     */
+    val interrupted: StateFlow<Boolean>
+
+    /**
+     * Called on the main thread when an interruption ends: the owner should [speak] again from
+     * its current position (it may have moved, or speed/voice changed, meanwhile).
+     */
+    var onInterruptionEnded: (() -> Unit)?
+
     /** Choose a voice by [VoiceOption.id]; null restores the engine default. Persisted. */
     fun selectVoice(id: String?)
 

@@ -17,4 +17,4 @@ Procedures: [../../docs/command-line-build.md](../../docs/command-line-build.md)
 | `fdroid/io.github.quantember.lector.yml` | Original Lector's recipe, reference copy (stale: v0.6.0) |
 | `.github/workflows/release.yml` | Tag `vX.Y.Z` → tests, signed APK + SHA-256 on GitHub Releases; 4 signing secrets (D-039) |
 
-Current: 0.9.0 / versionCode 24. Release conventions: D-016.
+Current: 0.9.1 / versionCode 25. Release conventions: D-016.
