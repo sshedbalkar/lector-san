@@ -8,7 +8,7 @@ Two layers:
 |---|---|---|
 | System media player (lock screen, shade, headset, Bluetooth) | Document open in reader | Play/Pause, Back/Next (page), −10 s, +10 s, seek bar |
 | Android Auto (D-042) | Car connected | Browse Recent / Library (privacy: one "Continue reading"), play item, voice search, Play/Pause, Back/Next, −10 s, +10 s, seek |
-| `LockScreenPlayer` (own UI over keyguard) | Locked while reading aloud | Play/Pause, Back/Next, −1m −10s −5s +5s +10s +1m, seek bar, Unlock; current sentence ≤ 6 lines (`SENTENCE_MAX_LINES`, cover shrinks) |
+| `LockScreenPlayer` (own UI over keyguard) | Locked while reading aloud | Play/Pause, Back/Next, −1m −10s −5s +5s +10s +1m, seek bar, Unlock; current sentence ≤ 6 lines (`SENTENCE_MAX_LINES`, cover shrinks). Height < `COMPACT_CONTROLS_HEIGHT_DP` (landscape phone): no cover, sentence ≤ 2 lines, skips flank Back/Play/Next in one row, column scrolls |
 
 ## MediaSessionController
 
@@ -20,7 +20,7 @@ Two layers:
 - Privacy mode: `MediaSnapshot.title` = `PrivacyMode.TITLE`, `coverSeed` = app name; lock player hides the sentence (D-025).
 - Commands: `MediaCommands` (implemented by `ReadingSession`): play (nothing open → reopen most recent and read), pause, skips, page Back/Next, seek, `playFromMediaId`, `playFromSearch` (best `LibraryView` match, RECENT order; blank → play).
 - Foreground service (D-033): held while `isPlaying || interrupted` (D-043: resuming from the background couldn't restart it); notification ongoing likewise, shown paused. `setPlaying` acts on transitions only. Play → `startForegroundService(PlaybackService)` (allowed from the visible app or a media-button/session callback; refusal is caught). Pause → `PlaybackService.stop(keepNotification = true)` (detach: paused controls stay). `update(null)` → stop and remove. The service takes `currentNotification()` (placeholder if none) and leaves at once if playback is no longer on.
-- Headset/Bluetooth buttons reach the session only because `MediaButtonAnchor` makes Lector - San's process an active player (D-024).
+- Headset/Bluetooth buttons reach the session only because `MediaButtonAnchor` makes Oduga's process an active player (D-024).
 
 ## Android Auto (D-042)
 
@@ -39,6 +39,7 @@ Two layers:
 - Keep-screen-on is cleared while the lock player shows; lock screen times out normally.
 - Shown only if `settings.lockScreenPlayer`.
 - Position: `Timeline` start of the current sentence + real time elapsed while playing (250 ms tick).
+- Under the title: "Page N of M · P% read" (`progressPercent`, D-040) + `ReadingTimer` (D-045). The system lock-screen card is unchanged.
 
 ## CoverArt
 

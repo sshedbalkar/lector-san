@@ -24,10 +24,18 @@ object TextExtractor {
     fun isSupported(fileName: String): Boolean =
         extensionOf(fileName) in supportedExtensions
 
-    fun extract(fileName: String, bytes: ByteArray): String =
+    /** Formats whose text changed when page `<title>`s stopped being read (D-047). */
+    fun readsHtml(fileName: String): Boolean = extensionOf(fileName) in setOf("epub", "htm", "html", "xhtml")
+
+    /**
+     * Speakable text of [bytes]. [keepPageTitle] reproduces the output from before page
+     * `<title>`s were dropped (D-047); only used to carry old resume positions over
+     * ([ResumeRemap]).
+     */
+    fun extract(fileName: String, bytes: ByteArray, keepPageTitle: Boolean = false): String =
         when (extensionOf(fileName)) {
-            "epub" -> extractEpub(bytes)
-            "htm", "html", "xhtml" -> htmlToText(decodeText(bytes))
+            "epub" -> extractEpub(bytes, keepPageTitle)
+            "htm", "html", "xhtml" -> htmlToText(decodeText(bytes), keepPageTitle)
             "rtf" -> rtfToText(decodeText(bytes))
             "md", "markdown" -> MarkdownText.toSpeakable(decodeText(bytes))
             else -> decodeText(bytes) // txt/csv/log/json/xml
@@ -127,7 +135,7 @@ object TextExtractor {
     // An EPUB is a ZIP: META-INF/container.xml points to the OPF; the OPF's
     // <spine> lists the reading order of content documents (by manifest id).
 
-    private fun extractEpub(bytes: ByteArray): String {
+    private fun extractEpub(bytes: ByteArray, keepPageTitle: Boolean): String {
         val entries = readZip(bytes)
         val opfPath = findOpfPath(entries["META-INF/container.xml"]) ?: return ""
         val opfXml = entries[opfPath]?.toString(Charsets.UTF_8) ?: return ""
@@ -141,7 +149,7 @@ object TextExtractor {
             val href = idToHref[id] ?: continue
             val fullPath = resolveRelative(opfDir, href).substringBefore('#')
             val doc = entries[fullPath]?.toString(Charsets.UTF_8) ?: continue
-            val text = htmlToText(doc)
+            val text = htmlToText(doc, keepPageTitle)
             if (text.isNotBlank()) {
                 builder.append(text).append("\n\n")
             }
@@ -202,10 +210,13 @@ object TextExtractor {
 
     // ── HTML/XHTML → text ──────────────────────────────────────────────────────
 
-    fun htmlToText(html: String): String {
+    fun htmlToText(html: String, keepPageTitle: Boolean = false): String {
         var s = html
         // Drop script/style bodies entirely.
         s = s.replace(Regex("""<(script|style)\b[^>]*>.*?</\1>""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)), " ")
+        // The document's <title> is metadata, never shown: EPUB chapters repeat it (often the
+        // chapter heading or the book name), so keeping it read every chapter title twice.
+        if (!keepPageTitle) s = s.replace(TITLE_ELEMENT, " ")
         // Footnote markers (#4): a reference glued to the sentence ("bed.1 Then") makes TTS
         // read "bed point one then". Drop the marker, keep everything else.
         s = s.replace(NOTEREF_LINK, "")
@@ -236,6 +247,8 @@ object TextExtractor {
     )
     /** A link to a fragment (#…) whose only visible text is a footnote marker. */
     private val MARKER_LINK = Regex("""<a\b[^>]{0,1000}?href\s*=\s*["'][^"'>]{0,1000}#[^"'>]{0,1000}["'][^>]{0,1000}>$MARKER</a>""", OPTS)
+    /** The page's <title> element (also SVG <title> tooltips; neither is visible text). */
+    private val TITLE_ELEMENT = Regex("""<title\b[^>]{0,1000}>.{0,2000}?</title\s*>""", OPTS)
     /** <sup> holding only such a link: <sup><a href="#n1">[1]</a></sup>. */
     private val SUP_WRAPPED_LINK = Regex("""<sup\b[^>]{0,1000}>\s*<a\b[^>]{0,1000}>$MARKER</a>\s*</sup>""", OPTS)
 

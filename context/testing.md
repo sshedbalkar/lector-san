@@ -5,7 +5,9 @@ JUnit 4, JVM only. No instrumented tests, no CI. Conventions and manual checklis
 | Suite | Path | Covers |
 |---|---|---|
 | `SegmenterTest` | `core/src/test/kotlin/app/lector/core/` | Offsets, abbreviations, hard split, paragraphs, cadence + `scaled` |
-| `TextExtractorTest` | same | Extensions, HTML/RTF, sniffing, EPUB order/paths |
+| `TextExtractorTest` | same | Extensions, HTML/RTF, sniffing, EPUB order/paths, page `<title>` dropped (D-047) |
+| `ResumeRemapTest` | same | Old→new index per sentence (separate and fused titles), unchanged/unrelated texts, 200k sentences timed |
+| `ReadingClockTest` | same | Runs only while reading, keeps total across pauses, format/describe growth |
 | `SpeechTimelineTest` | same | Time-skip estimates, nearest start, ≥ 1 sentence, clamps, rate; `Timeline` starts/total/`sentenceAt` |
 | `TextCleanupTest` | same | #4, #7, #9; linear-time timeouts (D-009) |
 | `AppSettingsTest` | `app/src/test/kotlin/app/lector/data/` | Defaults, save/load round trip, corrupt values |

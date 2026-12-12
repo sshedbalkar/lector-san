@@ -3,7 +3,7 @@
 AI routing map. Code is the source of truth; on conflict, trust code and fix the note.
 Writing rule for this folder: [D-019](decisions.md#d-019--context-notes-are-minimal-and-non-redundant).
 
-Lector - San (modified version of Lector by QuantEmber; name in `lector.appName`, D-027): GPL-3.0, offline,
+Oduga, formerly Lector - San (modified version of Lector by QuantEmber; name in `app.name`, D-044): GPL-3.0, offline,
 no-network Android TTS reader. `:core` (pure Kotlin) extracts and
 segments text; `:app` (Compose) imports via SAF, stores the library, speaks via system TTS. Ships on GitHub Releases (D-039).
 

@@ -1,0 +1,6 @@
+* New name: Lector - San is now Oduga ("reader" in Kannada). Same app and library; it updates in place
+* Reading timer on Home and in the reader, for this session; it stops while paused
+* Lock-screen player shows % read and the timer, and fits a phone held sideways
+* Smaller download: 3.5 MB instead of 7.7 MB
+* EPUB chapter titles are read once, not twice; books you're partway through keep their place
+Still private and offline.

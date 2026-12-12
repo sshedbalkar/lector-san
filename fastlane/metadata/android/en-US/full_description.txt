@@ -1,11 +1,11 @@
-Lector - San is a text to speech (TTS) reader: it reads your documents aloud — beautifully, privately, and completely free.
+Oduga is a text to speech (TTS) reader: it reads your documents aloud — beautifully, privately, and completely free.
 
-Open a TXT, Markdown, EPUB, or PDF — a single file or a whole folder — or paste text, or share to Lector - San from any app. Lector - San turns it into a clean, paged reader and reads it to you using your device's own text-to-speech voices, highlighting the current sentence as it goes. Turn any ebook or document into a spoken audiobook.
+Open a TXT, Markdown, EPUB, or PDF — a single file or a whole folder — or paste text, or share to Oduga from any app. Oduga turns it into a clean, paged reader and reads it to you using your device's own text-to-speech voices, highlighting the current sentence as it goes. Turn any ebook or document into a spoken audiobook.
 
 Features:
 * Text-to-speech (TTS) read-aloud for TXT, Markdown, EPUB, PDF, and other text files
 * Works with any installed TTS engine and voice (choose voice and language)
-* A real library: scan a folder and Lector - San remembers your books
+* A real library: scan a folder and Oduga remembers your books
 * Picks up where you left off in every document
 * Page view with a slider to move through a whole book; jump to any page or percentage
 * Adjustable speech speed, sleep timer, and background-friendly controls
@@ -13,4 +13,4 @@ Features:
 
 Private by design: no ads, no accounts, no trackers and no network access. Its only permissions let it keep reading aloud with the screen off. Your text never leaves your device. Speech is generated on-device by the text to speech engine already on your phone.
 
-Free and open source (GPLv3). Lector - San is a modified version of Lector by QuantEmber.
+Free and open source (GPLv3). Oduga is a modified version of Lector by QuantEmber.

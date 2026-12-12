@@ -1,12 +1,12 @@
-# Lector - San
+# Oduga — Your offline Reader
 
 **Read any text, PDF or EPUB aloud: free, private, offline.**
 
-Lector - San reads your documents aloud with your device's own text-to-speech voices. Open a file or a
+Oduga reads your documents aloud with your device's own text-to-speech voices. Open a file or a
 whole folder, paste text, or share text to it from any app. It lays the text out as a paged reader,
 highlights the sentence and word being spoken, and keeps reading with the screen off.
 
-Lector - San is a modified version of [Lector](https://github.com/QuantEmber/lector) by QuantEmber,
+Oduga (named Lector - San until v0.9.1) is a modified version of [Lector](https://github.com/QuantEmber/lector) by QuantEmber,
 thank you! It adds time skips, a lock-screen player, headset controls, background playback, a
 music-player style interface, settings (theme, text size, pauses, privacy mode) and more.
 
@@ -26,7 +26,7 @@ music-player style interface, settings (theme, text size, pauses, privacy mode) 
 - **Formats:** TXT, Markdown, EPUB, PDF (text-based), HTML/XHTML, RTF, CSV/TSV, JSON, XML, logs, and
   text files with an unknown extension (detected by content). UTF-8, UTF-16 and UTF-32.
 - **Sources:** open one or several files, scan a whole folder (including subfolders), paste or type
-  text, use *Share → Lector - San* from any app, or select text anywhere and pick *Lector - San*
+  text, use *Share → Oduga* from any app, or select text anywhere and pick *Oduga*
   from the selection menu.
 - **Clean reading text:** Markdown formatting marks, HTML entities and EPUB footnote markers are not
   read aloud.
@@ -41,6 +41,8 @@ music-player style interface, settings (theme, text size, pauses, privacy mode) 
 - Page number, percent read and time left under the scrubber; tap the page number or the percentage
   to jump to any page or percentage.
 - Time skips: −1 min, −10 s, −5 s, +5 s, +10 s, +1 min (estimated, landing on a sentence start).
+- Reading timer on the Home screen and in the reader: how long you've listened since opening the app
+  (00:00, growing to 1:00:00); it stops while paused.
 - Speed 0.75× to 2× (remembered), sleep timer (5, 15, 30 or 60 minutes).
 - Any installed offline voice; the choice is remembered.
 - Natural pauses between sentences and paragraphs (short, normal or long).
@@ -50,11 +52,11 @@ music-player style interface, settings (theme, text size, pauses, privacy mode) 
 
 ### Away from the screen
 - **Background playback:** keeps reading with the screen off or another app open.
-- **Lock-screen player:** cover, title, current sentence, progress, every control including all time
+- **Lock-screen player:** cover, title, page, percent read, reading timer, current sentence, progress, every control including all time
   skips, and *Unlock*.
 - **System media controls** on the lock screen and in the notification shade: play/pause, page
   back/next, ±10 s and a seek bar, with a generated cover for each document.
-- **Headset and Bluetooth buttons** control Lector - San while it reads.
+- **Headset and Bluetooth buttons** control Oduga while it reads.
 - **Android Auto:** browse Recent and Library on the car screen, pick a book or ask by voice, and control
   playback; works with the phone app closed. Privacy mode shows only "Continue reading". Installed from
   GitHub? Turn on *Unknown sources* in Android Auto's developer settings once, or it won't list the app.
@@ -86,28 +88,29 @@ See [PRIVACY_POLICY.md](PRIVACY_POLICY.md).
 
 ## Install
 
-You need an Android phone or tablet running Android 8.0 or newer. Lector - San is not in the Play
+You need an Android phone or tablet running Android 8.0 or newer. Oduga is not in the Play
 Store; you download it from this page on GitHub instead. It is free, and you don't need a GitHub account.
 
 ### Install on your phone
 
 1. **Open the download page on your phone.** In your phone's browser (Chrome, Firefox, Samsung Internet…),
    go to **https://github.com/sshedbalkar/lector-san/releases/latest**.
-2. **Download the app.** Scroll down to **Assets** and tap the file whose name starts with `lector-san-`
-   and ends in `.apk` (for example `lector-san-0.9.1.apk`). Ignore the other files. If the browser
+2. **Download the app.** Scroll down to **Assets** and tap the file whose name starts with `oduga-`
+   and ends in `.apk` (for example `oduga-1.0.0.apk`; releases up to 0.9.1 are named `lector-san-…`).
+   Ignore the other files. If the browser
    warns that the file might be harmful, choose **Download anyway**.
 3. **Open the file.** Tap the download notification, or open your *Downloads* / *Files* app and tap the file.
 4. **Allow the install (first time only).** Android may say that your browser isn't allowed to install
    apps. Tap **Settings**, switch on **Allow from this source**, then go back.
 5. **Install.** Tap **Install**. If *Play Protect* says it doesn't recognise the app, tap **More details**
    and then **Install anyway**: it warns about every app that doesn't come from the Play Store.
-6. **Open Lector - San** from your app list.
+6. **Open Oduga** from your app list.
 
 ### Get voices
 
-Lector - San reads with your phone's own text-to-speech voices. Most phones already have them. If it says
+Oduga reads with your phone's own text-to-speech voices. Most phones already have them. If it says
 *No speech engine found*, tap **Install voice data**, or install *Speech Services by Google* from
-the Play Store (or a free engine such as RHVoice or SherpaTTS), then open Lector - San again.
+the Play Store (or a free engine such as RHVoice or SherpaTTS), then open Oduga again.
 Choose a voice in **Settings → Voice**.
 
 ### Update to a newer version
@@ -143,7 +146,7 @@ You can also copy the APK to the phone and open it from a file manager (allow *I
 | Release | `io.github.sshedbalkar.lectorsan` | The GitHub Releases APK. Built locally it is unsigned unless a keystore is configured. |
 | Debug | `io.github.sshedbalkar.lectorsan.debug` | Signed with the release key when `keystore.properties` exists, else your machine's debug key; installs next to the release. |
 
-Both install next to the original Lector. Copies of Lector - San from before v0.7.0 used another id and
+Both install next to the original Lector. Copies of Oduga from before v0.7.0 used another id and
 are a separate app.
 
 Uninstalling deletes the library and reading positions (there is no backup by design).

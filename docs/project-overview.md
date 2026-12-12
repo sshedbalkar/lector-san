@@ -1,20 +1,21 @@
 # Project overview
 
-## What Lector - San is
+## What Oduga is
 
-Lector - San is an Android app that **reads documents aloud** using the text-to-speech (TTS) voices already
+Oduga is an Android app that **reads documents aloud** using the text-to-speech (TTS) voices already
 installed on the device. Open a TXT, Markdown, EPUB, PDF, HTML, RTF or other text file — one file,
-several at once, or a whole folder — or paste text, or share text to Lector - San from any app. Lector - San turns
+several at once, or a whole folder — or paste text, or share text to Oduga from any app. Oduga turns
 it into a clean, paged reader and speaks it, highlighting the current sentence (and word, where the
 engine supports it).
 
-- **Name:** this version is **Lector - San**, a modified version of Lector by QuantEmber
-  (github.com/QuantEmber/lector); the name is set in one place (`lector.appName` in `gradle.properties`)
+- **Name:** **Oduga** (Kannada ಓದುಗ, "reader"), tagline *Your offline Reader*; named Lector - San until
+  v0.9.1. A modified version of Lector by QuantEmber (github.com/QuantEmber/lector). Name and tagline
+  are set in one place (`app.name`, `app.tagline` in `gradle.properties`)
 - **License:** GNU GPL v3.0
 - **Distribution:** signed APKs on GitHub Releases (reproducible builds); application id
   `io.github.sshedbalkar.lectorsan`
 - **Platform:** Android 8.0+ (minSdk 26), targets Android 15 (SDK 35)
-- **Current version:** 0.9.1 (versionCode 25)
+- **Current version:** 1.0.0 (versionCode 26), the first release named Oduga
 
 ## Who it's for
 
@@ -44,11 +45,13 @@ tuned for following along with the highlight.
   Android share sheet, text-selection toolbar.
 - Library: remembers every scanned/opened document; search (accent- and case-insensitive) and sort by
   title, last opened, date added, or type; Recents on the home screen.
+- Reading time: a timer on the Home screen, in the reader header and on the lock-screen player counts how long
+  you've listened since the app started (00:00 → 1:00:00 → 1d 00:00:00); it stops while paused.
 - Reader: book-like pages, page flip, book-length scrubber, page · % read · time left (tap page or % to jump there), time skips (±5 s, ±10 s, ±1 min), tap a sentence to jump, sentence + word
   highlight, resume where you left off in every document.
 - Android Auto: browse Recent / Library, play, voice search, controls; follows privacy mode.
 - Lock screen: a Spotify-style player (cover, title, page, current sentence, progress bar, Back / Play-Pause / Next,
-  ±5 s, ±10 s, ±1 min) when you lock the phone while Lector - San is reading, and standard media controls (lock screen,
+  ±5 s, ±10 s, ±1 min) when you lock the phone while Oduga is reading, and standard media controls (lock screen,
   notification shade, headset) whenever a document is open.
 - Playback: speeds 0.75×–2× (remembered), voice choice, sleep timer, keeps the screen on while playing,
   pauses for calls, alarms and timers and resumes afterwards, stops for other audio, stops when headphones are unplugged.
@@ -63,7 +66,7 @@ abstraction ready for one).
 
 ## Version history (published)
 
-Releases up to 0.6.6 were published as the original Lector; Lector - San continues from 0.6.6.
+Releases up to 0.6.6 were published as the original Lector; Lector - San continued from 0.6.6 and was renamed Oduga after 0.9.1.
 
 | Version | versionCode | Highlights |
 |---|---|---|
@@ -74,5 +77,6 @@ Releases up to 0.6.6 were published as the original Lector; Lector - San continu
 | 0.6.4 | 13 | Store listing names "text to speech (TTS)" explicitly |
 | 0.6.5 | 14 | Multi-select, remembered speed, keep screen on, backup disabled, atomic library save, UTF-16/32, size cap for all files |
 | 0.6.6 | 21 | Library search & sort; Markdown syntax, numeric entities and footnote markers no longer read aloud |
+| 1.0.0 | 26 | Renamed Oduga; reading timer; lock player shows % read + timer, fits landscape; APK 7.7 → 3.5 MB; EPUB page titles no longer read (resume positions carried over) |
 
 Full per-release notes: `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.

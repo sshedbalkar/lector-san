@@ -91,11 +91,11 @@ jobs:
           NAME: ${{ steps.version.outputs.name }}
           NOTES: ${{ steps.version.outputs.notes }}
         run: |
-          out=lector-san-$NAME.apk
+          out=oduga-$NAME.apk
           cp app/build/outputs/apk/release/app-release.apk "$out"
           sha256sum "$out" > "$out.sha256"
           gh release create "$GITHUB_REF_NAME" "$out" "$out.sha256" \
-            --title "Lector - San $NAME" --notes-file "$NOTES" --verify-tag
+            --title "Oduga $NAME" --notes-file "$NOTES" --verify-tag
 
       - name: Remove the signing files
         if: always()

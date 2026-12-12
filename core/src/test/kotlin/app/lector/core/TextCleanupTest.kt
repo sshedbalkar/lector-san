@@ -166,6 +166,11 @@ class TextCleanupTest {
     }
 
     @Test(timeout = 3000)
+    fun `many unclosed title tags in a large chapter finish quickly`() {
+        TextExtractor.htmlToText("<p>" + "word <title lang=\"en\">text ".repeat(20_000) + "</p>")
+    }
+
+    @Test(timeout = 3000)
     fun `huge anchor tag finishes quickly`() {
         TextExtractor.htmlToText("<a " + "x".repeat(200_000) + " href=\"#n\">1</a>")
     }

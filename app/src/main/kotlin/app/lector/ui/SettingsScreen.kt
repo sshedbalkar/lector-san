@@ -60,7 +60,7 @@ private object Credits {
     )
 }
 
-/** Opens [url] in the user's browser (their choice; Lector - San itself never connects). */
+/** Opens [url] in the user's browser (their choice; the app itself never connects). */
 private fun openUrl(context: Context, url: String) {
     runCatching {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -162,7 +162,12 @@ internal fun SettingsScreen(
             val version = runCatching {
                 context.packageManager.getPackageInfo(context.packageName, 0).versionName
             }.getOrNull() ?: "?"
-            Text("$appName $version", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.app_title), style = MaterialTheme.typography.titleSmall)
+            Text(
+                "Version $version",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Text(
                 "No ads, accounts, trackers or network access. Your documents and settings " +
                     "stay on this device. Free software (GPL-3.0).",

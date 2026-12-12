@@ -1,16 +1,16 @@
-# Installing Lector - San on an Android device
+# Installing Oduga on an Android device
 
-How to get a Lector - San APK onto a phone or tablet. To build the APK first, see
+How to get a Oduga APK onto a phone or tablet. To build the APK first, see
 [command-line-build.md](command-line-build.md).
 
 ## Before you start
 
 | Check | Why |
 |---|---|
-| Android **8.0 or newer** (API 26+) | Lector - San's minimum. |
-| A **text-to-speech engine** with at least one voice | Lector - San speaks through the device's TTS (Google Speech Services, SherpaTTS, RHVoice, …). Without one, Lector - San shows "No speech engine found". |
+| Android **8.0 or newer** (API 26+) | Oduga's minimum. |
+| A **text-to-speech engine** with at least one voice | Oduga speaks through the device's TTS (Google Speech Services, SherpaTTS, RHVoice, …). Without one, Oduga shows "No speech engine found". |
 | An **installable (signed) APK** | The debug APK is signed and ready (with your release key when `keystore.properties` exists, else the SDK debug key). The release APK from a plain build is **unsigned** and Android will refuse it — sign it first ([below](#signing-a-release-apk)). |
-| **Side by side** | The app is named **Lector - San** in every build. Release builds use the id `io.github.sshedbalkar.lectorsan`, debug builds `io.github.sshedbalkar.lectorsan.debug`, so both install next to each other and next to the original Lector. Copies installed before v0.7.0 (`io.github.quantember.lector…`) are a separate app; their library doesn't carry over. **Uninstalling deletes the library and reading positions**; Lector - San has no backup by design. |
+| **Side by side** | The app is named **Oduga** in every build. Release builds use the id `io.github.sshedbalkar.lectorsan`, debug builds `io.github.sshedbalkar.lectorsan.debug`, so both install next to each other and next to the original Lector. Copies installed before v0.7.0 (`io.github.quantember.lector…`) are a separate app; their library doesn't carry over. **Uninstalling deletes the library and reading positions**; Oduga has no backup by design. |
 
 Which APK to use:
 
@@ -20,14 +20,14 @@ Which APK to use:
 | `app/build/outputs/apk/release/app-release.apk` | Built when `keystore.properties` exists; already signed. |
 | `app/build/outputs/apk/release/app-release-unsigned.apk` | Must be signed before installing. |
 | [GitHub Releases](https://github.com/sshedbalkar/lector-san/releases) | Signed release APK for everyone ([below](#easiest--download-from-github-releases)). |
-| F-Droid | Not available: Lector - San is not published there (F-Droid has the original **Lector**, a different app). |
+| F-Droid | Not available: Oduga is not published there (F-Droid has the original **Lector**, a different app). |
 
 ## Easiest — download from GitHub Releases
 
 For friends and anyone who doesn't build the app:
 
 1. On the phone, open **https://github.com/sshedbalkar/lector-san/releases/latest**.
-2. Under *Assets*, tap `lector-san-X.Y.Z.apk`.
+2. Under *Assets*, tap `oduga-X.Y.Z.apk` (`lector-san-X.Y.Z.apk` up to 0.9.1).
 3. Open the download. The first time, Android asks to allow installs from the browser (or file
    manager): allow it, go back, tap *Install*. Play Protect may say it doesn't recognise the app;
    choose *Install anyway* (or *More details → Install anyway*).
@@ -53,7 +53,7 @@ Optional check of the download: compare its SHA-256 with the `.sha256` file next
    ~/Android/Sdk/platform-tools/adb install -r app/build/outputs/apk/debug/app-debug.apk
    ```
    `-r` replaces an existing install and keeps its data (same signing key only).
-6. Launch *Lector - San* from the app drawer, or:
+6. Launch *Oduga* from the app drawer, or:
    ```bash
    ~/Android/Sdk/platform-tools/adb shell monkey -p io.github.sshedbalkar.lectorsan.debug 1   # debug build
    ~/Android/Sdk/platform-tools/adb shell monkey -p io.github.sshedbalkar.lectorsan 1         # release build
@@ -110,9 +110,9 @@ For a quick test you can sign with the debug key instead:
 
 ## After installing
 
-1. Open Lector - San. If it says *No speech engine found*, tap *Install voice data* or install a TTS app, then reopen Lector - San.
+1. Open Oduga. If it says *No speech engine found*, tap *Install voice data* or install a TTS app, then reopen Oduga.
 2. Pick a voice under *Voice* (only installed offline voices are listed).
-3. Lector - San shows no permission prompts. Files and folders are opened through the system picker. Its only
+3. Oduga shows no permission prompts. Files and folders are opened through the system picker. Its only
    permissions (granted at install) let it keep reading aloud with the screen off.
 
 ## Updating and uninstalling

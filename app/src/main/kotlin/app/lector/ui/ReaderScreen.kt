@@ -112,6 +112,7 @@ import app.lector.R
 import app.lector.ReaderUiState
 import app.lector.ReaderViewModel
 import app.lector.Screen
+import app.lector.core.ReadingClock
 import app.lector.core.Sentence
 import app.lector.core.Timeline
 import app.lector.data.LibraryEntry
@@ -178,6 +179,7 @@ fun ReaderScreen(viewModel: ReaderViewModel) {
                 when (state.screen) {
                     Screen.READER -> ReaderHeader(
                         title = state.title ?: PASTED_TITLE,
+                        readingClock = state.readingClock,
                         onHome = viewModel::showHome,
                         onSettings = { showSettings = true },
                     )
@@ -187,7 +189,7 @@ fun ReaderScreen(viewModel: ReaderViewModel) {
                         }
                         SettingsButton { showSettings = true }
                     }
-                    Screen.HOME -> ScreenHeader(remember { greeting() }) {
+                    Screen.HOME -> ScreenHeader(stringResource(R.string.app_title), maxLines = 2) {
                         SettingsButton { showSettings = true }
                     }
                 }
@@ -277,17 +279,17 @@ fun ReaderScreen(viewModel: ReaderViewModel) {
     }
 }
 
+// ── Reader ────────────────────────────────────────────────────────────────────
+
 private fun greeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
     in 5..11 -> "Good morning"
     in 12..17 -> "Good afternoon"
     else -> "Good evening"
 }
 
-// ── Reader ────────────────────────────────────────────────────────────────────
-
-/** Now-playing header: down arrow back to Home, "Now reading" + title, Settings. */
+/** Now-playing header: down arrow back to Home, "Now reading" + title, reading time, Settings. */
 @Composable
-private fun ReaderHeader(title: String, onHome: () -> Unit, onSettings: () -> Unit) {
+private fun ReaderHeader(title: String, readingClock: ReadingClock, onHome: () -> Unit, onSettings: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -299,6 +301,7 @@ private fun ReaderHeader(title: String, onHome: () -> Unit, onSettings: () -> Un
             Text("NOW READING", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        ReadingTimer(readingClock, Modifier.padding(start = 8.dp))
         SettingsButton(onSettings)
     }
 }
@@ -474,7 +477,7 @@ private const val PROGRESS_STEP = 64
  * Below this screen height (landscape phones) the reader controls use two rows instead of
  * four, so the page keeps room for more than a few lines.
  */
-private const val COMPACT_CONTROLS_HEIGHT_DP = 480
+internal const val COMPACT_CONTROLS_HEIGHT_DP = 480
 
 @Composable
 private fun ReaderControls(
@@ -899,6 +902,18 @@ private fun HomeScreen(
                 NoEngineNotice()
                 Spacer(Modifier.height(16.dp))
             }
+            // Greeting, with the session's reading time on the same line (D-045).
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    remember { greeting() },
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                ReadingTimer(state.readingClock, Modifier.padding(start = 12.dp))
+            }
+            Spacer(Modifier.height(4.dp))
             Text(
                 "What shall I read to you?",
                 style = MaterialTheme.typography.bodyMedium,

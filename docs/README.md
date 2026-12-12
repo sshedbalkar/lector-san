@@ -1,11 +1,11 @@
-# Lector - San documentation
+# Oduga documentation
 
-Human-oriented documentation for the Lector - San project. For a fast, AI-oriented map of the code,
+Human-oriented documentation for the Oduga project. For a fast, AI-oriented map of the code,
 see [`../context/`](../context/README.md). The source code is always the source of truth.
 
 | Document | Contents |
 |---|---|
-| [project-overview.md](project-overview.md) | What Lector - San is, who it's for, principles, scope, feature list, version history |
+| [project-overview.md](project-overview.md) | What Oduga is, who it's for, principles, scope, feature list, version history |
 | [technical-approach.md](technical-approach.md) | Architecture, modules, text pipeline, speech engine, persistence, UI, threading |
 | [standards.md](standards.md) | Coding standards and conventions (Kotlin, Compose, comments, privacy, dependencies, tests) |
 | [processes.md](processes.md) | Development workflow, commits, issues, releases on GitHub, documentation upkeep |

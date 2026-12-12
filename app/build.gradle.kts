@@ -15,8 +15,9 @@ val keystoreProps = Properties().apply {
     if (keystorePropsFile.exists()) keystorePropsFile.inputStream().use { load(it) }
 }
 
-// User-visible app name, defined once in gradle.properties (lector.appName).
-val appName: String = providers.gradleProperty("lector.appName").get()
+// User-visible app name and tagline, defined once in gradle.properties (app.name, app.tagline).
+val appName: String = providers.gradleProperty("app.name").get()
+val appTagline: String = providers.gradleProperty("app.tagline").get()
 
 android {
     namespace = "app.lector"
@@ -28,6 +29,15 @@ android {
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
+    }
+
+    // PdfBox-Android pulls in BouncyCastle (encrypted PDFs). R8 strips every BouncyCastle class
+    // this app doesn't use (all of them, today), but not its data files: ~4 MB of post-quantum
+    // tables (pqc/…/sike, picnic) and X.509 messages that nothing can load (D-046).
+    packaging {
+        resources {
+            excludes += "org/bouncycastle/**"
+        }
     }
 
     signingConfigs {
@@ -42,16 +52,17 @@ android {
     }
 
     defaultConfig {
-        // Lector - San's own id (D-038), so it installs next to the original Lector.
+        // The app's own id (D-038; set while it was named Lector - San), so it installs next to the original Lector.
         // Code namespace stays app.lector. Permanent from v0.7.0: changing it again makes
         // a separate app, and updates from GitHub Releases stop reaching existing installs.
         applicationId = "io.github.sshedbalkar.lectorsan"
         minSdk = 26
         targetSdk = 35
-        versionCode = 25
-        versionName = "0.9.1"
+        versionCode = 26
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resValue("string", "app_name", appName)
+        resValue("string", "app_title", "$appName - $appTagline")
     }
 
     buildTypes {

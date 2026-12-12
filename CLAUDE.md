@@ -18,7 +18,7 @@ with the code, trust the code and fix the note.
 
 ## Project in one line
 
-Lector - San — a modified version of Lector (by QuantEmber): a GPL-3.0, offline, no-network Android
+Oduga (formerly Lector - San) — a modified version of Lector (by QuantEmber): a GPL-3.0, offline, no-network Android
 text-to-speech reader (Kotlin, Jetpack Compose),
 with a pure-Kotlin `:core` module (text extraction + sentence segmentation) and an `:app` module
 (SAF import, PDF, library, system TTS, UI). Distributed as signed APKs on GitHub Releases (D-039); builds stay reproducible.
