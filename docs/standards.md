@@ -41,7 +41,7 @@ history are recorded in [`context/decisions.md`](../context/decisions.md).
 
 - Material 3 components; theme colors and typography from `MaterialTheme` (no hard-coded colors in screens).
 - Lazy list items always have **unique, stable keys**.
-- Never hard-code the app name in user-visible text; use `R.string.app_name` (from `lector.appName`).
+- Never hard-code the app name in user-visible text; use `R.string.app_name` / `R.string.app_title` (from `app.name`, `app.tagline`).
 - State shown only by colour must also have a non-colour cue (e.g. ✓ on selected sort chip).
 - Keep reading-friendly document text: generous leading, sizes from the Text size setting, and sentences
   that differ only in colour (never size or weight) so pagination stays exact.
@@ -71,5 +71,5 @@ history are recorded in [`context/decisions.md`](../context/decisions.md).
 
 - Imperative or descriptive summary line; area prefix where helpful (`Text cleanup: …`, `Library …`,
   `Comments: …`, `fdroid: …`).
-- Release commits: `Lector - San vX.Y.Z — <summary> (versionCode N)`.
+- Release commits: `Oduga vX.Y.Z — <summary> (versionCode N)`.
 - Mention issue numbers being fixed (`(#4, #7, #9)`).

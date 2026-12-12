@@ -9,6 +9,8 @@
 | `MarkdownText.kt` | Markdown → speakable text. |
 | `Segmenter.kt` | Text → `Document`. |
 | `SpeechTimeline.kt` | Estimated listening time; `skip(...)` → target sentence (D-022); `timeline(doc, rate)` → `Timeline` (start times, total, `sentenceAt(ms)`) for progress bars (D-023). |
+| `ResumeRemap.kt` | Carry a saved sentence index from an older extraction to the current one: align from the end, equal or old-ends-with-new (whitespace-insensitive) pairs; dropped → next survivor; < 80 % matched → keep index. Linear (D-047). |
+| `ReadingClock.kt` | Session reading time: accumulated ms + `runningSince`; `runningIf(playing, now)`, `elapsedAt(now)`; `format` `00:00` → `1:00:00` → `1d 00:00:00`, `describe` (spoken) (D-045). |
 | `ReadingCadence.kt` | Pause after sentence: 180 ms / 550 ms at paragraph end, ÷ rate (clamped 0.5–4). `scaled(factor)` for the pause setting. |
 
 ## TextExtractor
@@ -18,7 +20,7 @@
 - `decodeText`: BOM order UTF-32BE, UTF-32LE, UTF-8, UTF-16BE, UTF-16LE, else UTF-8. UTF-32LE before UTF-16LE (shared prefix). Must agree with `looksLikeText` (D-008).
 - `looksLikeText`: BOM → yes; NUL in first 4 KB → no; < 5 % C0 controls.
 - EPUB: in-memory unzip → `container.xml` → OPF → spine order → `htmlToText` per chapter. Hrefs resolved against OPF dir, `..` normalised, `#` stripped.
-- `htmlToText`: drop script/style, footnote markers (#4), block tags → newlines, strip tags, `decodeEntities`, collapse spaces.
+- `htmlToText`: drop script/style, page `<title>` (bounded; EPUB chapters repeated it, D-047), footnote markers (#4), block tags → newlines, strip tags, `decodeEntities`, collapse spaces.
 - `decodeEntities`: single pass (#7); any valid numeric ref; small named table; unknown kept.
 - `normalizeSpaces`: tab, VT, FF, Unicode space separators (not NBSP) → space, 1:1 (offsets kept). Applied to every document before segmenting (`ReadingSession.loadText`): tab-separated PDFs rendered words joined (D-036).
 - Regexes bounded (D-009).

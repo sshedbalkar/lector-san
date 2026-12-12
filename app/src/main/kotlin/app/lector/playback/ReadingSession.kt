@@ -3,10 +3,13 @@ package app.lector.playback
 import android.app.Application
 import android.content.Context
 import android.net.Uri
+import android.os.SystemClock
 import app.lector.Loading
 import app.lector.R
 import app.lector.core.Document
 import app.lector.core.ReadingCadence
+import app.lector.core.ReadingClock
+import app.lector.core.ResumeRemap
 import app.lector.core.Segmenter
 import app.lector.core.SpeechTimeline
 import app.lector.core.TextExtractor
@@ -58,6 +61,8 @@ data class SessionState(
     val isPlaying: Boolean = false,
     /** Paused by a call, alarm, timer or navigation prompt; reading resumes when it ends. */
     val interrupted: Boolean = false,
+    /** Time read aloud since the process started; runs only while [isPlaying] (D-045). */
+    val readingClock: ReadingClock = ReadingClock(),
     val currentSentence: Int = 0,
     val wordStart: Int = -1,
     val wordEnd: Int = -1,
@@ -138,7 +143,11 @@ class ReadingSession private constructor(private val app: Application) : MediaCo
         applyPauses(_state.value.settings)
         scope.launch { _state.map(::mediaSnapshot).distinctUntilChanged().collect(media::update) }
         scope.launch { engine.status.collect { s -> _state.update { it.copy(engineStatus = s) } } }
-        scope.launch { engine.speaking.collect { p -> _state.update { it.copy(isPlaying = p) } } }
+        scope.launch {
+            engine.speaking.collect { p ->
+                _state.update { it.copy(isPlaying = p, readingClock = it.readingClock.runningIf(p, SystemClock.elapsedRealtime())) }
+            }
+        }
         scope.launch {
             engine.interrupted.collect { i ->
                 _state.update { it.copy(interrupted = i) }
@@ -209,11 +218,37 @@ class ReadingSession private constructor(private val app: Application) : MediaCo
                     val key = uri.toString()
                     importer.rememberFile(uri) // survive reboot in Recents
                     library.markOpened(key, doc.title, doc.format, System.currentTimeMillis())
-                    loadText(doc.text, doc.title, key, startSentence = library.resumeFor(key))
+                    loadText(doc.text, doc.title, key, startSentence = resumeSentence(uri, key, doc.format, doc.text))
                     if (play) playWhenReady()
                 }
             }
         }
+    }
+
+    /**
+     * Where to start [text]. A position saved before 1.0.0 counted EPUB/HTML page `<title>`s
+     * as sentences (D-047), so it would resume ahead by one sentence per chapter read; the
+     * first open after the update finds the same sentence in the current text, once.
+     */
+    private suspend fun resumeSentence(uri: Uri, key: String, format: String, text: String): Int {
+        val saved = library.resumeFor(key)
+        if (!library.resumeNeedsRemap(key)) return saved
+        if (saved > 0 && TextExtractor.readsHtml("file.$format")) {
+            setLoadingMessage("Finding your place…", null)
+            val legacy = importer.legacyText(uri) ?: return saved // unreadable: try again next open
+            val moved = withContext(Dispatchers.Default) {
+                ResumeRemap.remap(
+                    segmenter.segment(TextExtractor.normalizeSpaces(legacy)),
+                    segmenter.segment(TextExtractor.normalizeSpaces(text)),
+                    saved,
+                )
+            }
+            library.saveResume(key, moved)
+            library.markResumeCurrent(key)
+            return moved
+        }
+        library.markResumeCurrent(key)
+        return saved
     }
 
     /** Split [text] into sentences and make it the open document. */

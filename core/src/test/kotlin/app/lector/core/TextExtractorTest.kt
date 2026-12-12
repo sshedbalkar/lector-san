@@ -109,6 +109,38 @@ class TextExtractorTest {
         assertTrue(text.contains("Nested chapter."))
     }
 
+    @Test
+    fun `epub chapter heading is read once, not again from the page title`() {
+        val chapter = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <html xmlns="http://www.w3.org/1999/xhtml"><head><title>Chapter One</title>
+            <link rel="stylesheet" href="s.css"/></head>
+            <body><h1>Chapter One</h1><p>The body.</p></body></html>
+        """.trimIndent()
+        val epub = buildEpub(spine = listOf("c1"), chapters = mapOf("c1" to ("c1.xhtml" to chapter)))
+        val text = TextExtractor.extract("book.epub", epub)
+        assertEquals(1, Regex("Chapter One").findAll(text).count())
+        assertTrue(text.contains("The body."))
+    }
+
+    @Test
+    fun `html page title is not read, headings and similar tags are`() {
+        val html = "<html><head><title lang=\"en\">Site name | Page</title></head><body>" +
+            "<titlepage>Kept text.</titlepage><svg><title>Icon</title></svg><h2>Heading.</h2></body></html>"
+        val text = TextExtractor.htmlToText(html)
+        assertFalse(text.contains("Site name"))
+        assertFalse(text.contains("Icon"))
+        assertTrue(text.contains("Kept text."))
+        assertTrue(text.contains("Heading."))
+    }
+
+    @Test
+    fun `an unclosed or oversized title is left alone rather than eating the chapter`() {
+        assertTrue(TextExtractor.htmlToText("<title>Never closed<p>Body text.</p>").contains("Body text."))
+        val long = "<title>" + "x".repeat(3_000) + "</title><p>After.</p>"
+        assertTrue(TextExtractor.htmlToText(long).contains("After."))
+    }
+
     // Builds a minimal valid-enough EPUB zip in memory.
     private fun buildEpub(
         spine: List<String>,

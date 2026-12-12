@@ -17,12 +17,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
@@ -49,6 +52,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -70,10 +74,11 @@ private val Dim = Color.White.copy(alpha = 0.7f)
 private const val SENTENCE_MAX_LINES = 6
 
 /**
- * Full player shown over the lock screen while Lector is reading (Spotify-style): generated
- * cover, title, page, the sentence being read, an estimated progress bar, Back / Play-Pause /
+ * Full player shown over the lock screen while the app is reading (Spotify-style): generated
+ * cover, title, page · % read and reading time, the sentence being read, an estimated progress bar, Back / Play-Pause /
  * Next and the six time skips. Only this screen is reachable while locked; [onUnlock] asks
- * the system to unlock before the rest of the app appears.
+ * the system to unlock before the rest of the app appears. On a short screen (a phone on its
+ * side) the cover goes and the skips flank Back / Play / Next in one row, as in the reader.
  */
 @Composable
 fun LockScreenPlayer(viewModel: ReaderViewModel, onUnlock: () -> Unit) {
@@ -104,6 +109,40 @@ fun LockScreenPlayer(viewModel: ReaderViewModel, onUnlock: () -> Unit) {
         it.startOf(state.currentSentence) + into
     } ?: 0L
     var dragging by remember { mutableStateOf<Float?>(null) }
+    val compact = LocalConfiguration.current.screenHeightDp < COMPACT_CONTROLS_HEIGHT_DP
+
+    @Composable
+    fun skip(seconds: Int, label: String, description: String, modifier: Modifier) {
+        OutlinedButton(
+            onClick = { viewModel.skipSeconds(seconds) },
+            enabled = if (seconds < 0) state.currentSentence > 0 else state.currentSentence < last,
+            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 8.dp),
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.45f)),
+            colors = ButtonDefaults.outlinedButtonColors(
+                contentColor = Color.White,
+                disabledContentColor = Color.White.copy(alpha = 0.3f),
+            ),
+            modifier = modifier.semantics { contentDescription = description },
+        ) { Text(label, maxLines = 1, style = MaterialTheme.typography.labelLarge) }
+    }
+
+    @Composable
+    fun transport() {
+        RoundIcon(R.drawable.ic_page_back, "Back", enabled = state.currentSentence > 0, onClick = viewModel::pageBack)
+        IconButton(
+            onClick = viewModel::playPause,
+            enabled = state.engineReady,
+            colors = IconButtonDefaults.iconButtonColors(containerColor = Color.White, contentColor = Color.Black),
+            modifier = Modifier.size(if (compact) 64.dp else 72.dp).clip(CircleShape),
+        ) {
+            Icon(
+                painterResource(if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
+                contentDescription = if (state.isPlaying) "Pause" else "Play",
+                modifier = Modifier.size(36.dp),
+            )
+        }
+        RoundIcon(R.drawable.ic_page_next, "Next", enabled = state.currentSentence < last, onClick = viewModel::pageNext)
+    }
 
     Box(
         Modifier
@@ -115,7 +154,9 @@ fun LockScreenPlayer(viewModel: ReaderViewModel, onUnlock: () -> Unit) {
                 .fillMaxSize()
                 .systemBarsPadding()
                 .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
-                .padding(horizontal = 24.dp, vertical = 12.dp),
+                .padding(horizontal = 24.dp, vertical = 12.dp)
+                // Fallback for screens shorter still: scroll rather than clip the controls.
+                .then(if (compact) Modifier.verticalScroll(rememberScrollState()) else Modifier),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -128,15 +169,17 @@ fun LockScreenPlayer(viewModel: ReaderViewModel, onUnlock: () -> Unit) {
             }
 
             // Cover: square, as large as both the width and the remaining height allow.
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-                Image(
-                    bitmap = cover,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .size(minOf(maxWidth, maxHeight))
-                        .shadow(16.dp, RoundedCornerShape(8.dp))
-                        .clip(RoundedCornerShape(8.dp)),
-                )
+            if (!compact) {
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+                    Image(
+                        bitmap = cover,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(minOf(maxWidth, maxHeight))
+                            .shadow(16.dp, RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(8.dp)),
+                    )
+                }
             }
 
             Column(Modifier.fillMaxWidth()) {
@@ -144,8 +187,22 @@ fun LockScreenPlayer(viewModel: ReaderViewModel, onUnlock: () -> Unit) {
                     title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
+                // Page · % read (same rule as the reader, D-040), and the session's reading time (D-045).
                 val page = if (state.pages.isNotEmpty()) "Page ${state.pageIndex + 1} of ${state.pages.size}" else appName
-                Text(page, color = Dim, fontSize = 15.sp, maxLines = 1)
+                val percent = progressPercent(timeline, state.currentSentence, sentenceCount = doc?.sentences?.size ?: 0)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (percent != null) "$page · $percent% read" else page,
+                        color = Dim, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    ReadingTimer(
+                        state.readingClock,
+                        Modifier.padding(start = 12.dp),
+                        color = Dim,
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp),
+                    )
+                }
             }
 
             // The sentence being read — Lector's equivalent of Spotify's lyrics card.
@@ -153,7 +210,7 @@ fun LockScreenPlayer(viewModel: ReaderViewModel, onUnlock: () -> Unit) {
                 Text(
                     sentence.text,
                     color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, lineHeight = 24.sp,
-                    maxLines = SENTENCE_MAX_LINES, overflow = TextOverflow.Ellipsis,
+                    maxLines = if (compact) 2 else SENTENCE_MAX_LINES, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 14.dp)
@@ -177,40 +234,27 @@ fun LockScreenPlayer(viewModel: ReaderViewModel, onUnlock: () -> Unit) {
                 Text("-" + formatTime(total - shown), color = Dim, fontSize = 12.sp)
             }
 
-            Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RoundIcon(R.drawable.ic_page_back, "Back", enabled = state.currentSentence > 0, onClick = viewModel::pageBack)
-                IconButton(
-                    onClick = viewModel::playPause,
-                    enabled = state.engineReady,
-                    colors = IconButtonDefaults.iconButtonColors(containerColor = Color.White, contentColor = Color.Black),
-                    modifier = Modifier.size(72.dp).clip(CircleShape),
-                ) {
-                    Icon(
-                        painterResource(if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
-                        contentDescription = if (state.isPlaying) "Pause" else "Play",
-                        modifier = Modifier.size(36.dp),
-                    )
+            if (compact) {
+                // −1m −10s −5s · Back Play Next · +5s +10s +1m
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
+                        TIME_SKIPS.filter { it.first < 0 }.forEach { (s, l, d) -> skip(s, l, d, Modifier.weight(1f)) }
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    transport()
+                    Spacer(Modifier.width(12.dp))
+                    Row(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
+                        TIME_SKIPS.filter { it.first > 0 }.forEach { (s, l, d) -> skip(s, l, d, Modifier.weight(1f)) }
+                    }
                 }
-                RoundIcon(R.drawable.ic_page_next, "Next", enabled = state.currentSentence < last, onClick = viewModel::pageNext)
-            }
-
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(6.dp)) {
-                TIME_SKIPS.forEach { (seconds, label, description) ->
-                    OutlinedButton(
-                        onClick = { viewModel.skipSeconds(seconds) },
-                        enabled = if (seconds < 0) state.currentSentence > 0 else state.currentSentence < last,
-                        contentPadding = PaddingValues(horizontal = 0.dp, vertical = 8.dp),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.45f)),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = Color.White,
-                            disabledContentColor = Color.White.copy(alpha = 0.3f),
-                        ),
-                        modifier = Modifier.weight(1f).semantics { contentDescription = description },
-                    ) { Text(label, maxLines = 1, style = MaterialTheme.typography.labelLarge) }
+            } else {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) { transport() }
+                Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(6.dp)) {
+                    TIME_SKIPS.forEach { (s, l, d) -> skip(s, l, d, Modifier.weight(1f)) }
                 }
             }
             Spacer(Modifier.height(8.dp))

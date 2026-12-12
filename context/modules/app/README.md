@@ -18,11 +18,11 @@
 ## Manifest
 
 - Only `<uses-permission>`: the two foreground-service ones (D-033); androidx.core's merged receiver permission is stripped with `tools:node="remove"` (D-026). `PlaybackService` declared `mediaPlayback`.
-- `android:label="@string/app_name"` (generated from `lector.appName`, D-027).
+- `android:label="@string/app_name"` (generated from `app.name`, D-044).
 - `MediaActionReceiver`, `exported=false` (D-023). `LectorMediaService` exported for Android Auto, callers checked in code; car meta-data `automotive_app_desc.xml` (D-042).
 - `<queries>` `TTS_SERVICE`: required on Android 11+, else silent.
 - `allowBackup="false"` + `data_extraction_rules.xml` (D-004).
 
 ## Resources
 
-Vector adaptive + monochrome icon; `Theme.Lector` base theme (styling is Compose); `data_extraction_rules.xml`; `automotive_app_desc.xml`. No `strings.xml`: UI strings inline, English only; `app_name` is generated from `lector.appName` (D-027).
+Vector adaptive + monochrome icon; `Theme.Lector` base theme (styling is Compose); `data_extraction_rules.xml`; `automotive_app_desc.xml`. No `strings.xml`: UI strings inline, English only; `app_name` and `app_title` are generated from `app.name` + `app.tagline` (D-044).

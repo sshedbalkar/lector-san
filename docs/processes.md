@@ -55,7 +55,7 @@ commits, comments and test names (e.g. `TextCleanupTest` covers #4, #7, #9).
 4. Update `README.md` / `PRIVACY_POLICY.md` if behaviour relevant to them changed (bump the policy's
    "Last updated" date when its content changes).
 5. Run tests and build the release: `scripts/build.sh test release`.
-6. Commit (through a pull request): `Lector - San vX.Y.Z — <summary> (versionCode N)`; merge it.
+6. Commit (through a pull request): `Oduga vX.Y.Z — <summary> (versionCode N)`; merge it.
 7. **Tag** the merged commit on `master` and push the tag:
    ```bash
    git checkout master && git pull --ff-only
@@ -63,7 +63,7 @@ commits, comments and test names (e.g. `TextCleanupTest` covers #4, #7, #9).
    ```
    The [release workflow](build.md#releases-on-github) builds, signs and publishes the release
    (needs the one-time signing setup). `gh run watch` follows it.
-8. Check the release page has `lector-san-X.Y.Z.apk` and the notes; install it over the previous release
+8. Check the release page has `oduga-X.Y.Z.apk` and the notes; install it over the previous release
    on a phone to confirm the update keeps the library.
 
 A failed run publishes nothing: fix the cause, then move the tag
@@ -71,7 +71,7 @@ A failed run publishes nothing: fix the cause, then move the tag
 build environment (see [build.md](build.md#reproducibility)).
 
 The `fdroid/io.github.quantember.lector.yml` file is a reference copy of the original Lector's F-Droid
-recipe; Lector - San is not on F-Droid.
+recipe; Oduga is not on F-Droid.
 
 ## Adding a dependency
 

@@ -88,7 +88,7 @@ Two layers, plus a foreground service while playing:
    skips. *Unlock* asks the system to unlock (`requestDismissKeyguard`) before the full app returns.
 
 Headset and Bluetooth buttons need one more step: Android routes them to the app it sees playing audio, and
-speech is played by the TTS engine's process, not Lector - San's. While reading, Lector - San therefore loops a silent
+speech is played by the TTS engine's process, not Oduga's. While reading, Oduga therefore loops a silent
 `AudioTrack` in its own process (`MediaButtonAnchor`), which makes it the media-button target; it stops with
 playback.
 

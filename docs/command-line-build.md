@@ -1,6 +1,6 @@
 # Building from the command line
 
-Step-by-step guide to building Lector - San APKs from a terminal, with no IDE. For toolchain versions,
+Step-by-step guide to building Oduga APKs from a terminal, with no IDE. For toolchain versions,
 signing, reproducibility and shrinking details, see [build.md](build.md).
 
 ## Quick start (Linux x86_64)
@@ -106,14 +106,16 @@ Backslashes in `local.properties` must be doubled (or use forward slashes).
 
 ## 5. App name
 
-The user-visible name ("Lector - San") is set once, in `gradle.properties`:
+The user-visible name ("Oduga") and tagline are set once, in `gradle.properties`:
 
 ```properties
-lector.appName=Lector - San
+app.name=Oduga
+app.tagline=Your offline Reader
 ```
 
-It becomes `@string/app_name` for every build type. Override for a single build with
-`./gradlew :app:assembleDebug "-Plector.appName=Other Name"`.
+They become `@string/app_name` ("Oduga": launcher, notifications, lock screen, Android Auto) and
+`@string/app_title` ("Oduga - Your offline Reader": Home screen, Settings → About) for every build
+type. Override for a single build with `./gradlew :app:assembleDebug "-Papp.name=Other Name"`.
 
 ## 6. Outputs
 

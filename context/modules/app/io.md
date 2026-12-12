@@ -7,7 +7,7 @@
 SAF only (D-001). Types: `ImportedDoc(title, text, format)`, `LibraryItem(name, uri)`, `ImportResult.Ok | Failed(userMessage)`.
 
 `import(uri, onProgress)` (IO; D-036):
-0. Text cache hit (key = URI, version `v1|size|lastModified`; no size → no cache) → done.
+0. Text cache hit (key = URI, version `v2|size|lastModified`, `vN` = extractor output version, bump on output changes, D-047; no size → no cache) → done.
 1. Display name; advisory SIZE check.
 2. `CappedInputStream(MAX_BYTES = 40 MB)` enforces the cap (D-007).
 3. pdf → `PdfExtractor`; known ext → `TextExtractor.extract`; else `looksLikeText` → `decodeText`.

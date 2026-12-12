@@ -64,7 +64,7 @@ the debug app's library and positions; the release app is untouched.
 Pushing a tag `vX.Y.Z` runs [`.github/workflows/release.yml`](../.github/workflows/release.yml)
 (D-039). It checks the tag matches `versionName` and that `changelogs/<versionCode>.txt` exists, runs
 the tests, builds the signed release APK, verifies the signature, and publishes a release with
-`lector-san-X.Y.Z.apk`, its `.sha256`, and the changelog as the notes. Without the signing secrets it
+`oduga-X.Y.Z.apk`, its `.sha256`, and the changelog as the notes. Without the signing secrets it
 fails instead of publishing an unsigned APK.
 
 ### One-time setup: the release key

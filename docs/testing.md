@@ -12,8 +12,9 @@ search/sort in `LibraryView`), so it can be unit-tested too.
 | Suite | Module | What it checks |
 |---|---|---|
 | `SegmenterTest` | `:core` | Exact offsets, abbreviation handling, conditional merges, hard split under the TTS limit, paragraph detection, empty input, cadence scaling |
-| `TextExtractorTest` | `:core` | Extension detection, HTML and RTF stripping, binary sniffing, EPUB spine order and relative paths (EPUBs built in-memory), tab/odd-space normalisation (linear, offsets kept) |
+| `TextExtractorTest` | `:core` | Extension detection, HTML and RTF stripping, binary sniffing, EPUB spine order and relative paths (EPUBs built in-memory), page `<title>` not read (D-047), tab/odd-space normalisation (linear, offsets kept) |
 | `SpeechTimelineTest` | `:core` | Time-skip estimation: direction, nearest sentence start, minimum one-sentence move, clamping, speed scaling |
+| `ResumeRemapTest` | `:core` | Saved positions from before D-047 land on the same sentence (titles dropped, separate or fused with the next line); 200,000-sentence book in < 3 s |
 | `TextCleanupTest` | `:core` | Entity decoding (#7), footnote-marker removal (#4), Markdown stripping (#9), linear-time guards with timeouts |
 | `AppSettingsTest` | `:app` | Settings defaults, save/load round trip, corrupt values fall back per field |
 | `LibraryViewTest` | `:app` | All sort orders, accent/case-insensitive multi-word search, sort persistence round trip |
@@ -34,6 +35,7 @@ search/sort in `LibraryView`), so it can be unit-tested too.
 Run on a real device or emulator with a TTS engine installed (and once with none, to see the notice).
 
 - [ ] Open TXT, Markdown, EPUB, PDF (text and scanned), HTML, RTF, a UTF-16 file, and an unknown-extension text file.
+      EPUB chapter headings are read once (not repeated from the chapter's page title).
 - [ ] A > 40 MB file shows the size message, not a crash.
 - [ ] Opening a long PDF shows the loading dialog (page N of M, %, Cancel) within a second; Cancel returns to the
       previous screen and stops the work; reopening it skips the page-by-page step (cached); "Preparing pages"
@@ -52,21 +54,27 @@ Run on a real device or emulator with a TTS engine installed (and once with none
       within a sentence ("Switching to …" → "Now reading in …"); while paused the pill says when it will be heard;
       Default (system) switches back too. The voice list opens with the current voice in the middle.
 - [ ] Sleep timer stops playback.
+- [ ] Reading timer: 00:00 on a fresh app start (Home greeting row); counts while reading (Home, reader header, lock
+      player show the same value); holds while paused or during a call/alarm; carries on across documents; past an
+      hour shows 1:00:00. Force-stop the app → 00:00 again.
 - [ ] Settings (gear): each option applies immediately and survives an app restart; theme System/Light/Dark;
       text size re-paginates; pause length changes the time estimates; voice list opens.
 - [ ] Android Auto (car or Desktop Head Unit; sideloaded build needs Android Auto developer setting "Unknown sources"):
       app listed; Recent and Library tabs; pick a book with the phone app closed → it opens (buffering) and reads;
-      play/pause, Back/Next, ±10 s, seek; voice "play <title> on Lector - San"; Play with nothing open resumes the
+      play/pause, Back/Next, ±10 s, seek; voice "play <title> on Oduga"; Play with nothing open resumes the
       latest book; privacy mode → only "Continue reading", Now Playing says "Reading aloud".
 - [ ] Back out of the app while reading → reading continues; notification controls still work.
 - [ ] Privacy mode on → lock-screen player and system card show "Reading aloud", neutral cover, no sentence.
 - [ ] Lock-screen player off → locking while reading shows the normal lock screen (system card only).
+- [ ] Landscape (rotation locked sideways): reader, Home, Library, Settings fit; lock-screen player shows every
+      control (no cover; skips beside Play).
+- [ ] Upgrade from ≤ 0.9.1 with an EPUB part-read: first open resumes at the same sentence (D-047).
 - [ ] Keep screen on: off → screen times out while reading; on → stays awake; also after a lock-screen round trip.
-- [ ] Lock the phone while reading aloud → Lector - San's lock-screen player appears on wake; every button works; pausing
-      keeps it; *Unlock* asks for the PIN/biometric and returns to the reader.
+- [ ] Lock the phone while reading aloud → Oduga's lock-screen player appears on wake, with "Page N of M · P% read"
+      and the reading timer under the title; every button works; pausing keeps it (timer stops); *Unlock* asks for the PIN/biometric and returns to the reader.
 - [ ] Lock while paused or outside the reader → normal lock screen with the system media player (title, cover,
       play/pause, Back/Next, ±10 s, seek bar).
-- [ ] While another media app was last used: start Lector - San, then headset/Bluetooth play/pause pauses and resumes Lector - San.
+- [ ] While another media app was last used: start Oduga, then headset/Bluetooth play/pause pauses and resumes Oduga.
 - [ ] Small screen (e.g. `adb shell wm size 720x1280; wm density 320`) and light mode: reader controls and
       lock-screen player fit; long titles end with “…”. First note the "Override" lines from `adb shell wm size`
       and `adb shell wm density`. Restore them afterwards with `adb shell wm size <W>x<H>; wm density <DPI>`;
@@ -80,7 +88,7 @@ Run on a real device or emulator with a TTS engine installed (and once with none
       foreground service (`dumpsys activity services <package>` empty) but keeps the paused controls.
 - [ ] Incoming call / other audio app → playback stops; unplugging headphones stops playback.
 - [ ] Rotate during playback → position kept. Kill app → reopen document resumes at saved sentence.
-- [ ] Share text from another app and use the text-selection "Lector - San" action.
+- [ ] Share text from another app and use the text-selection "Oduga" action.
 - [ ] Large book (thousands of sentences, e.g. a ~1000-page PDF): opening shows "Preparing pages…" without
       freezing or an ANR; paging and seeking stay responsive.
 - [ ] Home: Recent fills the space between the header and the paste box at any number of entries (0, 1, many → scrolls); paste box sits at the bottom; on a short/landscape window the page scrolls instead; typing in the paste box keeps it visible above the keyboard.

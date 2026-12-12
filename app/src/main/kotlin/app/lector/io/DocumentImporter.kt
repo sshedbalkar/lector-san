@@ -60,7 +60,10 @@ class DocumentImporter(context: Context) {
         val cacheKey = uri.toString()
         // Size + modification time identify this version of the file; without a size the
         // cache could not notice an edit, so it is not used.
-        val version = size?.let { "v1|$it|${lastModified(uri) ?: "-"}" }
+        // The leading "vN" is the extractor's output version: bump it whenever extraction
+        // changes what text a file yields, so cached books are extracted again (v2: page
+        // <title> no longer read, D-047).
+        val version = size?.let { "v2|$it|${lastModified(uri) ?: "-"}" }
         version?.let { v -> cache.get(cacheKey, v) }?.let { cached ->
             return@withContext ImportResult.Ok(ImportedDoc(name.substringBeforeLast('.'), cached, ext))
         }
@@ -199,6 +202,21 @@ class DocumentImporter(context: Context) {
     /** File name to show in the library (picker display name; falls back to the URI tail). */
     fun nameOf(uri: Uri): String =
         displayName(uri) ?: uri.lastPathSegment?.substringAfterLast('/') ?: "Document"
+
+    /**
+     * The text this app extracted from [uri] before page `<title>`s were dropped (D-047), for
+     * carrying an old resume position over. Null for formats that didn't change, or when the
+     * file can't be read.
+     */
+    suspend fun legacyText(uri: Uri): String? = withContext(Dispatchers.IO) {
+        val name = displayName(uri) ?: return@withContext null
+        if (!TextExtractor.readsHtml(name)) return@withContext null
+        runCatching {
+            appContext.contentResolver.openInputStream(uri)?.use { s ->
+                TextExtractor.extract(name, CappedInputStream(s, MAX_BYTES).readBytes(), keepPageTitle = true)
+            }
+        }.getOrNull()
+    }
 
     private fun displayName(uri: Uri): String? {
         appContext.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)

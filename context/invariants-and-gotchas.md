@@ -13,11 +13,13 @@ Others:
 - No long loops on the main thread: `yield()` in a Compose `LaunchedEffect` does not let input through (the UI dispatcher resumes it first) → ANR on big books. Move the work to `Dispatchers.Default` (D-035).
 - Foreground service only while playing (D-033): `startForegroundService` must be followed by `startForeground` even if playback already paused (else the system crashes the app); `PlaybackService` always calls it, then leaves. Notification is exempt from POST_NOTIFICATIONS (media session, D-023).
 - Show-over-lock only while reading aloud or while the lock-screen player is up; everything else stays behind the keyguard.
+- Java resources survive R8 even when their classes are stripped: after dependency bumps, check `unzip -l` of the release APK for large unreferenced files (D-046).
 - APK permissions: `aapt2 dump permissions <apk>` lists exactly `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_MEDIA_PLAYBACK` (D-033, D-026). New library manifests can merge permissions in — check after dependency bumps.
 - No `ContextCompat.registerReceiver(…, RECEIVER_NOT_EXPORTED)`: its permission is stripped (D-026).
-- Never hard-code the app name in user-visible text: `R.string.app_name` (D-027). "Lector" literals in Credits refer to the original app.
+- Never hard-code the app name or title in user-visible text: `R.string.app_name` / `app_title` (D-044). "Lector" literals in Credits refer to the original app.
 - Keep-screen-on only via `MainActivity.updateKeepScreenOn` (window flag); don't reintroduce `View.keepScreenOn`.
-- Pref keys (`lector.*`, `resume:<uri>`) are on-device schema; renaming loses user data.
+- Pref keys (`lector.*`, `resume:<uri>`, `resumeFormat:<uri>`) are on-device schema; renaming loses user data.
+- Saved positions are sentence indices: any extraction or segmentation change that adds/drops sentences shifts them. Bump `RESUME_FORMAT` and carry old positions over (`ResumeRemap`, D-047). Segmentation differs JVM vs Android (ICU breaks after a heading line; JVM fuses it with the next sentence): on-device indices can't be computed in unit tests.
 - One `ReadingSession` per process (D-042): never construct a second `SystemTtsEngine` or `MediaSession`; screens and services go through `ReadingSession.get`. Clearing the ViewModel must not stop reading.
 - `LectorMediaService` is exported: every new browse node goes through `CarBrowseTree` (privacy mode hides titles) and callers through `CarCallers`.
 

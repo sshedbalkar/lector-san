@@ -1,5 +1,6 @@
 package app.lector.ui
 
+import android.os.SystemClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -37,6 +38,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -51,11 +53,14 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -64,7 +69,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import app.lector.Loading
+import app.lector.R
 import app.lector.VoiceNotice
+import app.lector.core.ReadingClock
 import app.lector.media.CoverArt
 import kotlinx.coroutines.delay
 
@@ -109,7 +116,12 @@ internal fun CoverThumb(title: String, size: Dp, modifier: Modifier = Modifier) 
 
 /** Header for Home, Library and Settings: optional back arrow, big bold title, actions. */
 @Composable
-internal fun ScreenHeader(title: String, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {
+internal fun ScreenHeader(
+    title: String,
+    onBack: (() -> Unit)? = null,
+    maxLines: Int = 1,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -123,7 +135,7 @@ internal fun ScreenHeader(title: String, onBack: (() -> Unit)? = null, actions: 
         Text(
             title,
             style = MaterialTheme.typography.headlineSmall,
-            maxLines = 1,
+            maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
@@ -368,5 +380,38 @@ internal fun VoiceNoticePill(notice: VoiceNotice, modifier: Modifier = Modifier)
             Spacer(Modifier.width(10.dp))
             Text(text, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
+    }
+}
+
+/**
+ * Time read aloud this session (D-045): timer icon + `00:00`, growing to `1:00:00` and
+ * `1d 00:00:00`. Ticks once a second, on the second, only while [clock] runs; holds still
+ * while paused. Tabular digits, so the width doesn't jitter as it counts.
+ */
+@Composable
+internal fun ReadingTimer(
+    clock: ReadingClock,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    style: TextStyle = MaterialTheme.typography.labelLarge,
+) {
+    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+    LaunchedEffect(clock) {
+        now = SystemClock.elapsedRealtime()
+        while (clock.isRunning) {
+            delay(1000 - clock.elapsedAt(now) % 1000)
+            now = SystemClock.elapsedRealtime()
+        }
+    }
+    val elapsed = clock.elapsedAt(now)
+    Row(
+        modifier.semantics(mergeDescendants = true) {
+            contentDescription = "Reading time this session: ${ReadingClock.describe(elapsed)}"
+        },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(R.drawable.ic_timer), contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(ReadingClock.format(elapsed), style = style.copy(fontFeatureSettings = "tnum"), color = color, maxLines = 1)
     }
 }

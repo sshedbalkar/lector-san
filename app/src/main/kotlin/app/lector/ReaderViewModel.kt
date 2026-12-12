@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.lector.core.Document
+import app.lector.core.ReadingClock
 import app.lector.core.Timeline
 import app.lector.data.AppSettings
 import app.lector.data.LibraryEntry
@@ -54,6 +55,8 @@ data class ReaderUiState(
     val title: String? = null,
     val engineStatus: EngineStatus = EngineStatus.INITIALIZING,
     val isPlaying: Boolean = false,
+    /** Time read aloud this session (since the app started); paused with playback (D-045). */
+    val readingClock: ReadingClock = ReadingClock(),
     val currentSentence: Int = 0,
     val wordStart: Int = -1,
     val wordEnd: Int = -1,
@@ -138,6 +141,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         title = s.title,
         engineStatus = s.engineStatus,
         isPlaying = s.isPlaying,
+        readingClock = s.readingClock,
         currentSentence = s.currentSentence,
         wordStart = s.wordStart,
         wordEnd = s.wordEnd,

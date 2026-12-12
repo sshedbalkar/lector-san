@@ -31,18 +31,19 @@
 | Reading on in the background / screen off | `MediaSessionController` → `PlaybackService` | foreground service while playing (D-033) |
 | Play / pause | `playPause` | `SystemTtsEngine` |
 | Speed | `setSpeed` | prefs |
-| App name ("Lector - San") | `gradle.properties` `lector.appName` | `@string/app_name` (D-027) |
+| App name ("Oduga") and title ("Oduga - Your offline Reader") | `gradle.properties` `app.name`, `app.tagline` | `@string/app_name`, `@string/app_title` (D-044) |
 | Credits | Settings → Credits (original app + this version, both linked) | `SettingsScreen` `Credits`, `openUrl` (D-028, D-029) |
 | Settings (gear) | `SettingsButton` → `SettingsScreen` | `AppSettings`, `updateSettings` (D-025) |
 | Voice | Settings → `VoiceDialog` → `selectVoice` | `loadVoices`, `resolveVoice` |
 | Theme, text size, pause length | Settings | `LectorTheme(darkTheme)`, `TextSize`, `ReadingCadence.scaled` |
 | Privacy mode (lock screen) | Settings | `PrivacyMode`, `mediaSnapshot`, `LockScreenPlayer` |
 | Sleep timer | `SleepDialog` → `setSleepTimer` | — |
+| Reading-time timer (Home greeting row, reader header, lock player) | `ReadingTimer` (ticks 1 s) | `SessionState.readingClock` ← `engine.speaking`, `ReadingClock` (D-045) |
 | Screen on while playing | `MainActivity.updateKeepScreenOn` | setting `keepScreenOn` |
 | Focus / headphones; resume after call/alarm | `SystemTtsEngine.onFocusChange` | `ReadingSession.resumeAfterInterruption` |
 | Library, search, sort | `LibraryScreen` | `LibraryStore`, `LibraryView` |
 | Recents | `HomeScreen` → `RecentList` (fills height, D-031) | `LibraryStore.recents` |
-| Resume | `openUri`, `persistResumeNow` | `LibraryStore.saveResume` |
+| Resume | `openUri`, `persistResumeNow`; first open of a pre-1.0.0 EPUB/HTML position → `resumeSentence` (`ResumeRemap`, D-047) | `LibraryStore.saveResume`, `resumeNeedsRemap` |
 | No-engine notice | `NoEngineNotice` | `EngineStatus.FAILED` |
 | Theme | `LectorTheme` | — |
 | Privacy guarantees | manifest, `data_extraction_rules.xml` | D-001, D-004 |
