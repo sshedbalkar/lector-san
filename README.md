@@ -30,6 +30,8 @@ music-player style interface, settings (theme, text size, pauses, privacy mode) 
   from the selection menu.
 - **Clean reading text:** Markdown formatting marks, HTML entities and EPUB footnote markers are not
   read aloud.
+- **Formatting kept on screen:** bold, italic, underline and strikethrough show in the reader and on the
+  lock-screen player (EPUB, HTML, Markdown, RTF; bold and italic in PDFs).
 - Files over 40 MB get a clear message instead of a crash.
 
 ### Listen
@@ -43,7 +45,8 @@ music-player style interface, settings (theme, text size, pauses, privacy mode) 
 - Time skips: −1 min, −10 s, −5 s, +5 s, +10 s, +1 min (estimated, landing on a sentence start).
 - Reading timer on the Home screen and in the reader: how long you've listened since opening the app
   (00:00, growing to 1:00:00); it stops while paused.
-- Speed 0.75× to 2× (remembered), sleep timer (5, 15, 30 or 60 minutes).
+- Speed 0.75× to 2× (remembered), on top of the speech rate and pitch set in Android's text-to-speech
+  settings; sleep timer (5, 15, 30 or 60 minutes).
 - Any installed offline voice; the choice is remembered.
 - Natural pauses between sentences and paragraphs (short, normal or long).
 - Reading position is saved per document and resumed when you reopen it.
@@ -69,6 +72,8 @@ music-player style interface, settings (theme, text size, pauses, privacy mode) 
 
 ### Settings
 - Theme (system, light, dark), text size (four steps), pause length, voice.
+- **Voice presets:** save the voice, pause length, speech rate and pitch under a name; load or delete
+  them later.
 - **Privacy mode:** the lock screen and media controls show "Reading aloud" instead of the title,
   cover and text.
 - Lock-screen player on/off; keep the screen on while reading.

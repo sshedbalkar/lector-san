@@ -141,6 +141,21 @@ class TextExtractorTest {
         assertTrue(TextExtractor.htmlToText(long).contains("After."))
     }
 
+    @Test
+    fun `epub emphasis is kept per chapter - an unclosed tag ends with its chapter`() {
+        val epub = buildEpub(
+            spine = listOf("c1", "c2"),
+            chapters = mapOf(
+                "c1" to ("c1.xhtml" to "<p>One <b>bold never closed.</p>"),
+                "c2" to ("c2.xhtml" to "<p>Two <i>italic</i> here.</p>"),
+            ),
+        )
+        val styled = TextExtractor.extractStyled("book.epub", epub)
+        assertEquals(TextExtractor.extract("book.epub", epub), styled.text)
+        val spans = styled.emphasis.map { styled.text.substring(it.start, it.end) to it.emphasis }
+        assertEquals(listOf("bold never closed." to Emphasis.BOLD, "italic" to Emphasis.ITALIC), spans)
+    }
+
     // Builds a minimal valid-enough EPUB zip in memory.
     private fun buildEpub(
         spine: List<String>,

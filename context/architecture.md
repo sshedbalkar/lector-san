@@ -32,7 +32,7 @@ stops playback when cleared. One activity; screens are `enum Screen`; over the k
 
 1. Picker (or car browse list) → `ReadingSession.openUri` → `DocumentImporter.import` (IO).
 2. Ok → persist grant → `LibraryStore.markOpened` → `setText` → `Segmenter.segment` (Default) → `Screen.READER` at resume.
-3. `PagedReader` paginates.
+3. `PagedReader` paginates (emphasis spans included, D-048).
 4. `playPause` → `SystemTtsEngine.speak` (windowed queue, D-011).
 5. Engine `position` → state → highlight; resume saved every 10 sentences.
 6. Natural end → resume reset to 0.
@@ -46,6 +46,8 @@ On-device only; backup off (D-004).
 | Catalog | file | `filesDir/library.json` (atomic, D-006) |
 | Resume | prefs `lector_prefs` | `resume:<uri>` |
 | Speed / sort / voice | prefs `lector_prefs` | `lector.speed`, `lector.librarySort`, `lector.selectedVoiceId` |
+| Settings (incl. preset rate/pitch override) | prefs `lector_prefs` | `lector.*` (`AppSettings.KEYS`) |
+| Voice presets | prefs `lector_prefs` | `lector.voicePresets` (D-050) |
 | File access | persisted SAF grants | — |
 
 ## Threads

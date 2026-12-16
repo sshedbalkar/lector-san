@@ -207,9 +207,10 @@ fun LockScreenPlayer(viewModel: ReaderViewModel, onUnlock: () -> Unit) {
 
             // The sentence being read — Lector's equivalent of Spotify's lyrics card.
             doc?.sentences?.getOrNull(state.currentSentence)?.takeUnless { hide }?.let { sentence ->
+                // Medium, so the document's bold (and italic, underline, strikethrough) still shows.
                 Text(
-                    sentence.text,
-                    color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, lineHeight = 24.sp,
+                    styledSentence(sentence.text, doc.emphasisOf(sentence.index)),
+                    color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Medium, lineHeight = 24.sp,
                     maxLines = if (compact) 2 else SENTENCE_MAX_LINES, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .fillMaxWidth()

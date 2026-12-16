@@ -21,6 +21,9 @@
 | Text cache (fast reopen) | `DocumentImporter.import` | `io/TextCache` (D-036) |
 | Tab / odd-space normalisation | `ReadingSession.loadText` | `TextExtractor.normalizeSpaces` |
 | Segmentation + highlight | `Segmenter.segment` | `ReaderScreen.highlighted` |
+| Bold / italic / underline / strikethrough shown (reader, lock player) | `TextExtractor.extractMarked`, `PdfExtractor` → `EmphasisMarks.parse` | `Document.emphasisOf`, `styledSentence` (D-048) |
+| Android speech rate / pitch honoured | `SystemTtsEngine.speak` | `systemSettings`, `ReadingSession.refreshSpeechRate` (D-049) |
+| Voice presets (save / load / delete) | Settings → Voice presets | `VoicePresets`, `ReadingSession.applyVoicePreset`, `ReaderViewModel.loadVoicePreset` (D-050) |
 | Pauses | `ReadingCadence` | `SystemTtsEngine.enqueueSentence` |
 | Pages, flip, slider, tap-seek | `PagedReader`, `ReaderControls` | `paginate`, `seekTo` |
 | % read; go to page / percentage | `ReaderControls` page / % label → `GoToDialog` | `progressPercent`, `sentenceForPercent`, `parseInRange` (D-040) |

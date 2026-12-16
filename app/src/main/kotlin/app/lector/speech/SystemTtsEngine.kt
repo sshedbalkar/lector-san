@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
@@ -175,7 +176,9 @@ class SystemTtsEngine(
         lastQueuedIndex = sentences.lastIndex
         _finished.value = false
         playDoc = document
-        playRate = rate
+        // The app's speed is relative to the user's speech rate: setSpeechRate replaces
+        // Android's rate for this app, so speed alone made the system setting do nothing.
+        playRate = rate * baseRate()
 
         // Denied (e.g. during a call): an interruption stays pending and resumes when it ends.
         if (!requestFocus()) return
@@ -183,7 +186,9 @@ class SystemTtsEngine(
         registerNoisy()
         mediaButtonAnchor.start()
         applySelectedVoice()
-        tts.setSpeechRate(rate)
+        tts.setSpeechRate(playRate)
+        // Set every time: once set, a pitch sticks, so "follow Android" must set Android's.
+        tts.setPitch(pitchOverride ?: systemSettings().pitch)
 
         // Flush, then enqueue only the initial window. onDone refills the rest.
         // Runs on the main thread (all callers are main); no lock needed since the
@@ -222,6 +227,31 @@ class SystemTtsEngine(
                 "p:$gen:$i",
             )
         }
+    }
+
+    @Volatile private var rateOverride: Float? = null
+    @Volatile private var pitchOverride: Float? = null
+
+    override fun setTuning(rate: Float?, pitch: Float?) {
+        rateOverride = rate
+        pitchOverride = pitch
+    }
+
+    override fun baseRate(): Float = rateOverride ?: systemSettings().rate
+
+    override fun systemSettings(): SystemSpeechSettings {
+        val resolver = appContext.contentResolver
+        fun scaled(key: String): Float = runCatching {
+            Settings.Secure.getInt(resolver, key, NORMAL_SETTING) / NORMAL_SETTING.toFloat()
+        }.getOrDefault(1f).coerceIn(MIN_SYSTEM_TUNING, MAX_SYSTEM_TUNING)
+        val engine = runCatching { tts.defaultEngine }.getOrNull()?.takeIf { it.isNotBlank() }
+        val label = engine?.let { e -> runCatching { tts.engines.firstOrNull { it.name == e }?.label }.getOrNull() }
+        return SystemSpeechSettings(
+            rate = scaled(Settings.Secure.TTS_DEFAULT_RATE),
+            pitch = scaled(Settings.Secure.TTS_DEFAULT_PITCH),
+            engine = engine,
+            engineLabel = label,
+        )
     }
 
     override fun stop() {
@@ -442,6 +472,12 @@ class SystemTtsEngine(
 
     private companion object {
         const val KEY_VOICE = "lector.selectedVoiceId"
+
+        /** Settings.Secure TTS_DEFAULT_RATE / _PITCH for normal (Android stores value × 100). */
+        const val NORMAL_SETTING = 100
+        // Clamp a corrupt value into a usable range.
+        const val MIN_SYSTEM_TUNING = 0.1f
+        const val MAX_SYSTEM_TUNING = 6f
 
         // Sentences queued ahead of the one playing. Small enough that seek/play
         // stay instant on huge books; large enough to hide refill latency.

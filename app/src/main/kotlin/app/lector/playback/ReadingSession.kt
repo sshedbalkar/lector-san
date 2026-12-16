@@ -7,6 +7,7 @@ import android.os.SystemClock
 import app.lector.Loading
 import app.lector.R
 import app.lector.core.Document
+import app.lector.core.EmphasisSpan
 import app.lector.core.ReadingCadence
 import app.lector.core.ReadingClock
 import app.lector.core.ResumeRemap
@@ -21,6 +22,8 @@ import app.lector.data.LibraryStore
 import app.lector.data.LibraryView
 import app.lector.data.PrivacyMode
 import app.lector.data.SettingsStore
+import app.lector.data.VoicePreset
+import app.lector.data.VoicePresets
 import app.lector.io.DocumentImporter
 import app.lector.io.ImportResult
 import app.lector.media.CarBrowseTree
@@ -84,6 +87,8 @@ data class SessionState(
     /** Estimated sentence start times for the open document at the current speed. */
     val timeline: Timeline? = null,
     val settings: AppSettings = AppSettings(),
+    /** Saved voice settings, by name. */
+    val voicePresets: List<VoicePreset> = emptyList(),
 ) {
     /** Index of the page holding the current sentence (0 when pages are not known yet). */
     val pageIndex: Int get() = pages.indexOfLast { it.first <= currentSentence }.coerceAtLeast(0)
@@ -116,6 +121,7 @@ class ReadingSession private constructor(private val app: Application) : MediaCo
         SessionState(
             speed = prefs.getFloat(KEY_SPEED, 1.0f).coerceIn(MIN_SPEED, MAX_SPEED),
             settings = settingsStore.load(),
+            voicePresets = VoicePresets.decode(runCatching { prefs.getString(VoicePresets.KEY, null) }.getOrNull()),
         ),
     )
     val state: StateFlow<SessionState> = _state.asStateFlow()
@@ -124,6 +130,10 @@ class ReadingSession private constructor(private val app: Application) : MediaCo
     val speechPosition: StateFlow<SpeechPosition?> get() = engine.position
 
     private var lastSavedSentence = 0
+    /** Base speech rate (preset's or Android's), re-read when reading starts and when the app comes back. */
+    private var baseRate = 1f
+    /** Time estimates use the rate actually heard: the app's speed × the base rate. */
+    private fun heardRate(speed: Float) = speed * baseRate
     private var sleepJob: Job? = null
     /** The document being opened; replaced by the next open, cancelled by [cancelLoading]. */
     private var loadJob: Job? = null
@@ -141,6 +151,8 @@ class ReadingSession private constructor(private val app: Application) : MediaCo
 
     init {
         applyPauses(_state.value.settings)
+        engine.setTuning(_state.value.settings.speechRate, _state.value.settings.pitch)
+        baseRate = engine.baseRate()
         scope.launch { _state.map(::mediaSnapshot).distinctUntilChanged().collect(media::update) }
         scope.launch { engine.status.collect { s -> _state.update { it.copy(engineStatus = s) } } }
         scope.launch {
@@ -218,7 +230,7 @@ class ReadingSession private constructor(private val app: Application) : MediaCo
                     val key = uri.toString()
                     importer.rememberFile(uri) // survive reboot in Recents
                     library.markOpened(key, doc.title, doc.format, System.currentTimeMillis())
-                    loadText(doc.text, doc.title, key, startSentence = resumeSentence(uri, key, doc.format, doc.text))
+                    loadText(doc.text, doc.title, key, startSentence = resumeSentence(uri, key, doc.format, doc.text), emphasis = doc.emphasis)
                     if (play) playWhenReady()
                 }
             }
@@ -251,13 +263,20 @@ class ReadingSession private constructor(private val app: Application) : MediaCo
         return saved
     }
 
-    /** Split [text] into sentences and make it the open document. */
-    private suspend fun loadText(text: String, title: String?, uri: String?, startSentence: Int) {
+    /** Split [text] into sentences and make it the open document; [emphasis] is shown, not spoken. */
+    private suspend fun loadText(
+        text: String,
+        title: String?,
+        uri: String?,
+        startSentence: Int,
+        emphasis: List<EmphasisSpan> = emptyList(),
+    ) {
         setLoadingMessage("Preparing the text…", null)
         val speed = _state.value.speed
         val (doc, times) = withContext(Dispatchers.Default) {
-            val d = segmenter.segment(TextExtractor.normalizeSpaces(text))
-            d to speechTimeline.timeline(d, speed)
+            // normalizeSpaces is one char for one, so emphasis offsets still fit.
+            val d = segmenter.segment(TextExtractor.normalizeSpaces(text)).copy(emphasis = emphasis)
+            d to speechTimeline.timeline(d, heardRate(speed))
         }
         if (doc.isEmpty) {
             _state.update { it.copy(document = null, title = title, uri = null, pages = emptyList(), timeline = null) }
@@ -335,8 +354,22 @@ class ReadingSession private constructor(private val app: Application) : MediaCo
             engine.stop()
             persistResumeNow(s.currentSentence)
         } else {
+            refreshSpeechRate()
             engine.speak(doc, s.currentSentence, s.speed)
         }
+    }
+
+    /**
+     * Re-read the base speech rate (Android's may have changed in its settings): new time
+     * estimates, and the current sentence restarts at the new rate if reading.
+     */
+    fun refreshSpeechRate() {
+        val rate = engine.baseRate()
+        if (rate == baseRate) return
+        baseRate = rate
+        val s = _state.value
+        _state.update { it.copy(timeline = it.document?.let { d -> speechTimeline.timeline(d, heardRate(it.speed)) }) }
+        if (s.isPlaying && s.document != null) engine.speak(s.document, s.currentSentence, s.speed)
     }
 
     fun seekTo(sentenceIndex: Int) {
@@ -355,12 +388,12 @@ class ReadingSession private constructor(private val app: Application) : MediaCo
         val s = _state.value
         val doc = s.document ?: return
         val offset = if (s.isPlaying) s.wordStart.coerceAtLeast(0) else 0
-        seekTo(speechTimeline.skip(doc, s.currentSentence, offset, seconds, s.speed))
+        seekTo(speechTimeline.skip(doc, s.currentSentence, offset, seconds, heardRate(s.speed)))
     }
 
     fun setSpeed(speed: Float) {
         val s = _state.value
-        _state.update { it.copy(speed = speed, timeline = it.document?.let { d -> speechTimeline.timeline(d, speed) }) }
+        _state.update { it.copy(speed = speed, timeline = it.document?.let { d -> speechTimeline.timeline(d, heardRate(speed)) }) }
         prefs.edit().putFloat(KEY_SPEED, speed).apply()
         if (s.isPlaying && s.document != null) engine.speak(s.document, s.currentSentence, speed)
     }
@@ -486,7 +519,79 @@ class ReadingSession private constructor(private val app: Application) : MediaCo
         if (new == old) return
         settingsStore.save(new)
         if (new.pauses != old.pauses) applyPauses(new)
-        _state.update { s -> s.copy(settings = new, timeline = s.document?.let { speechTimeline.timeline(it, s.speed) }) }
+        val tuningChanged = new.speechRate != old.speechRate || new.pitch != old.pitch
+        if (tuningChanged) {
+            engine.setTuning(new.speechRate, new.pitch)
+            baseRate = engine.baseRate()
+        }
+        _state.update { s -> s.copy(settings = new, timeline = s.document?.let { speechTimeline.timeline(it, heardRate(s.speed)) }) }
+        val s = _state.value
+        // Heard at once, like a speed change (pauses apply from the next queued sentence).
+        if (tuningChanged && s.isPlaying && s.document != null) engine.speak(s.document, s.currentSentence, s.speed)
+    }
+
+    // ── Voice presets ─────────────────────────────────────────────────────────
+
+    /**
+     * The voice settings in use now, as a preset named [name]: voice, pauses, and the rate and
+     * pitch actually applied (a loaded preset's, else Android's), with Android's engine.
+     */
+    fun currentVoiceSettings(name: String = ""): VoicePreset {
+        val s = _state.value
+        val system = engine.systemSettings()
+        val voiceLabel = s.selectedVoiceId?.let { id -> s.voices.firstOrNull { it.id == id }?.label } ?: DEFAULT_VOICE_LABEL
+        return VoicePreset(
+            name = VoicePresets.cleanName(name),
+            voiceId = s.selectedVoiceId,
+            voiceLabel = voiceLabel,
+            pauses = s.settings.pauses,
+            speechRate = VoicePresets.clampTuning(s.settings.speechRate ?: system.rate),
+            pitch = VoicePresets.clampTuning(s.settings.pitch ?: system.pitch),
+            engine = system.engine,
+            engineLabel = system.engineLabel,
+        )
+    }
+
+    /** Save the current voice settings as [name], replacing a preset of the same name. */
+    fun saveVoicePreset(name: String): VoicePreset? {
+        val preset = currentVoiceSettings(name).takeIf { it.name.isNotEmpty() } ?: return null
+        val list = VoicePresets.upsert(_state.value.voicePresets, preset)
+        if (list.size > VoicePresets.MAX_PRESETS) return null
+        persistPresets(list)
+        return preset
+    }
+
+    fun deleteVoicePreset(name: String) = persistPresets(VoicePresets.remove(_state.value.voicePresets, name))
+
+    /**
+     * Apply [preset]'s pauses, rate and pitch (the caller selects its voice, for the voice
+     * notice). Returns what could not be restored as saved, for the user.
+     */
+    fun applyVoicePreset(preset: VoicePreset): List<String> {
+        updateSettings { it.copy(pauses = preset.pauses, speechRate = preset.speechRate, pitch = preset.pitch) }
+        val notes = ArrayList<String>()
+        val system = engine.systemSettings()
+        if (preset.engine != null && system.engine != null && preset.engine != system.engine) {
+            val saved = preset.engineLabel ?: preset.engine
+            val now = system.engineLabel ?: system.engine
+            notes += "This preset was saved with the $saved speech engine; Android now uses $now. " +
+                "To hear the same voice, choose $saved in Android's text-to-speech settings."
+        }
+        if (preset.voiceId != null && voiceMissing(preset.voiceId)) {
+            notes += "The voice “${preset.voiceLabel}” isn't installed, so the default voice is used."
+        }
+        return notes
+    }
+
+    /** True when the voice list is known and [id] is not in it. */
+    fun voiceMissing(id: String): Boolean {
+        val voices = _state.value.voices
+        return engine.status.value == EngineStatus.READY && voices.isNotEmpty() && voices.none { it.id == id }
+    }
+
+    private fun persistPresets(list: List<VoicePreset>) {
+        prefs.edit().putString(VoicePresets.KEY, VoicePresets.encode(list)).apply()
+        _state.update { it.copy(voicePresets = list) }
     }
 
     private fun applyPauses(settings: AppSettings) {
@@ -539,6 +644,7 @@ class ReadingSession private constructor(private val app: Application) : MediaCo
 
     companion object {
         private const val RESUME_STEP = 10
+        const val DEFAULT_VOICE_LABEL = "Default (system)"
         private const val KEY_SPEED = "lector.speed"
         // Clamp a stored value so a corrupt/edited pref can't produce silent or absurd speech.
         private const val MIN_SPEED = 0.5f

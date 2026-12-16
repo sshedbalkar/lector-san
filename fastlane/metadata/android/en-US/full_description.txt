@@ -5,6 +5,8 @@ Open a TXT, Markdown, EPUB, or PDF — a single file or a whole folder — or pa
 Features:
 * Text-to-speech (TTS) read-aloud for TXT, Markdown, EPUB, PDF, and other text files
 * Works with any installed TTS engine and voice (choose voice and language)
+* Shows bold, italic, underline and strikethrough from your documents
+* Save voice settings (voice, pauses, speech rate, pitch) as named presets
 * A real library: scan a folder and Oduga remembers your books
 * Picks up where you left off in every document
 * Page view with a slider to move through a whole book; jump to any page or percentage

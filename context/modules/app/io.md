@@ -4,13 +4,13 @@
 
 ## DocumentImporter
 
-SAF only (D-001). Types: `ImportedDoc(title, text, format)`, `LibraryItem(name, uri)`, `ImportResult.Ok | Failed(userMessage)`.
+SAF only (D-001). Types: `ImportedDoc(title, text, format, emphasis)` (`fromMarked` parses extractor output, D-048), `LibraryItem(name, uri)`, `ImportResult.Ok | Failed(userMessage)`.
 
 `import(uri, onProgress)` (IO; D-036):
-0. Text cache hit (key = URI, version `v2|size|lastModified`, `vN` = extractor output version, bump on output changes, D-047; no size → no cache) → done.
+0. Text cache hit (key = URI, version `v3|size|lastModified`, `vN` = extractor output version, bump on output changes, D-047; v3 = cached text holds emphasis markers, D-048; no size → no cache) → done.
 1. Display name; advisory SIZE check.
 2. `CappedInputStream(MAX_BYTES = 40 MB)` enforces the cap (D-007).
-3. pdf → `PdfExtractor`; known ext → `TextExtractor.extract`; else `looksLikeText` → `decodeText`.
+3. pdf → `PdfExtractor`; known ext → `TextExtractor.extractMarked`; else `looksLikeText` → `decodeText` (sanitized). Result parsed into text + emphasis.
 4. Failures: unreadable, lost access, file gone (moved/deleted), too large, scanned PDF (no OCR), blank.
 5. Progress: `ImportProgress(message, fraction?)`; PDF per page. Cancel: caller's job inactive → PDF page callback throws `CancellationException` (rethrown past `runCatching`).
 6. Extractions ≥ `CACHE_MIN_MS` (500 ms) are cached.
@@ -19,7 +19,7 @@ Other: `isSupported` (= core + pdf), `rememberFile/rememberFolder` (persist gran
 
 ## PdfExtractor
 
-PdfBox-Android, text layer, `sortByPosition`. `onPage(page, pages)` via `PDFTextStripper.startPage`. ~50 s for 1000 pages on a phone; spacing/sort settings don't change speed or output for the tab-separated test PDF (probed). R8: `-dontwarn com.gemalto.jp2.JP2Decoder`.
+PdfBox-Android, text layer, `sortByPosition`. `EmphasisStripper` overrides `writeString`: bold/italic per glyph font (cached per `PDFont`), marker on each change; mixed word split per glyph only if glyphs spell the text, else majority (D-048). `onPage(page, pages)` via `PDFTextStripper.startPage`. ~50 s for 1000 pages on a phone; spacing/sort settings don't change speed or output for the tab-separated test PDF (probed). R8: `-dontwarn com.gemalto.jp2.JP2Decoder`.
 
 ## TextCache
 

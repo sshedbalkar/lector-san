@@ -81,6 +81,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Back from Android's text-to-speech settings: apply a changed speech rate at once.
+        viewModel.refreshSpeechRate()
         showLockedPlayer(showingOverLock && keyguard.isKeyguardLocked)
     }
 
