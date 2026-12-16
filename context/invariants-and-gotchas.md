@@ -20,7 +20,7 @@ Others:
 - Keep-screen-on only via `MainActivity.updateKeepScreenOn` (window flag); don't reintroduce `View.keepScreenOn`.
 - U+E100–U+E107 are emphasis markers inside extraction (D-048): every format path sanitizes its input; plain text handed to the reader must never be `parse`d (pasted text isn't). Extractor output stays marker-transparent: `strip(extractMarked) == extract`.
 - Never `setSpeechRate(appSpeed)` alone, and always set pitch: both replace Android's values for the app (D-049).
-- The release workflow pins the release certificate's SHA-256 (D-052); if the key ever changed, updates would break for everyone anyway — never "fix" it by editing the pin.
+- The release workflow pins the release certificate's SHA-256 (D-052); if the key ever changed, updates would break for everyone anyway — never "fix" it by editing the pin. Test workflow checks with the workflow's `BUILD_TOOLS` version: tool output formats change.
 - Removing a library entry never deletes the file (D-051); release only that URI's own persisted grant, never a folder tree grant.
 - Pref keys (`lector.*`, `resume:<uri>`, `resumeFormat:<uri>`) are on-device schema; renaming loses user data.
 - Saved positions are sentence indices: any extraction or segmentation change that adds/drops sentences shifts them. Bump `RESUME_FORMAT` and carry old positions over (`ResumeRemap`, D-047). Segmentation differs JVM vs Android (ICU breaks after a heading line; JVM fuses it with the next sentence): on-device indices can't be computed in unit tests.
