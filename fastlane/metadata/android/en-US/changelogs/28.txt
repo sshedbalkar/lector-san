@@ -1,0 +1,3 @@
+* Remove documents: the bin on a Recents entry takes it off Recents (it stays in your Library); the bin in the Library removes it after asking. Your files are never deleted
+* Releases are checked more strictly before they are published
+Still private and offline.

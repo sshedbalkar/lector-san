@@ -69,6 +69,8 @@ music-player style interface, settings (theme, text size, pauses, privacy mode) 
 - Remembers every document you open or scan; search (ignores case and accents, any word order) and
   sort by title, last opened, date added or type. The sort order is remembered.
 - Home shows your recent documents with "Continue reading".
+- Bin button on each row: in Recents it takes the document off Recents (it stays in the Library); in the
+  Library it removes the document after asking. The file itself is never deleted.
 
 ### Settings
 - Theme (system, light, dark), text size (four steps), pause length, voice.

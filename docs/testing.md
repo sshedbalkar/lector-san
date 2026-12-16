@@ -20,7 +20,7 @@ search/sort in `LibraryView`), so it can be unit-tested too.
 | `AppSettingsTest` | `:app` | Settings defaults, save/load round trip, corrupt values fall back per field |
 | `VoicePresetsTest` | `:app` | Preset storage round trip, broken data, clamping, replace by name |
 | `StyledSentenceTest` | `:app` | Emphasis to Compose styles, overlapping underline + strikethrough |
-| `LibraryViewTest` | `:app` | All sort orders, accent/case-insensitive multi-word search, sort persistence round trip |
+| `LibraryViewTest` | `:app` | All sort orders, accent/case-insensitive multi-word search, sort persistence round trip, removing an entry or a recent |
 
 ```bash
 ./gradlew test
@@ -65,6 +65,9 @@ Run on a real device or emulator with a TTS engine installed (and once with none
 - [ ] Android's speech rate/pitch (Settings → Speech engine…): change them, come back → reading uses them at 1×.
 - [ ] Voice presets: save (summary matches; same name → Replace), change voice/pauses, load → restored, override
       row shows rate/pitch, tapping it follows Android again; delete asks first; survive an app restart.
+- [ ] Remove: Recents bin → gone from Recents at once (still in Library, keeps its place); Library bin asks,
+      Cancel keeps it, Remove takes it off both lists (and Android Auto); reopening the file adds it back from
+      the start; the file itself is untouched.
 - [ ] Settings (gear): each option applies immediately and survives an app restart; theme System/Light/Dark;
       text size re-paginates; pause length changes the time estimates; voice list opens.
 - [ ] Android Auto (car or Desktop Head Unit; sideloaded build needs Android Auto developer setting "Unknown sources"):

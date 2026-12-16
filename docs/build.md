@@ -62,8 +62,11 @@ the debug app's library and positions; the release app is untouched.
 ## Releases on GitHub
 
 Pushing a tag `vX.Y.Z` runs [`.github/workflows/release.yml`](../.github/workflows/release.yml)
-(D-039). It checks the tag matches `versionName` and that `changelogs/<versionCode>.txt` exists, runs
-the tests, builds the signed release APK, verifies the signature, and publishes a release with
+(D-039, D-052). Before building it checks that the tag matches `versionName`, that `versionCode` is greater
+than the previous tag's, and that `changelogs/<versionCode>.txt` exists, is at most 500 characters and ends
+with "Still private and offline.". It runs the tests and builds the signed release APK, then checks that the
+APK is signed with the release key (its certificate fingerprint is pinned in the workflow), carries the tag's
+version, and requests only the two foreground-service permissions. Then it publishes a release with
 `oduga-X.Y.Z.apk`, its `.sha256`, and the changelog as the notes. Without the signing secrets it
 fails instead of publishing an unsigned APK.
 

@@ -11,6 +11,7 @@ Process singleton (`ReadingSession.get`, main thread), `StateFlow<SessionState>`
 | `openText` | Read text; not a library entry |
 | `openUri(uri, play, fromCar)` | One load job (replaces any): stop, import, persist grant, `markOpened`, segment, resume; `play` → wait ≤ 15 s for engine READY then speak; failure → `importError` or `remoteError` |
 | `cancelLoading` / `close` | Cancel the load / stop + drop the document |
+| `removeFromLibrary` / `removeFromRecents` | D-051: close if open, `library.remove` + `importer.forget` / `library.removeFromRecents`; ViewModel returns to Home if the reader showed it |
 | `playPause` | Stop + save resume, or speak |
 | `pause` | Playing → `playPause`; interrupted → stop (cancels the resume) |
 | `resumeAfterInterruption` | Engine's `onInterruptionEnded`: speak from `currentSentence` at current speed (D-043); interruption start saves resume |
@@ -48,7 +49,7 @@ Screen layer over `ReadingSession`: `ScreenState` (screen, scan banner, voice pi
 - Highlight (lyrics-style, D-034): current sentence full colour on `primary` 18 % wash; read `onSurface` 40 % (`READ_ALPHA`), upcoming 72 % (`UPCOMING_ALPHA`); word `primary` + 8 % `primary` background, never bold (would shift the line). Only colour may differ between sentences (one measuring style). Tap sentence → seek.
 - Controls (D-040): `ThinSlider` over sentences (preview while dragging, seek on release); row: page label · % read (centred, `progressPercent`) · estimated time left. Tap page → `GoToDialog` (1..pages, Go → `seekTo` page start); tap % → `GoToDialog` (0..100, `sentenceForPercent` → `seekTo`). Dialog: prefilled + selected value from when it opened, digits only (≤ `MAX_GO_TO_DIGITS`), `parseInRange` → error + Go disabled when invalid; Cancel/back/outside changes nothing. Then speed pill (menu 0.75/1/1.25/1.5/2) · page Back · round Listen/Pause · page Next · sleep (moon, minutes when set); time skips `TIME_SKIPS` −1m −10s −5s +5s +10s +1m (spoken descriptions). Portrait: the row is pulled `SCRUBBER_ROW_PULL` (14 dp) up into the slider's 48 dp touch area (`pullUp`; labels stay tappable, drags reach the slider), 14 dp above the transport row. Screen height < `COMPACT_CONTROLS_HEIGHT_DP` (480, landscape phones): two rows instead of four (page · scrubber · % · time left; speed · back skips · transport · forward skips · sleep).
 - Home: greeting (time of day) + `ReadingTimer` row under the title (D-045); paste box text = local `remember` seeded from `pasteDraft`, written through on every change (D-043; `rememberSaveable` lost it when Home left composition); shortcut tiles (Open file/folder, Library); `RecentList` fills the remaining height, scrolls inside; paste box anchored at the bottom; < 600 dp tall → whole page scrolls, Recent 200 dp; content `imePadding` keeps it above the keyboard (D-031); `NoEngineNotice` when FAILED.
-- Library: count, search + sort `SelectPill`s (> 1 entry), entry list. Rows (`EntryRow`): `CoverThumb` + title + "FORMAT · Resume".
+- Library: count, search + sort `SelectPill`s (> 1 entry), entry list. Rows (`EntryRow`): `CoverThumb` + title + "FORMAT · Resume" + bin (`onDelete`): Recents → off Recents at once; Library → `RemoveEntryDialog`, then off the library (D-051).
 - List keys unique (D-013).
 
 ## MainActivity

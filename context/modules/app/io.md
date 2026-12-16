@@ -15,7 +15,7 @@ SAF only (D-001). Types: `ImportedDoc(title, text, format, emphasis)` (`fromMark
 5. Progress: `ImportProgress(message, fraction?)`; PDF per page. Cancel: caller's job inactive → PDF page callback throws `CancellationException` (rethrown past `runCatching`).
 6. Extractions ≥ `CACHE_MIN_MS` (500 ms) are cached.
 
-Other: `isSupported` (= core + pdf), `rememberFile/rememberFolder` (persist grants), `scanFolderRecursive` (BFS, `MAX_DEPTH = 8`, known extensions only, `onFound(count)` after each folder), `nameOf`.
+Other: `isSupported` (= core + pdf), `rememberFile/rememberFolder` (persist grants), `forget(uri)` (cache entry + that URI's own persisted grant, D-051), `scanFolderRecursive` (BFS, `MAX_DEPTH = 8`, known extensions only, `onFound(count)` after each folder), `nameOf`.
 
 ## PdfExtractor
 
@@ -23,7 +23,7 @@ PdfBox-Android, text layer, `sortByPosition`. `EmphasisStripper` overrides `writ
 
 ## TextCache
 
-`cacheDir/text/<sha256(uri)>.txt`, first line = version. LRU by file mtime (touched on hit), total ≤ 64 MB. Private, no backup; system may clear it.
+`cacheDir/text/<sha256(uri)>.txt`, first line = version. LRU by file mtime (touched on hit), total ≤ 64 MB; `remove(key)`. Private, no backup; system may clear it.
 
 | Change | Where |
 |---|---|

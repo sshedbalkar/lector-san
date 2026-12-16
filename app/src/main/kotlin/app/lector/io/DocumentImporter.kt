@@ -174,6 +174,19 @@ class DocumentImporter(context: Context) {
     /** Persist read access to a directly-opened file so Recents can reopen it later. */
     fun rememberFile(uri: Uri) = persistRead(uri)
 
+    /**
+     * A document left the library: drop its cached text and the read access granted when it
+     * was opened directly (Android caps persisted grants per app). Grants for whole folders
+     * are kept; they cover other books.
+     */
+    fun forget(uri: Uri) {
+        cache.remove(uri.toString())
+        runCatching {
+            val held = appContext.contentResolver.persistedUriPermissions.any { it.uri == uri && it.isReadPermission }
+            if (held) appContext.contentResolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+    }
+
     private fun persistRead(uri: Uri) {
         runCatching {
             appContext.contentResolver.takePersistableUriPermission(
