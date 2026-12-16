@@ -8,6 +8,7 @@ import app.lector.core.Document
 import app.lector.core.ReadingClock
 import app.lector.core.Timeline
 import app.lector.data.AppSettings
+import app.lector.data.VoicePreset
 import app.lector.data.LibraryEntry
 import app.lector.data.LibrarySort
 import app.lector.data.LibraryView
@@ -81,6 +82,7 @@ data class ReaderUiState(
     /** Estimated sentence start times for the open document at the current speed. */
     val timeline: Timeline? = null,
     val settings: AppSettings = AppSettings(),
+    val voicePresets: List<VoicePreset> = emptyList(),
 ) {
     val engineReady: Boolean get() = engineStatus == EngineStatus.READY
 
@@ -162,6 +164,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         pages = s.pages,
         timeline = s.timeline,
         settings = s.settings,
+        voicePresets = s.voicePresets,
     )
 
     // ── Text / documents ──────────────────────────────────────────────────────
@@ -265,6 +268,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     fun skip(delta: Int) = session.skip(delta)
     fun skipSeconds(seconds: Int) = session.skipSeconds(seconds)
     fun setSpeed(speed: Float) = session.setSpeed(speed)
+    fun refreshSpeechRate() = session.refreshSpeechRate()
     fun setSleepTimer(minutes: Int) = session.setSleepTimer(minutes)
     fun setPages(pages: List<IntRange>) = session.setPages(pages)
     fun pageBack() = session.pageBack()
@@ -273,6 +277,24 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     fun pause() = session.pause()
     fun seekToMs(ms: Long) = session.seekToMs(ms)
     fun updateSettings(change: (AppSettings) -> AppSettings) = session.updateSettings(change)
+
+    // ── Voice presets ─────────────────────────────────────────────────────────
+
+    fun currentVoiceSettings(): VoicePreset = session.currentVoiceSettings()
+    fun saveVoicePreset(name: String): VoicePreset? = session.saveVoicePreset(name)
+    fun deleteVoicePreset(name: String) = session.deleteVoicePreset(name)
+
+    /**
+     * Load [preset]: pauses, rate and pitch, then its voice (with the voice notice if it
+     * changes; a voice that is no longer installed falls back to the default). Returns notes
+     * on anything that could not be restored as saved.
+     */
+    fun loadVoicePreset(preset: VoicePreset): List<String> {
+        val notes = session.applyVoicePreset(preset)
+        val voice = preset.voiceId?.takeUnless(session::voiceMissing)
+        selectVoice(voice)
+        return notes
+    }
 
     /** Library sort is remembered across launches; the search text is not (it is a quick filter). */
     fun setLibrarySort(sort: LibrarySort) {

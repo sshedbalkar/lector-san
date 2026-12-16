@@ -33,12 +33,23 @@ object TextExtractor {
      * ([ResumeRemap]).
      */
     fun extract(fileName: String, bytes: ByteArray, keepPageTitle: Boolean = false): String =
+        EmphasisMarks.strip(extractMarked(fileName, bytes, keepPageTitle))
+
+    /** Like [extract], keeping bold/italic/underline/strikethrough for display. */
+    fun extractStyled(fileName: String, bytes: ByteArray): StyledText =
+        EmphasisMarks.parse(extractMarked(fileName, bytes))
+
+    /**
+     * Speakable text with emphasis as [EmphasisMarks] (what the app caches). Plain-text formats
+     * carry none; any marker characters already in the file are dropped.
+     */
+    fun extractMarked(fileName: String, bytes: ByteArray, keepPageTitle: Boolean = false): String =
         when (extensionOf(fileName)) {
             "epub" -> extractEpub(bytes, keepPageTitle)
-            "htm", "html", "xhtml" -> htmlToText(decodeText(bytes), keepPageTitle)
-            "rtf" -> rtfToText(decodeText(bytes))
-            "md", "markdown" -> MarkdownText.toSpeakable(decodeText(bytes))
-            else -> decodeText(bytes) // txt/csv/log/json/xml
+            "htm", "html", "xhtml" -> htmlToMarked(decodeText(bytes), keepPageTitle)
+            "rtf" -> rtfToMarked(EmphasisMarks.sanitize(decodeText(bytes)))
+            "md", "markdown" -> MarkdownText.toMarked(decodeText(bytes))
+            else -> EmphasisMarks.sanitize(decodeText(bytes)) // txt/csv/log/json/xml
         }.trim()
 
     /**
@@ -121,15 +132,80 @@ object TextExtractor {
     private fun extensionOf(fileName: String): String =
         fileName.substringAfterLast('.', "").lowercase()
 
-    /** Crude RTF → text: strip control words and groups. Good enough to listen to. */
-    private fun rtfToText(rtf: String): String {
-        var s = rtf.replace(Regex("""\\'[0-9a-fA-F]{2}"""), "") // hex escapes
+    /**
+     * Crude RTF → text: strip control words and groups. Good enough to listen to. Character
+     * formatting (`\b`, `\i`, `\ul`, `\strike`, their `0`/`none` forms, `\plain`, group scope)
+     * becomes [EmphasisMarks] first.
+     */
+    private fun rtfToMarked(rtf: String): String {
+        var s = rtfEmphasis(rtf).replace(Regex("""\\'[0-9a-fA-F]{2}"""), "") // hex escapes
         s = s.replace(Regex("""\\[a-zA-Z]+-?\d* ?"""), " ")     // control words
         s = s.replace(Regex("""[{}]"""), " ")
-        return s.replace(Regex("""[ \t]+"""), " ")
+        return EmphasisMarks.tidy(s).replace(Regex("""[ \t]+"""), " ")
             .lineSequence().joinToString("\n") { it.trim() }
             .replace(Regex("""\n{3,}"""), "\n\n").trim()
     }
+
+    /**
+     * Replaces RTF emphasis control words with markers (" " + marker, as the control word
+     * itself would become a space), tracking `{…}` group scope. Everything else is copied for
+     * [rtfToMarked]'s regexes. Linear; control words are length-bounded.
+     */
+    private fun rtfEmphasis(rtf: String): String {
+        val out = StringBuilder(rtf.length)
+        var state = BooleanArray(Emphasis.entries.size)
+        val stack = ArrayDeque<BooleanArray>()
+        fun switchTo(next: BooleanArray) {
+            for (e in Emphasis.entries) {
+                if (next[e.ordinal] != state[e.ordinal]) {
+                    out.append(if (next[e.ordinal]) EmphasisMarks.open(e) else EmphasisMarks.close(e))
+                }
+            }
+            state = next
+        }
+        var i = 0
+        while (i < rtf.length) {
+            val c = rtf[i]
+            when {
+                c == '{' -> { stack.addLast(state.copyOf()); out.append(c); i++ }
+                c == '}' -> { out.append(c); stack.removeLastOrNull()?.let(::switchTo); i++ }
+                c == '\\' && i + 1 < rtf.length && rtf[i + 1].isAsciiLetter() -> {
+                    var j = i + 1
+                    while (j < rtf.length && j - i <= 32 && rtf[j].isAsciiLetter()) j++
+                    val word = rtf.substring(i + 1, j)
+                    val paramStart = j
+                    if (j < rtf.length && rtf[j] == '-') j++
+                    while (j < rtf.length && j - paramStart <= 10 && rtf[j].isDigit()) j++
+                    val param = rtf.substring(paramStart, j)
+                    if (j < rtf.length && rtf[j] == ' ') j++
+                    val target = RTF_EMPHASIS[word]
+                    if (target == null && word != "plain" && word != "ulnone") {
+                        out.append(rtf, i, j) // left for the control-word regex
+                    } else {
+                        val next = state.copyOf()
+                        when {
+                            word == "plain" -> next.fill(false)
+                            word == "ulnone" -> next[Emphasis.UNDERLINE.ordinal] = false
+                            else -> next[target!!.ordinal] = param != "0"
+                        }
+                        out.append(' ')
+                        switchTo(next)
+                    }
+                    i = j
+                }
+                c == '\\' && i + 1 < rtf.length -> { out.append(rtf, i, i + 2); i += 2 } // \\, \{, \'hh…
+                else -> { out.append(c); i++ }
+            }
+        }
+        return out.toString()
+    }
+
+    private fun Char.isAsciiLetter() = this in 'a'..'z' || this in 'A'..'Z'
+
+    private val RTF_EMPHASIS = mapOf(
+        "b" to Emphasis.BOLD, "i" to Emphasis.ITALIC, "ul" to Emphasis.UNDERLINE,
+        "strike" to Emphasis.STRIKETHROUGH, "striked" to Emphasis.STRIKETHROUGH,
+    )
 
     // ── EPUB ─────────────────────────────────────────────────────────────────
     // An EPUB is a ZIP: META-INF/container.xml points to the OPF; the OPF's
@@ -149,7 +225,7 @@ object TextExtractor {
             val href = idToHref[id] ?: continue
             val fullPath = resolveRelative(opfDir, href).substringBefore('#')
             val doc = entries[fullPath]?.toString(Charsets.UTF_8) ?: continue
-            val text = htmlToText(doc, keepPageTitle)
+            val text = htmlToMarked(doc, keepPageTitle)
             if (text.isNotBlank()) {
                 builder.append(text).append("\n\n")
             }
@@ -210,8 +286,12 @@ object TextExtractor {
 
     // ── HTML/XHTML → text ──────────────────────────────────────────────────────
 
-    fun htmlToText(html: String, keepPageTitle: Boolean = false): String {
-        var s = html
+    fun htmlToText(html: String, keepPageTitle: Boolean = false): String =
+        EmphasisMarks.strip(htmlToMarked(html, keepPageTitle))
+
+    /** [htmlToText] with emphasis tags and inline styles kept as [EmphasisMarks]. */
+    internal fun htmlToMarked(html: String, keepPageTitle: Boolean = false): String {
+        var s = EmphasisMarks.sanitize(html)
         // Drop script/style bodies entirely.
         s = s.replace(Regex("""<(script|style)\b[^>]*>.*?</\1>""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)), " ")
         // The document's <title> is metadata, never shown: EPUB chapters repeat it (often the
@@ -222,6 +302,8 @@ object TextExtractor {
         s = s.replace(NOTEREF_LINK, "")
         s = s.replace(MARKER_LINK, "")
         s = s.replace(SUP_WRAPPED_LINK, "")
+        // Emphasis tags (and inline styles) become markers; the text they wrap stays.
+        s = htmlEmphasis(s)
         // Block-level tags become paragraph/line breaks so sentences don't fuse.
         s = s.replace(Regex("""</(p|div|h[1-6]|li|br|tr|section|article|blockquote)\s*>""", RegexOption.IGNORE_CASE), "\n")
         s = s.replace(Regex("""<br\b[^>]*/?>""", RegexOption.IGNORE_CASE), "\n")
@@ -229,12 +311,75 @@ object TextExtractor {
         // Remove all remaining tags.
         s = s.replace(Regex("""<[^>]+>"""), "")
         s = decodeEntities(s)
+        s = EmphasisMarks.tidy(s) // markers hug words, so the whitespace cleanup is unchanged
         // Collapse runs of spaces/tabs; keep paragraph breaks; trim each line.
         s = s.replace(Regex("""[ \t\u00A0\u2002\u2003\u2009\u202F]+"""), " ")
         s = s.lineSequence().joinToString("\n") { it.trim() }
         s = s.replace(Regex("""\n{3,}"""), "\n\n")
         return s.trim()
     }
+
+    /**
+     * Emphasis elements (`b strong i em cite u ins s strike del`) and `span`s whose inline
+     * `style` sets bold, italic, underline or line-through become markers; other tags are left.
+     * One linear scan; a tag longer than [MAX_TAG] chars is left as text, so an unclosed `<`
+     * can't make it scan to the end. Class-based CSS styling isn't resolved.
+     */
+    internal fun htmlEmphasis(html: String): String {
+        if (html.indexOf('<') < 0) return html
+        val out = StringBuilder(html.length)
+        val spans = ArrayDeque<List<Emphasis>>() // what each open <span> turned on
+        var nextGt = -1 // the first '>' at or after the current '<' (moves forward only: linear)
+        var i = 0
+        while (i < html.length) {
+            val lt = html.indexOf('<', i)
+            if (lt < 0) { out.append(html, i, html.length); break }
+            out.append(html, i, lt)
+            if (nextGt <= lt) nextGt = html.indexOf('>', lt + 1).let { if (it < 0) html.length else it }
+            val gt = nextGt.takeIf { it < html.length && it <= lt + MAX_TAG }
+            if (gt == null) { out.append('<'); i = lt + 1; continue }
+            val tag = html.substring(lt + 1, gt)
+            val closing = tag.startsWith('/')
+            val name = tag.removePrefix("/").takeWhile { it.isLetterOrDigit() }.lowercase()
+            val selfClosing = tag.endsWith('/')
+            val emphasis = HTML_EMPHASIS[name]
+            when {
+                emphasis != null && !selfClosing ->
+                    out.append(if (closing) EmphasisMarks.close(emphasis) else EmphasisMarks.open(emphasis))
+                name == "span" && closing -> spans.removeLastOrNull()?.forEach { out.append(EmphasisMarks.close(it)) }
+                name == "span" && !selfClosing -> {
+                    val on = styleEmphasis(tag)
+                    spans.addLast(on)
+                    on.forEach { out.append(EmphasisMarks.open(it)) }
+                }
+                else -> out.append(html, lt, gt + 1)
+            }
+            i = gt + 1
+        }
+        return out.toString()
+    }
+
+    /** Emphasis set by a tag's inline `style` attribute. */
+    private fun styleEmphasis(tag: String): List<Emphasis> {
+        val style = STYLE_ATTR.find(tag)?.groupValues?.get(1)?.lowercase() ?: return emptyList()
+        return buildList {
+            if (BOLD_STYLE.containsMatchIn(style)) add(Emphasis.BOLD)
+            if (ITALIC_STYLE.containsMatchIn(style)) add(Emphasis.ITALIC)
+            if (style.contains("underline")) add(Emphasis.UNDERLINE)
+            if (style.contains("line-through")) add(Emphasis.STRIKETHROUGH)
+        }
+    }
+
+    private const val MAX_TAG = 2000
+    private val HTML_EMPHASIS = mapOf(
+        "b" to Emphasis.BOLD, "strong" to Emphasis.BOLD,
+        "i" to Emphasis.ITALIC, "em" to Emphasis.ITALIC, "cite" to Emphasis.ITALIC,
+        "u" to Emphasis.UNDERLINE, "ins" to Emphasis.UNDERLINE,
+        "s" to Emphasis.STRIKETHROUGH, "strike" to Emphasis.STRIKETHROUGH, "del" to Emphasis.STRIKETHROUGH,
+    )
+    private val STYLE_ATTR = Regex("""\bstyle\s*=\s*["']([^"']{0,1000})["']""", RegexOption.IGNORE_CASE)
+    private val BOLD_STYLE = Regex("""font-weight\s*:\s*(bold|bolder|[6-9]00)""")
+    private val ITALIC_STYLE = Regex("""font-style\s*:\s*(italic|oblique)""")
 
     // A short marker: "1", "12", "[3]", "(4)", "*", "†", "a" (with optional <sup> wrapping).
     private const val MARKER = """\s*(?:<sup\b[^>]*>)?\s*[\[(]?(?:\d{1,3}|[*†‡§¶]{1,3}|[a-z])[\])]?\s*(?:</sup>)?\s*"""

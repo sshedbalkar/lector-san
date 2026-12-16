@@ -8,7 +8,7 @@ Two layers:
 |---|---|---|
 | System media player (lock screen, shade, headset, Bluetooth) | Document open in reader | Play/Pause, Back/Next (page), −10 s, +10 s, seek bar |
 | Android Auto (D-042) | Car connected | Browse Recent / Library (privacy: one "Continue reading"), play item, voice search, Play/Pause, Back/Next, −10 s, +10 s, seek |
-| `LockScreenPlayer` (own UI over keyguard) | Locked while reading aloud | Play/Pause, Back/Next, −1m −10s −5s +5s +10s +1m, seek bar, Unlock; current sentence ≤ 6 lines (`SENTENCE_MAX_LINES`, cover shrinks). Height < `COMPACT_CONTROLS_HEIGHT_DP` (landscape phone): no cover, sentence ≤ 2 lines, skips flank Back/Play/Next in one row, column scrolls |
+| `LockScreenPlayer` (own UI over keyguard) | Locked while reading aloud | Play/Pause, Back/Next, −1m −10s −5s +5s +10s +1m, seek bar, Unlock; current sentence ≤ 6 lines (`SENTENCE_MAX_LINES`, cover shrinks), Medium weight with the document's emphasis (D-048). Height < `COMPACT_CONTROLS_HEIGHT_DP` (landscape phone): no cover, sentence ≤ 2 lines, skips flank Back/Play/Next in one row, column scrolls |
 
 ## MediaSessionController
 

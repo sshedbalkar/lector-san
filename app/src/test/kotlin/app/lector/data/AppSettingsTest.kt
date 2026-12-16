@@ -52,4 +52,14 @@ class AppSettingsTest {
         assertEquals(32f, TextSize.DEFAULT.lineHeightSp)
         assertEquals(1.0f, PauseLength.NORMAL.factor)
     }
+
+    @Test
+    fun `preset rate and pitch survive, follow-Android and junk read as null`() {
+        val custom = AppSettings(speechRate = 1.25f, pitch = 0.9f)
+        assertEquals(custom, AppSettings.decode(custom.encode()::get))
+        assertEquals("system", AppSettings().encode()[AppSettings.KEY_SPEECH_RATE])
+        val junk = mapOf(AppSettings.KEY_SPEECH_RATE to "fast", AppSettings.KEY_PITCH to "NaN")
+        assertEquals(AppSettings(), AppSettings.decode(junk::get))
+        assertEquals(6f, AppSettings.decode(mapOf(AppSettings.KEY_SPEECH_RATE to "99")::get).speechRate)
+    }
 }

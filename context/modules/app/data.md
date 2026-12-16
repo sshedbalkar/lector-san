@@ -14,7 +14,11 @@
 
 ## AppSettings (pure, tested)
 
-`AppSettings(theme, textSize, pauses, privacyMode, lockScreenPlayer, keepScreenOn)`; enums `ThemeMode`, `TextSize` (sp + line height), `PauseLength` (cadence factor 0.5 / 1 / 1.75). `encode()`/`decode(get)` ↔ string map, keys `lector.*`; unknown/corrupt → default per field. `SettingsStore(prefs)` loads/saves. `PrivacyMode.TITLE` (D-025); privacy cover seed is the app name.
+`AppSettings(theme, textSize, pauses, privacyMode, lockScreenPlayer, keepScreenOn, speechRate?, pitch?)`; rate/pitch = loaded preset override, null (`"system"`) = follow Android (D-049/D-050), clamped 0.1–6; enums `ThemeMode`, `TextSize` (sp + line height), `PauseLength` (cadence factor 0.5 / 1 / 1.75). `encode()`/`decode(get)` ↔ string map, keys `lector.*`; unknown/corrupt → default per field. `SettingsStore(prefs)` loads/saves. `PrivacyMode.TITLE` (D-025); privacy cover seed is the app name.
+
+## VoicePresets (pure, tested; D-050)
+
+`VoicePreset(name, voiceId?, voiceLabel, pauses, speechRate, pitch, engine?, engineLabel?)`. `encode`/`decode`: line 1 = version `1`, then one tab-separated escaped line per preset; bad lines skipped, duplicates dropped, sorted by name. `cleanName` (trim, collapse, ≤ `MAX_NAME` 40), `find`/`upsert`/`remove` case-insensitive, ≤ `MAX_PRESETS` 50, `formatTuning`. Prefs key `lector.voicePresets`.
 
 ## LibraryView (pure, tested)
 

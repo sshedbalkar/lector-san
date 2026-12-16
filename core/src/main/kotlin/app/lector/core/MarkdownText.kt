@@ -10,10 +10,13 @@ package app.lector.core
  */
 object MarkdownText {
 
-    fun toSpeakable(markdown: String): String {
+    fun toSpeakable(markdown: String): String = EmphasisMarks.strip(toMarked(markdown))
+
+    /** [toSpeakable] with `**bold**`, `*italic*`, `~~strike~~` kept as [EmphasisMarks]. */
+    fun toMarked(markdown: String): String {
         val out = StringBuilder()
         var inFence = false
-        for (raw in markdown.replace("\r\n", "\n").replace('\r', '\n').lineSequence()) {
+        for (raw in EmphasisMarks.sanitize(markdown).replace("\r\n", "\n").replace('\r', '\n').lineSequence()) {
             if (FENCE.matches(raw)) { inFence = !inFence; continue } // drop the ``` line itself
             if (inFence) { out.append(raw).append('\n'); continue } // code text is kept verbatim
             val line = blockLine(raw) ?: continue
@@ -53,11 +56,11 @@ object MarkdownText {
             // far more than it is worth, so just drop the paired markers in one pass.
             s = s.replace("**", "").replace("__", "").replace("~~", "").replace("`", "")
         } else repeat(2) { // twice, for nesting like ***both*** or **bold _and italic_**
-            s = BOLD_STAR.replace(s, "$1")
-            s = BOLD_UNDER.replace(s, "$1")
-            s = STRIKE.replace(s, "$1")
-            s = ITALIC_STAR.replace(s, "$1")
-            s = ITALIC_UNDER.replace(s, "$1")
+            s = BOLD_STAR.replace(s, BOLD)
+            s = BOLD_UNDER.replace(s, BOLD)
+            s = STRIKE.replace(s, STRUCK)
+            s = ITALIC_STAR.replace(s, ITALIC)
+            s = ITALIC_UNDER.replace(s, ITALIC)
         }
         return s.map { if (it.code in ESCAPE_BASE..ESCAPE_BASE + 0x7F) (it.code - ESCAPE_BASE).toChar() else it }
             .joinToString("")
@@ -68,6 +71,12 @@ object MarkdownText {
 
     /** Lines longer than this skip pair-matching (see [inline]); real paragraphs are far shorter. */
     private const val LONG_LINE = 20_000
+
+    // Replacements: the text between emphasis markers ("$1" wrapped in EmphasisMarks).
+    private val BOLD = wrap(Emphasis.BOLD)
+    private val ITALIC = wrap(Emphasis.ITALIC)
+    private val STRUCK = wrap(Emphasis.STRIKETHROUGH)
+    private fun wrap(e: Emphasis) = "${EmphasisMarks.open(e)}$1${EmphasisMarks.close(e)}"
 
     // Private Use Area block used as a placeholder for escaped ASCII punctuation.
     private const val ESCAPE_BASE = 0xE000

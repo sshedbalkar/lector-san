@@ -26,6 +26,17 @@ data class VoiceOption(
 )
 
 /**
+ * Android's text-to-speech settings: speech rate and pitch (1.0 = normal) and the default
+ * engine ([engine] package, [engineLabel] display name; null when unknown).
+ */
+data class SystemSpeechSettings(
+    val rate: Float = 1f,
+    val pitch: Float = 1f,
+    val engine: String? = null,
+    val engineLabel: String? = null,
+)
+
+/**
  * Engine abstraction: SystemTtsEngine today, embedded sherpa-onnx
  * tomorrow — the reader must not care which is speaking.
  */
@@ -58,7 +69,23 @@ interface SpeechEngine {
     /** Choose a voice by [VoiceOption.id]; null restores the engine default. Persisted. */
     fun selectVoice(id: String?)
 
-    /** Start speaking [document] from [fromSentence] at [rate] (1.0 = normal). */
+    /** Android's text-to-speech settings, read now (the user may change them at any time). */
+    fun systemSettings(): SystemSpeechSettings
+
+    /**
+     * Rate and pitch to use instead of Android's (a loaded voice preset); null = Android's.
+     * Applies from the next [speak].
+     */
+    fun setTuning(rate: Float?, pitch: Float?)
+
+    /** The base speech rate in use: the [setTuning] rate, else Android's. */
+    fun baseRate(): Float
+
+    /**
+     * Start speaking [document] from [fromSentence] at [rate] × [baseRate] (1.0 = normal).
+     * Setting a rate on the engine replaces Android's rate for this app, so the app's speed
+     * is applied relative to it, never instead of it.
+     */
     fun speak(document: Document, fromSentence: Int, rate: Float)
 
     /** Stop speech immediately. The caller retains the resume position. */

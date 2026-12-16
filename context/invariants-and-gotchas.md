@@ -18,6 +18,8 @@ Others:
 - No `ContextCompat.registerReceiver(…, RECEIVER_NOT_EXPORTED)`: its permission is stripped (D-026).
 - Never hard-code the app name or title in user-visible text: `R.string.app_name` / `app_title` (D-044). "Lector" literals in Credits refer to the original app.
 - Keep-screen-on only via `MainActivity.updateKeepScreenOn` (window flag); don't reintroduce `View.keepScreenOn`.
+- U+E100–U+E107 are emphasis markers inside extraction (D-048): every format path sanitizes its input; plain text handed to the reader must never be `parse`d (pasted text isn't). Extractor output stays marker-transparent: `strip(extractMarked) == extract`.
+- Never `setSpeechRate(appSpeed)` alone, and always set pitch: both replace Android's values for the app (D-049).
 - Pref keys (`lector.*`, `resume:<uri>`, `resumeFormat:<uri>`) are on-device schema; renaming loses user data.
 - Saved positions are sentence indices: any extraction or segmentation change that adds/drops sentences shifts them. Bump `RESUME_FORMAT` and carry old positions over (`ResumeRemap`, D-047). Segmentation differs JVM vs Android (ICU breaks after a heading line; JVM fuses it with the next sentence): on-device indices can't be computed in unit tests.
 - One `ReadingSession` per process (D-042): never construct a second `SystemTtsEngine` or `MediaSession`; screens and services go through `ReadingSession.get`. Clearing the ViewModel must not stop reading.

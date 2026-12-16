@@ -16,7 +16,10 @@ search/sort in `LibraryView`), so it can be unit-tested too.
 | `SpeechTimelineTest` | `:core` | Time-skip estimation: direction, nearest sentence start, minimum one-sentence move, clamping, speed scaling |
 | `ResumeRemapTest` | `:core` | Saved positions from before D-047 land on the same sentence (titles dropped, separate or fused with the next line); 200,000-sentence book in < 3 s |
 | `TextCleanupTest` | `:core` | Entity decoding (#7), footnote-marker removal (#4), Markdown stripping (#9), linear-time guards with timeouts |
+| `EmphasisTest` | `:core` | Bold/italic/underline/strikethrough from HTML, span styles, Markdown, RTF; plain text unchanged; per-sentence spans; linear-time guards |
 | `AppSettingsTest` | `:app` | Settings defaults, save/load round trip, corrupt values fall back per field |
+| `VoicePresetsTest` | `:app` | Preset storage round trip, broken data, clamping, replace by name |
+| `StyledSentenceTest` | `:app` | Emphasis to Compose styles, overlapping underline + strikethrough |
 | `LibraryViewTest` | `:app` | All sort orders, accent/case-insensitive multi-word search, sort persistence round trip |
 
 ```bash
@@ -57,6 +60,11 @@ Run on a real device or emulator with a TTS engine installed (and once with none
 - [ ] Reading timer: 00:00 on a fresh app start (Home greeting row); counts while reading (Home, reader header, lock
       player show the same value); holds while paused or during a call/alarm; carries on across documents; past an
       hour shows 1:00:00. Force-stop the app → 00:00 again.
+- [ ] Emphasis: an HTML/EPUB, Markdown, RTF and PDF with bold/italic (and underline/strikethrough where the format
+      has them) show it in the reader and on the lock-screen player; pages still fit.
+- [ ] Android's speech rate/pitch (Settings → Speech engine…): change them, come back → reading uses them at 1×.
+- [ ] Voice presets: save (summary matches; same name → Replace), change voice/pauses, load → restored, override
+      row shows rate/pitch, tapping it follows Android again; delete asks first; survive an app restart.
 - [ ] Settings (gear): each option applies immediately and survives an app restart; theme System/Light/Dark;
       text size re-paginates; pause length changes the time estimates; voice list opens.
 - [ ] Android Auto (car or Desktop Head Unit; sideloaded build needs Android Auto developer setting "Unknown sources"):

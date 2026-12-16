@@ -104,7 +104,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -113,6 +112,7 @@ import app.lector.ReaderUiState
 import app.lector.ReaderViewModel
 import app.lector.Screen
 import app.lector.core.ReadingClock
+import app.lector.core.EmphasisSpan
 import app.lector.core.Sentence
 import app.lector.core.Timeline
 import app.lector.data.LibraryEntry
@@ -247,6 +247,14 @@ fun ReaderScreen(viewModel: ReaderViewModel) {
             state = state,
             onChange = viewModel::updateSettings,
             onVoice = { showVoices = true },
+            presets = remember(viewModel) {
+                VoicePresetActions(
+                    current = viewModel::currentVoiceSettings,
+                    save = viewModel::saveVoicePreset,
+                    load = viewModel::loadVoicePreset,
+                    delete = viewModel::deleteVoicePreset,
+                )
+            },
             onClose = { showSettings = false },
         )
     }
@@ -334,7 +342,8 @@ private fun PagedReader(
         // Measurement must match how each sentence actually renders, or pages pack
         // too many and a line spills onto the next page. Each sentence Text has
         // horizontal=8dp, vertical=4dp inner padding inside its Surface. Only colour differs
-        // between sentences (never size or weight), so one measuring style fits all.
+        // between sentences (never size or weight), so one measuring style fits all; each
+        // sentence is measured with its own emphasis (bold/italic), as it renders.
         val textWidthPx = with(density) { (maxWidth - 16.dp).toPx() }.toInt()
         val itemVPadPx = with(density) { 8.dp.toPx() } // 4dp top + 4dp bottom
         val paraGapPx = with(density) { 20.dp.toPx() }
@@ -350,7 +359,7 @@ private fun PagedReader(
         LaunchedEffect(document, textWidthPx, heightPx, style) {
             if (textWidthPx <= 0 || heightPx <= 0) return@LaunchedEffect
             onPages(
-                paginate(document.sentences, textWidthPx, heightPx, style, newMeasurer, itemVPadPx, paraGapPx, gapPx) {
+                paginate(document, textWidthPx, heightPx, style, newMeasurer, itemVPadPx, paraGapPx, gapPx) {
                     pageProgress = it
                 },
             )
@@ -390,7 +399,7 @@ private fun PagedReader(
                         modifier = Modifier.fillMaxWidth().clickable { onSentenceTap(sentence.index) },
                     ) {
                         Text(
-                            text = highlighted(sentence, state, isCurrent, accent),
+                            text = highlighted(sentence, document.emphasisOf(i), state, isCurrent, accent),
                             style = style,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         )
@@ -410,7 +419,7 @@ private fun PagedReader(
  * pages overflow and a line spills onto the next page.
  */
 private suspend fun paginate(
-    sentences: List<Sentence>,
+    document: app.lector.core.Document,
     textWidthPx: Int,
     maxHeightPx: Int,
     style: TextStyle,
@@ -420,6 +429,7 @@ private suspend fun paginate(
     gapPx: Float,
     onProgress: (Float) -> Unit,
 ): List<IntRange> = withContext(Dispatchers.Default) {
+    val sentences = document.sentences
     if (sentences.isEmpty()) return@withContext emptyList()
     val measured = java.util.concurrent.atomic.AtomicInteger()
 
@@ -436,7 +446,7 @@ private suspend fun paginate(
                 val measurer = newMeasurer()
                 for (i in from until to) {
                     heights[i] = measurer.measure(
-                        text = AnnotatedString(sentences[i].text),
+                        text = styledSentence(sentences[i].text, document.emphasisOf(i)),
                         style = style,
                         constraints = Constraints(maxWidth = textWidthPx),
                     ).size.height.toFloat()
@@ -1225,17 +1235,24 @@ private const val READ_ALPHA = 0.40f
 private const val UPCOMING_ALPHA = 0.72f
 
 /**
- * The sentence with the spoken word marked. Colour and a background tint only, never weight
- * or size: a bolder word is wider and would shift every word after it on each step.
+ * The sentence with its emphasis ([styledSentence]) and the spoken word marked. The word gets
+ * colour and a background tint only, never weight or size: a bolder word is wider and would
+ * shift every word after it on each step.
  */
-private fun highlighted(sentence: Sentence, state: ReaderUiState, isCurrent: Boolean, accent: Color): AnnotatedString {
+private fun highlighted(
+    sentence: Sentence,
+    emphasis: List<EmphasisSpan>,
+    state: ReaderUiState,
+    isCurrent: Boolean,
+    accent: Color,
+): AnnotatedString {
     val text = sentence.text
-    if (!isCurrent || state.wordStart < 0 || state.wordStart >= text.length) return AnnotatedString(text)
+    val styled = styledSentence(text, emphasis)
+    if (!isCurrent || state.wordStart < 0 || state.wordStart >= text.length) return styled
     val end = state.wordEnd.coerceIn(state.wordStart + 1, text.length)
     return buildAnnotatedString {
-        append(text.substring(0, state.wordStart))
-        withStyle(SpanStyle(color = accent, background = accent.copy(alpha = 0.08f))) { append(text.substring(state.wordStart, end)) }
-        append(text.substring(end))
+        append(styled)
+        addStyle(SpanStyle(color = accent, background = accent.copy(alpha = 0.08f)), state.wordStart, end)
     }
 }
 

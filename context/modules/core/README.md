@@ -4,7 +4,8 @@
 
 | File | Role |
 |---|---|
-| `Document.kt` | `Sentence(index, text, start, end, endsParagraph)`, `Document(rawText, sentences)`. Offsets absolute into `rawText`. |
+| `Document.kt` | `Sentence(index, text, start, end, endsParagraph)`, `Document(rawText, sentences, emphasis)`. Offsets absolute into `rawText`. `emphasisOf(i)`: spans clipped to sentence i, relative (lazy index). |
+| `StyledText.kt` | `Emphasis` (BOLD/ITALIC/UNDERLINE/STRIKETHROUGH), `EmphasisSpan`, `StyledText`; `EmphasisMarks`: markers U+E100–E107 (open/close each), `sanitize`/`strip`/`tidy`/`parse`, linear (D-048). |
 | `TextExtractor.kt` | Bytes + name → text; decoding, sniffing, HTML, EPUB, RTF, entities. |
 | `MarkdownText.kt` | Markdown → speakable text. |
 | `Segmenter.kt` | Text → `Document`. |
@@ -16,18 +17,20 @@
 ## TextExtractor
 
 - `supportedExtensions`: txt text md markdown epub htm html xhtml csv tsv log json xml rtf. PDF added in `:app`.
+- `extractMarked` (emphasis as markers; app caches this) / `extractStyled` (parsed) / `extract` (plain, stripped) — same text (D-048).
 - `extract` dispatch: epub → `extractEpub`; htm/html/xhtml → `htmlToText`; rtf → `rtfToText`; md/markdown → `MarkdownText`; else `decodeText`.
 - `decodeText`: BOM order UTF-32BE, UTF-32LE, UTF-8, UTF-16BE, UTF-16LE, else UTF-8. UTF-32LE before UTF-16LE (shared prefix). Must agree with `looksLikeText` (D-008).
 - `looksLikeText`: BOM → yes; NUL in first 4 KB → no; < 5 % C0 controls.
 - EPUB: in-memory unzip → `container.xml` → OPF → spine order → `htmlToText` per chapter. Hrefs resolved against OPF dir, `..` normalised, `#` stripped.
-- `htmlToText`: drop script/style, page `<title>` (bounded; EPUB chapters repeated it, D-047), footnote markers (#4), block tags → newlines, strip tags, `decodeEntities`, collapse spaces.
+- `htmlToText` (= strip of `htmlToMarked`): drop script/style, page `<title>` (bounded; EPUB chapters repeated it, D-047), footnote markers (#4), `htmlEmphasis` (emphasis tags/`span` styles → markers, one linear scan, tags ≤ 2000 chars), block tags → newlines, strip tags, `decodeEntities`, `tidy`, collapse spaces.
+- RTF: `rtfEmphasis` (control words → markers, group-scoped) then the crude regex strip.
 - `decodeEntities`: single pass (#7); any valid numeric ref; small named table; unknown kept.
 - `normalizeSpaces`: tab, VT, FF, Unicode space separators (not NBSP) → space, 1:1 (offsets kept). Applied to every document before segmenting (`ReadingSession.loadText`): tab-separated PDFs rendered words joined (D-036).
 - Regexes bounded (D-009).
 
 ## MarkdownText
 
-Fences: keep code, drop fence lines. Drops ref definitions, rules, setext lines, table rules. Strips `#`, `>`, bullets, task boxes; table rows → comma lists. Inline: escapes protected via U+E000 placeholders; links/images → text; footnote refs dropped; code unwrapped; emphasis unwrapped twice, only when hugging a word (`2 * 3`, `snake_case` safe). Lines > 20 000 chars: markers deleted without pairing.
+Fences: keep code, drop fence lines. Drops ref definitions, rules, setext lines, table rules. Strips `#`, `>`, bullets, task boxes; table rows → comma lists. Inline: escapes protected via U+E000 placeholders; links/images → text; footnote refs dropped; code unwrapped; emphasis unwrapped twice (into markers, `toMarked`), only when hugging a word (`2 * 3`, `snake_case` safe). Lines > 20 000 chars: markers deleted without pairing.
 
 ## Segmenter
 

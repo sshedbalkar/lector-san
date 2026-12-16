@@ -33,6 +33,12 @@ data class AppSettings(
     /** Show Lector's own player over the lock screen while reading aloud. */
     val lockScreenPlayer: Boolean = true,
     val keepScreenOn: Boolean = true,
+    /**
+     * Speech rate and pitch from a loaded voice preset (1.0 = normal), used instead of
+     * Android's text-to-speech settings; null = follow Android's.
+     */
+    val speechRate: Float? = null,
+    val pitch: Float? = null,
 ) {
     fun encode(): Map<String, String> = mapOf(
         KEY_THEME to theme.name,
@@ -41,6 +47,8 @@ data class AppSettings(
         KEY_PRIVACY to privacyMode.toString(),
         KEY_LOCK_PLAYER to lockScreenPlayer.toString(),
         KEY_KEEP_SCREEN_ON to keepScreenOn.toString(),
+        KEY_SPEECH_RATE to (speechRate?.toString() ?: FOLLOW_SYSTEM),
+        KEY_PITCH to (pitch?.toString() ?: FOLLOW_SYSTEM),
     )
 
     companion object {
@@ -50,7 +58,13 @@ data class AppSettings(
         const val KEY_PRIVACY = "lector.privacyMode"
         const val KEY_LOCK_PLAYER = "lector.lockScreenPlayer"
         const val KEY_KEEP_SCREEN_ON = "lector.keepScreenOn"
-        val KEYS = listOf(KEY_THEME, KEY_TEXT_SIZE, KEY_PAUSES, KEY_PRIVACY, KEY_LOCK_PLAYER, KEY_KEEP_SCREEN_ON)
+        const val KEY_SPEECH_RATE = "lector.speechRate"
+        const val KEY_PITCH = "lector.pitch"
+        val KEYS = listOf(
+            KEY_THEME, KEY_TEXT_SIZE, KEY_PAUSES, KEY_PRIVACY, KEY_LOCK_PLAYER, KEY_KEEP_SCREEN_ON,
+            KEY_SPEECH_RATE, KEY_PITCH,
+        )
+        private const val FOLLOW_SYSTEM = "system"
 
         /** Missing or unrecognised values fall back to the defaults, never fail. */
         fun decode(get: (String) -> String?): AppSettings {
@@ -62,8 +76,14 @@ data class AppSettings(
                 privacyMode = get(KEY_PRIVACY)?.toBooleanStrictOrNull() ?: d.privacyMode,
                 lockScreenPlayer = get(KEY_LOCK_PLAYER)?.toBooleanStrictOrNull() ?: d.lockScreenPlayer,
                 keepScreenOn = get(KEY_KEEP_SCREEN_ON)?.toBooleanStrictOrNull() ?: d.keepScreenOn,
+                speechRate = tuning(get(KEY_SPEECH_RATE)),
+                pitch = tuning(get(KEY_PITCH)),
             )
         }
+
+        /** A stored rate/pitch; "system", missing or unreadable → null (follow Android). */
+        private fun tuning(value: String?): Float? =
+            value?.toFloatOrNull()?.takeUnless { it.isNaN() }?.let(VoicePresets::clampTuning)
 
         private inline fun <reified E : Enum<E>> enumOr(name: String?, default: E): E =
             enumValues<E>().firstOrNull { it.name == name } ?: default

@@ -1,0 +1,4 @@
+* Bold, italic, underline and strikethrough from your documents now show in the reader and on the lock screen (EPUB, HTML, Markdown, RTF; bold and italic in PDFs)
+* Android's speech rate and pitch settings now apply; the speed button works on top of them
+* Voice presets: save the voice, pauses, rate and pitch under a name in Settings and load them again later
+Still private and offline.

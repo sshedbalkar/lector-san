@@ -10,11 +10,14 @@ JUnit 4, JVM only. No instrumented tests, no CI. Conventions and manual checklis
 | `ReadingClockTest` | same | Runs only while reading, keeps total across pauses, format/describe growth |
 | `SpeechTimelineTest` | same | Time-skip estimates, nearest start, ≥ 1 sentence, clamps, rate; `Timeline` starts/total/`sentenceAt` |
 | `TextCleanupTest` | same | #4, #7, #9; linear-time timeouts (D-009) |
-| `AppSettingsTest` | `app/src/test/kotlin/app/lector/data/` | Defaults, save/load round trip, corrupt values |
+| `EmphasisTest` | same | Markers parse/tidy, HTML tags + span styles, Markdown, RTF, plain text unchanged, source markers dropped, `Document.emphasisOf`, linear timeouts (D-048); EPUB per-chapter case in `TextExtractorTest` |
+| `AppSettingsTest` | `app/src/test/kotlin/app/lector/data/` | Defaults, save/load round trip, corrupt values, preset rate/pitch |
+| `VoicePresetsTest` | same | Encode/decode round trip, broken lines, clamps, replace by name, name cleaning |
+| `StyledSentenceTest` | `app/src/test/kotlin/app/lector/ui/` | Bold/italic spans, combined decorations, clipping |
 | `LibraryViewTest` | `app/src/test/kotlin/app/lector/data/` | Sorts, search |
 | `CarBrowseTreeTest` | `app/src/test/kotlin/app/lector/media/` | Car tabs, order, ids/subtitles, privacy mode (no titles), unknown ids, `CarCallers` trust rule |
 | `ReaderProgressTest` | `app/src/test/kotlin/app/lector/ui/` | `progressPercent` ends/clamps/fallbacks, `sentenceForPercent` (round trip 0–100, nearest, ties), `parseInRange` |
 
 Run: `./gradlew test` (or `:core:test`, `:app:testDebugUnitTest`).
 
-Untested: TTS engine, SAF import, PDF, `LibraryStore` I/O, Compose UI, media session, lock-screen player, `ReadingSession`, `LectorMediaService` binding (manual: [DHU](../docs/testing.md#android-auto-with-the-desktop-head-unit)).
+Untested: TTS engine, SAF import, PDF (emphasis checked by hand on device 2026-12-16), `LibraryStore` I/O, Compose UI, media session, lock-screen player, `ReadingSession`, `LectorMediaService` binding (manual: [DHU](../docs/testing.md#android-auto-with-the-desktop-head-unit)).

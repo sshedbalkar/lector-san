@@ -27,8 +27,8 @@ up a platform dependency.
 ```
 content:// URI ──DocumentImporter──▶ bytes (≤ 40 MB, enforced on the stream)
      │
-     ├─ .pdf ───────────────▶ PdfExtractor (PdfBox, text layer, sorted by position)
-     ├─ known extension ────▶ TextExtractor.extract
+     ├─ .pdf ───────────────▶ PdfExtractor (PdfBox, text layer, sorted by position; bold/italic from fonts)
+     ├─ known extension ────▶ TextExtractor.extractMarked
      │                          ├─ epub → unzip → container.xml → OPF manifest+spine → htmlToText per chapter
      │                          ├─ html → htmlToText (drop script/style & footnote markers, blocks→newlines, entities)
      │                          ├─ md   → MarkdownText.toSpeakable (strip syntax, keep words)
@@ -37,8 +37,18 @@ content:// URI ──DocumentImporter──▶ bytes (≤ 40 MB, enforced on the
      └─ unknown extension ──▶ looksLikeText ? decodeText : reject
                                    │
                                    ▼
-                         Segmenter.segment(text) → Document(rawText, sentences[])
+                  EmphasisMarks.parse → text + emphasis spans
+                                   │
+                                   ▼
+                         Segmenter.segment(text) → Document(rawText, sentences[], emphasis[])
 ```
+
+**Emphasis** (bold, italic, underline, strikethrough) is shown, not spoken. Extractors mark it with
+private-use marker characters inside the text, so every cleanup step carries the marks along without
+tracking offsets; the marks are moved onto the words they mark before whitespace is tidied, so the plain
+text (and every saved position) is exactly what it was without them. Parsing turns them into spans over
+the plain text; the reader and the lock-screen player draw them, and pagination measures the same styled
+text.
 
 **Segmentation** starts from the ICU/JDK `BreakIterator` (UAX #29), then repairs its common mistake of
 splitting after abbreviations: title abbreviations (Dr., Mr., Prof., …) always join the following text;
@@ -59,6 +69,9 @@ shutdown/selectVoice) so the UI is independent of the engine. `SystemTtsEngine` 
 
 - Each sentence is its own utterance, followed by a silent utterance whose length comes from
   `ReadingCadence` (180 ms between sentences, 550 ms at paragraph ends, divided by the speech rate).
+- The rate sent to the engine is the app's speed times the user's speech rate from Android's text-to-speech
+  settings (or a loaded voice preset's); pitch likewise. Setting a rate on `TextToSpeech` replaces Android's
+  for the app, so sending the app speed alone silently ignored the system setting.
 - Only six sentences are queued ahead; each completion refills one. This keeps play/seek instant on
   book-length documents (enqueueing everything caused ANRs).
 - Utterance ids embed a generation counter; any callback from an older `speak()`/`stop()` is ignored.
@@ -109,6 +122,11 @@ rescales `ReadingCadence` for the engine and the time estimates; text size re-pa
 applied at the activity root; privacy mode replaces the title, cover and current sentence on the lock-screen
 player and in the media session ("Reading aloud"). The settings screen is a full-screen dialog, so reading
 continues underneath.
+
+Voice presets save the voice, pause length, and the speech rate and pitch in effect (plus Android's engine
+name) under a name. Apps cannot change Android's text-to-speech settings, so loading a preset applies its
+rate and pitch as an in-app override, shown in Settings with a way back to following Android; a different
+engine is reported, not switched.
 
 ## State & UI
 

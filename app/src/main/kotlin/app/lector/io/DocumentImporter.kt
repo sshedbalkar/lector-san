@@ -6,6 +6,8 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import androidx.documentfile.provider.DocumentFile
+import app.lector.core.EmphasisMarks
+import app.lector.core.EmphasisSpan
 import app.lector.core.TextExtractor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -13,8 +15,24 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 
-/** A document loaded from a file (extension already stripped from [title]; [format] kept). */
-data class ImportedDoc(val title: String, val text: String, val format: String)
+/**
+ * A document loaded from a file (extension already stripped from [title]; [format] kept).
+ * [emphasis]: its bold/italic/underline/strikethrough, offsets into [text].
+ */
+data class ImportedDoc(
+    val title: String,
+    val text: String,
+    val format: String,
+    val emphasis: List<EmphasisSpan> = emptyList(),
+) {
+    companion object {
+        /** From extractor output with [EmphasisMarks] in it. */
+        fun fromMarked(title: String, marked: String, format: String): ImportedDoc {
+            val styled = EmphasisMarks.parse(marked)
+            return ImportedDoc(title, styled.text, format, styled.emphasis)
+        }
+    }
+}
 
 /** One openable entry discovered in a folder scan. */
 data class LibraryItem(val name: String, val uri: Uri)
@@ -62,10 +80,10 @@ class DocumentImporter(context: Context) {
         // cache could not notice an edit, so it is not used.
         // The leading "vN" is the extractor's output version: bump it whenever extraction
         // changes what text a file yields, so cached books are extracted again (v2: page
-        // <title> no longer read, D-047).
-        val version = size?.let { "v2|$it|${lastModified(uri) ?: "-"}" }
+        // <title> no longer read, D-047; v3: emphasis kept as EmphasisMarks in the cached text).
+        val version = size?.let { "v3|$it|${lastModified(uri) ?: "-"}" }
         version?.let { v -> cache.get(cacheKey, v) }?.let { cached ->
-            return@withContext ImportResult.Ok(ImportedDoc(name.substringBeforeLast('.'), cached, ext))
+            return@withContext ImportResult.Ok(ImportedDoc.fromMarked(name.substringBeforeLast('.'), cached, ext))
         }
 
         if (size != null && size > MAX_BYTES) {
@@ -103,13 +121,13 @@ class DocumentImporter(context: Context) {
                         if (job?.isActive == false) throw CancellationException("import cancelled")
                         onProgress(ImportProgress("Reading page $page of $pages…", page / pages.toFloat()))
                     }
-                    TextExtractor.isSupported(name) -> TextExtractor.extract(name, capped.readBytes())
+                    TextExtractor.isSupported(name) -> TextExtractor.extractMarked(name, capped.readBytes())
                     else -> {
                         val bytes = capped.readBytes()
                         // Decode by BOM, not by assumption: looksLikeText() accepts
                         // UTF-16/32 on their BOM, so decoding as UTF-8 here produced
                         // mojibake for exactly the files the sniffer just admitted.
-                        if (TextExtractor.looksLikeText(bytes)) TextExtractor.decodeText(bytes) else null
+                        if (TextExtractor.looksLikeText(bytes)) EmphasisMarks.sanitize(TextExtractor.decodeText(bytes)) else null
                     }
                 }
             }
@@ -120,21 +138,21 @@ class DocumentImporter(context: Context) {
                 "This file is too large to read on-device (limit ${MAX_BYTES / (1024 * 1024)} MB).",
             )
         }
-        val text = outcome.getOrNull()
+        val text = outcome.getOrNull() // with EmphasisMarks
 
         when {
             text == null -> ImportResult.Failed(
                 "Couldn’t read that file. Try TXT, Markdown, EPUB, PDF, or another text file.",
             )
-            text.isBlank() && ext == "pdf" -> ImportResult.Failed(
+            EmphasisMarks.strip(text).isBlank() && ext == "pdf" -> ImportResult.Failed(
                 "This PDF has no selectable text — it looks like a scanned image. Text recognition (OCR) isn’t supported yet.",
             )
-            text.isBlank() -> ImportResult.Failed("That file has no readable text.")
+            EmphasisMarks.strip(text).isBlank() -> ImportResult.Failed("That file has no readable text.")
             else -> {
                 val trimmed = text.trim()
                 val tookMs = (System.nanoTime() - started) / 1_000_000
                 if (version != null && tookMs >= CACHE_MIN_MS) cache.put(cacheKey, version, trimmed)
-                ImportResult.Ok(ImportedDoc(name.substringBeforeLast('.'), trimmed, ext))
+                ImportResult.Ok(ImportedDoc.fromMarked(name.substringBeforeLast('.'), trimmed, ext))
             }
         }
     }
