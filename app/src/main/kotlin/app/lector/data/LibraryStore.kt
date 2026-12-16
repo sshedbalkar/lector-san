@@ -104,6 +104,22 @@ class LibraryStore(context: Context) {
         }
     }
 
+    /**
+     * Forget [uri]: off the catalog (Library, Recents, Android Auto), and its saved position.
+     * The file itself is untouched; a later folder scan or open adds it back.
+     */
+    suspend fun remove(uri: String) {
+        awaitReady()
+        mutex.withLock { commit(LibraryView.withoutEntry(_entries.value, uri)) }
+        prefs.edit().remove(resumeKey(uri)).remove(resumeFormatKey(uri)).apply()
+    }
+
+    /** Take [uri] off Recents only; it stays in the library with its position. */
+    suspend fun removeFromRecents(uri: String) {
+        awaitReady()
+        mutex.withLock { commit(LibraryView.withoutRecent(_entries.value, uri)) }
+    }
+
     /** Cheap per-URI resume write. [flush] uses commit() for the on-exit save. */
     fun saveResume(uri: String, sentenceIndex: Int, flush: Boolean = false) {
         val editor = prefs.edit().putInt(resumeKey(uri), sentenceIndex)
@@ -134,7 +150,7 @@ class LibraryStore(context: Context) {
             .take(limit)
             .map { it.copy(sentenceIndex = resumeFor(it.uri)) }
 
-    /** Rewrite the catalog file (add/open only, never per resume tick). Caller holds [mutex]. */
+    /** Rewrite the catalog file (add/open/remove only, never per resume tick). Caller holds [mutex]. */
     private suspend fun commit(list: List<LibraryEntry>) {
         _entries.value = list
         withContext(Dispatchers.IO) {

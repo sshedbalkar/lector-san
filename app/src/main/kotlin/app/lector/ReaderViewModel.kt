@@ -302,6 +302,15 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         prefs.edit().putString(KEY_LIBRARY_SORT, sort.name).apply()
     }
 
+    /** Remove from the library; if it was open, the reader closes and Home shows. */
+    fun removeFromLibrary(uri: String) {
+        val wasOpen = session.state.value.uri == uri
+        session.removeFromLibrary(uri)
+        if (wasOpen && screen.value.screen == Screen.READER) screen.update { it.copy(screen = Screen.HOME) }
+    }
+
+    fun removeFromRecents(uri: String) = session.removeFromRecents(uri)
+
     fun setLibraryQuery(query: String) = screen.update { it.copy(libraryQuery = query) }
 
     override fun onCleared() {

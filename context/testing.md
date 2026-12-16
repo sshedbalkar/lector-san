@@ -14,9 +14,11 @@ JUnit 4, JVM only. No instrumented tests, no CI. Conventions and manual checklis
 | `AppSettingsTest` | `app/src/test/kotlin/app/lector/data/` | Defaults, save/load round trip, corrupt values, preset rate/pitch |
 | `VoicePresetsTest` | same | Encode/decode round trip, broken lines, clamps, replace by name, name cleaning |
 | `StyledSentenceTest` | `app/src/test/kotlin/app/lector/ui/` | Bold/italic spans, combined decorations, clipping |
-| `LibraryViewTest` | `app/src/test/kotlin/app/lector/data/` | Sorts, search |
+| `LibraryViewTest` | `app/src/test/kotlin/app/lector/data/` | Sorts, search, remove entry / from Recents |
 | `CarBrowseTreeTest` | `app/src/test/kotlin/app/lector/media/` | Car tabs, order, ids/subtitles, privacy mode (no titles), unknown ids, `CarCallers` trust rule |
 | `ReaderProgressTest` | `app/src/test/kotlin/app/lector/ui/` | `progressPercent` ends/clamps/fallbacks, `sentenceForPercent` (round trip 0–100, nearest, ties), `parseInRange` |
+
+Release workflow checks (D-052): shell, no automated test; run locally against good and bad inputs when changed.
 
 Run: `./gradlew test` (or `:core:test`, `:app:testDebugUnitTest`).
 

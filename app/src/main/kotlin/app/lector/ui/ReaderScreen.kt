@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -225,7 +226,9 @@ fun ReaderScreen(viewModel: ReaderViewModel) {
                 }
                 Screen.LIBRARY -> LibraryScreen(
                     state, { viewModel.openUri(Uri.parse(it.uri)) }, { openFolder.launch(null) },
-                    viewModel::setLibrarySort, viewModel::setLibraryQuery, modifier,
+                    viewModel::setLibrarySort, viewModel::setLibraryQuery,
+                    onRemove = { viewModel.removeFromLibrary(it.uri) },
+                    modifier = modifier,
                 )
                 Screen.HOME -> HomeScreen(
                     state = state,
@@ -236,6 +239,7 @@ fun ReaderScreen(viewModel: ReaderViewModel) {
                     onOpenFolder = { openFolder.launch(null) },
                     onOpenLibrary = viewModel::showLibrary,
                     onOpenRecent = { viewModel.openUri(Uri.parse(it.uri)) },
+                    onRemoveRecent = { viewModel.removeFromRecents(it.uri) },
                     modifier = modifier,
                 )
             }
@@ -882,6 +886,7 @@ private fun HomeScreen(
     onOpenFolder: () -> Unit,
     onOpenLibrary: () -> Unit,
     onOpenRecent: (LibraryEntry) -> Unit,
+    onRemoveRecent: (LibraryEntry) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // Typed into locally (no lag from a round trip) and written through, so the text is still
@@ -948,6 +953,7 @@ private fun HomeScreen(
                 recents = state.recents,
                 loaded = state.libraryLoaded,
                 onOpen = onOpenRecent,
+                onRemoveRecent = onRemoveRecent,
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(if (compact) Modifier.height(COMPACT_RECENT_HEIGHT) else Modifier.weight(1f)),
@@ -992,7 +998,13 @@ private val COMPACT_RECENT_HEIGHT = 200.dp
 
 /** Recent documents, scrolling inside whatever height the home screen gives it. */
 @Composable
-private fun RecentList(recents: List<LibraryEntry>, loaded: Boolean, onOpen: (LibraryEntry) -> Unit, modifier: Modifier = Modifier) {
+private fun RecentList(
+    recents: List<LibraryEntry>,
+    loaded: Boolean,
+    onOpen: (LibraryEntry) -> Unit,
+    onRemoveRecent: (LibraryEntry) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     if (!loaded) {
         Box(modifier, contentAlignment = Alignment.Center) { InlineLoading("Loading your library…") }
         return
@@ -1009,7 +1021,10 @@ private fun RecentList(recents: List<LibraryEntry>, loaded: Boolean, onOpen: (Li
     }
     LazyColumn(modifier) {
         items(recents, key = { "recent:" + it.uri }) { entry ->
-            EntryRow(entry) { onOpen(entry) }
+            // Off Recents at once: nothing is lost (it stays in the Library with its place).
+            EntryRow(entry, onDelete = { onRemoveRecent(entry) }, deleteLabel = "Remove ${entry.title} from Recents") {
+                onOpen(entry)
+            }
         }
     }
 }
@@ -1021,9 +1036,12 @@ private fun LibraryScreen(
     onAddFolder: () -> Unit,
     onSort: (LibrarySort) -> Unit,
     onQuery: (String) -> Unit,
+    onRemove: (LibraryEntry) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val shown = state.shownLibrary
+    var removing by remember { mutableStateOf<LibraryEntry?>(null) }
+    removing?.let { entry -> RemoveEntryDialog(entry, { onRemove(entry); removing = null }) { removing = null } }
     Column(modifier = modifier.fillMaxSize().imePadding().padding(horizontal = 20.dp, vertical = 8.dp)) {
         val count = when {
             state.libraryQuery.isBlank() -> plural(state.library.size, "book")
@@ -1092,7 +1110,9 @@ private fun LibraryScreen(
         } else {
             LazyColumn(Modifier.fillMaxSize()) {
                 items(shown, key = { it.uri }) { entry ->
-                    EntryRow(entry) { onOpen(entry) }
+                    EntryRow(entry, onDelete = { removing = entry }, deleteLabel = "Remove ${entry.title} from the library") {
+                        onOpen(entry)
+                    }
                 }
             }
         }
@@ -1101,9 +1121,29 @@ private fun LibraryScreen(
 
 private fun plural(n: Int, noun: String) = if (n == 1) "1 $noun" else "$n ${noun}s"
 
-/** Library/Recent row: cover, title, "FORMAT · Resume". */
+/**
+ * Asks before removing [entry] from the library: its reading position is forgotten. The file
+ * itself is never deleted.
+ */
 @Composable
-private fun EntryRow(entry: LibraryEntry, onClick: () -> Unit) {
+private fun RemoveEntryDialog(entry: LibraryEntry, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Remove “${entry.title}” from your library?") },
+        text = {
+            Text(
+                "It leaves Recents and the Library, and its reading position is forgotten. The file itself " +
+                    "is not deleted; open it again, or scan its folder, to add it back.",
+            )
+        },
+        confirmButton = { TextButton(onClick = onConfirm) { Text("Remove") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+/** Library/Recent row: cover, title, "FORMAT · Resume"; a bin button when [onDelete] is given. */
+@Composable
+private fun EntryRow(entry: LibraryEntry, onDelete: (() -> Unit)? = null, deleteLabel: String = "", onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -1126,6 +1166,11 @@ private fun EntryRow(entry: LibraryEntry, onClick: () -> Unit) {
                 if (entry.sentenceIndex > 0) { if (isNotEmpty()) append(" · "); append("Resume") }
             }
             if (hint.isNotBlank()) Subtle(hint)
+        }
+        if (onDelete != null) {
+            IconButton(onClick = onDelete) {
+                Icon(Icons.Filled.Delete, contentDescription = deleteLabel, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }

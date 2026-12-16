@@ -38,6 +38,11 @@ class TextCache(context: Context) {
         }
     }
 
+    /** Drop [key]'s cached text (the document was removed from the library). */
+    fun remove(key: String) {
+        runCatching { fileFor(key).delete() }
+    }
+
     private fun prune() {
         val files = dir.listFiles { f -> f.isFile && !f.name.endsWith(".tmp") }?.toMutableList() ?: return
         var total = files.sumOf { it.length() }

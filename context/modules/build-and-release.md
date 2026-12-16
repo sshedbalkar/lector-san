@@ -15,6 +15,6 @@ Procedures: [../../docs/command-line-build.md](../../docs/command-line-build.md)
 | `scripts/build.sh` | Finds JDK 17–21 + SDK, writes `local.properties`, runs targets |
 | `fastlane/metadata/android/en-US/` | Store text (Oduga, credits original; D-030), screenshots (old UI), `changelogs/<versionCode>.txt` |
 | `fdroid/io.github.quantember.lector.yml` | Original Lector's recipe, reference copy (stale: v0.6.0) |
-| `.github/workflows/release.yml` | Tag `vX.Y.Z` → tests, signed APK + SHA-256 on GitHub Releases; 4 signing secrets (D-039) |
+| `.github/workflows/release.yml` | Tag `vX.Y.Z` → checks (tag/version/changelog), tests, signed APK, APK checks (pinned key, version, permissions), APK + SHA-256 on GitHub Releases; 4 signing secrets (D-039, D-052) |
 
-Current: 1.0.0 / versionCode 26 (first as Oduga). Release APK ≈ 3.5 MB (was 7.7 MB before D-046); debug ≈ 15–19 MB (no R8: every library's code unshrunk) — compare release sizes only. Release conventions: D-016.
+Current: 1.1.1 / versionCode 28. Release APK ≈ 3.5 MB (was 7.7 MB before D-046); debug ≈ 15–19 MB (no R8: every library's code unshrunk) — compare release sizes only. Release conventions: D-016.

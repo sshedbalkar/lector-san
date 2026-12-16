@@ -66,4 +66,19 @@ class LibraryViewTest {
         assertEquals(LibrarySort.TITLE, LibrarySort.fromSaved("nonsense"))
         assertEquals(LibrarySort.TITLE, LibrarySort.fromSaved(null))
     }
+
+    @Test
+    fun `remove from library drops only that entry`() {
+        val a = LibraryEntry("u:a", "A", "txt", addedAt = 1, lastOpened = 5)
+        val b = LibraryEntry("u:b", "B", "pdf", addedAt = 2, lastOpened = 6)
+        assertEquals(listOf(b), LibraryView.withoutEntry(listOf(a, b), "u:a"))
+        assertEquals(listOf(a, b), LibraryView.withoutEntry(listOf(a, b), "u:missing"))
+    }
+
+    @Test
+    fun `remove from recents keeps the entry, not opened`() {
+        val a = LibraryEntry("u:a", "A", "txt", addedAt = 1, lastOpened = 5)
+        val b = LibraryEntry("u:b", "B", "pdf", addedAt = 2, lastOpened = 6)
+        assertEquals(listOf(a.copy(lastOpened = 0L), b), LibraryView.withoutRecent(listOf(a, b), "u:a"))
+    }
 }

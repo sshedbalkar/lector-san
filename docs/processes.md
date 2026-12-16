@@ -66,7 +66,9 @@ commits, comments and test names (e.g. `TextCleanupTest` covers #4, #7, #9).
 8. Check the release page has `oduga-X.Y.Z.apk` and the notes; install it over the previous release
    on a phone to confirm the update keeps the library.
 
-A failed run publishes nothing: fix the cause, then move the tag
+A failed run publishes nothing. If it failed outside the project (for example a download rate limit,
+HTTP 429, while Gradle fetched dependencies), re-run it: `gh run rerun <run-id> --failed`. Otherwise fix
+the cause, then move the tag
 (`git tag -f vX.Y.Z && git push -f origin vX.Y.Z`) or bump the version. Keep the APK independent of the
 build environment (see [build.md](build.md#reproducibility)).
 

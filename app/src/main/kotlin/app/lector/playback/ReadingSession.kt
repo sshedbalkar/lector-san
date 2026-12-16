@@ -336,6 +336,23 @@ class ReadingSession private constructor(private val app: Application) : MediaCo
         _state.update { it.copy(document = null, uri = null, pages = emptyList(), timeline = null) }
     }
 
+    /**
+     * Remove a document from the library (Library and Recents, Android Auto too): its entry,
+     * saved position, cached text and file grant. The file stays. If it is open, it is closed.
+     */
+    fun removeFromLibrary(uri: String) {
+        if (_state.value.uri == uri) close()
+        scope.launch {
+            library.remove(uri)
+            withContext(Dispatchers.IO) { importer.forget(Uri.parse(uri)) }
+        }
+    }
+
+    /** Take a document off Recents; it stays in the library with its position. */
+    fun removeFromRecents(uri: String) {
+        scope.launch { library.removeFromRecents(uri) }
+    }
+
     fun dismissImportError() = _state.update { it.copy(importError = null) }
 
     // ── Playback ──────────────────────────────────────────────────────────────

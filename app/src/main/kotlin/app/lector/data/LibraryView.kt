@@ -23,6 +23,13 @@ enum class LibrarySort(val label: String) {
  */
 object LibraryView {
 
+    /** The catalog without [uri] (Remove from library). */
+    fun withoutEntry(entries: List<LibraryEntry>, uri: String): List<LibraryEntry> = entries.filterNot { it.uri == uri }
+
+    /** The catalog with [uri] no longer opened (Remove from Recents); it stays in the library. */
+    fun withoutRecent(entries: List<LibraryEntry>, uri: String): List<LibraryEntry> =
+        entries.map { if (it.uri == uri) it.copy(lastOpened = 0L) else it }
+
     fun arrange(entries: List<LibraryEntry>, sort: LibrarySort, query: String): List<LibraryEntry> {
         val words = fold(query).split(' ').filter { it.isNotBlank() }
         val matched = if (words.isEmpty()) entries else entries.filter { entry ->

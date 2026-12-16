@@ -10,7 +10,7 @@
 - Resume: per-URI prefs; `flush` → `commit()` (on exit).
 - `Mutex`; mutations `awaitReady()` until `load()` finishes.
 - `addDiscovered` (new URIs only), `markOpened` (sets `lastOpened`), `all()` (title order), `recents(12)`.
-- No delete API.
+- `remove(uri)` (entry + resume prefs) / `removeFromRecents(uri)` (`lastOpened = 0`) (D-051).
 
 ## AppSettings (pure, tested)
 
@@ -23,6 +23,7 @@
 ## LibraryView (pure, tested)
 
 - `LibrarySort` TITLE / RECENT / ADDED / TYPE; saved by name; unknown → TITLE.
+- `withoutEntry` / `withoutRecent`: the list edits behind `remove` / `removeFromRecents`.
 - Search: accent/case-folded; every query word must occur in `title + format`.
 - RECENT: opened (newest first), then unopened by title. ADDED: newest first. TYPE: format, then title.
 - Sort persisted; query not. UI reads `ReaderUiState.shownLibrary`.

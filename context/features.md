@@ -45,6 +45,7 @@
 | Screen on while playing | `MainActivity.updateKeepScreenOn` | setting `keepScreenOn` |
 | Focus / headphones; resume after call/alarm | `SystemTtsEngine.onFocusChange` | `ReadingSession.resumeAfterInterruption` |
 | Library, search, sort | `LibraryScreen` | `LibraryStore`, `LibraryView` |
+| Remove from Recents / library | `EntryRow` bin (Recents: at once; Library: `RemoveEntryDialog`) | `ReadingSession.removeFromLibrary` / `removeFromRecents` (D-051) |
 | Recents | `HomeScreen` → `RecentList` (fills height, D-031) | `LibraryStore.recents` |
 | Resume | `openUri`, `persistResumeNow`; first open of a pre-1.0.0 EPUB/HTML position → `resumeSentence` (`ResumeRemap`, D-047) | `LibraryStore.saveResume`, `resumeNeedsRemap` |
 | No-engine notice | `NoEngineNotice` | `EngineStatus.FAILED` |
@@ -52,4 +53,4 @@
 | Privacy guarantees | manifest, `data_extraction_rules.xml` | D-001, D-004 |
 | Reproducible build | `app/build.gradle.kts` | D-014 |
 
-**Absent:** OCR, MOBI/AZW, library delete, translations, embedded TTS, instrumented tests, CI.
+**Absent:** OCR, MOBI/AZW, translations, embedded TTS, instrumented tests, CI.
