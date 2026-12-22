@@ -61,4 +61,37 @@ object ResumeRemap {
 
     fun remap(old: Document, current: Document, oldIndex: Int): Int =
         remap(old.sentences.map { it.text }, current.sentences.map { it.text }, oldIndex)
+
+    /**
+     * For a text whose words stayed and whose line breaks changed (D-053: wrapped lines joined,
+     * so several old sentences became one): the current sentence holding the old sentence's
+     * first character. Characters are counted without whitespace and hyphens (a rejoined
+     * "exam-⏎ple"), so both texts count alike; if their counts still differ, the position is
+     * scaled. Linear.
+     */
+    fun remapByText(old: Document, current: Document, oldIndex: Int): Int {
+        if (current.sentences.isEmpty()) return 0
+        if (oldIndex !in old.sentences.indices) return oldIndex.coerceIn(0, current.sentences.lastIndex)
+        val oldTotal = counted(old.rawText, old.rawText.length)
+        val total = counted(current.rawText, current.rawText.length)
+        val oldAt = counted(old.rawText, old.sentences[oldIndex].start)
+        val at = if (oldTotal == total || oldTotal == 0) oldAt else (oldAt.toLong() * total / oldTotal).toInt()
+        // First sentence that ends after `at` counted characters.
+        var seen = 0
+        var pos = 0
+        for (s in current.sentences) {
+            seen += countedIn(current.rawText, pos, s.end)
+            pos = s.end
+            if (seen > at) return s.index
+        }
+        return current.sentences.lastIndex
+    }
+
+    private fun counted(text: String, end: Int): Int = countedIn(text, 0, end)
+
+    private fun countedIn(text: String, from: Int, to: Int): Int {
+        var n = 0
+        for (i in from until to) if (!text[i].isWhitespace() && text[i] != '-' && text[i] != '\u00AD') n++
+        return n
+    }
 }

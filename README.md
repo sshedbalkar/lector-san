@@ -24,12 +24,15 @@ music-player style interface, settings (theme, text size, pauses, privacy mode) 
 
 ### Open anything
 - **Formats:** TXT, Markdown, EPUB, PDF (text-based), HTML/XHTML, RTF, CSV/TSV, JSON, XML, logs, and
-  text files with an unknown extension (detected by content). UTF-8, UTF-16 and UTF-32.
+  text files with an unknown extension (detected by content). UTF-8, UTF-16, UTF-32 and older 8-bit
+  encodings (Latin-1, Windows-1252, Romanian Windows-1250).
 - **Sources:** open one or several files, scan a whole folder (including subfolders), paste or type
   text, use *Share → Oduga* from any app, or select text anywhere and pick *Oduga*
   from the selection menu.
 - **Clean reading text:** Markdown formatting marks, HTML entities and EPUB footnote markers are not
-  read aloud.
+  read aloud. Lines that a text file or PDF wrapped mid-sentence are joined; poems keep their lines.
+- **Romance languages:** French, Spanish, Portuguese, Italian, Romanian and Catalan accents, abbreviations
+  ("Sr.", "Mme.", "s. XIX"), guillemets and dialogue dashes are read as whole sentences.
 - **Formatting kept on screen:** bold, italic, underline and strikethrough show in the reader and on the
   lock-screen player (EPUB, HTML, Markdown, RTF; bold and italic in PDFs).
 - Files over 40 MB get a clear message instead of a crash.

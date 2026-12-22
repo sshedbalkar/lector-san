@@ -17,4 +17,4 @@ Procedures: [../../docs/command-line-build.md](../../docs/command-line-build.md)
 | `fdroid/io.github.quantember.lector.yml` | Original Lector's recipe, reference copy (stale: v0.6.0) |
 | `.github/workflows/release.yml` | Tag `vX.Y.Z` → checks (tag/version/changelog), tests, signed APK, APK checks (pinned key, version, permissions), APK + SHA-256 on GitHub Releases; 4 signing secrets (D-039, D-052) |
 
-Current: 1.1.1 / versionCode 28. Release APK ≈ 3.5 MB (was 7.7 MB before D-046); debug ≈ 15–19 MB (no R8: every library's code unshrunk) — compare release sizes only. Release conventions: D-016.
+Current: 1.2.0 / versionCode 29. Release APK ≈ 3.5 MB (was 7.7 MB before D-046); debug ≈ 15–19 MB (no R8: every library's code unshrunk) — compare release sizes only. Release conventions: D-016.

@@ -12,17 +12,36 @@ object MarkdownText {
 
     fun toSpeakable(markdown: String): String = EmphasisMarks.strip(toMarked(markdown))
 
-    /** [toSpeakable] with `**bold**`, `*italic*`, `~~strike~~` kept as [EmphasisMarks]. */
-    fun toMarked(markdown: String): String {
-        val out = StringBuilder()
+    /**
+     * [toSpeakable] with `**bold**`, `*italic*`, `~~strike~~` kept as [EmphasisMarks]. With
+     * [unwrap], hard-wrapped paragraph lines are joined ([LineUnwrap], D-053); headings, list
+     * items, table rows, code and hard breaks (two trailing spaces or `\`) keep their lines.
+     */
+    fun toMarked(markdown: String, unwrap: Boolean = true): String {
+        val lines = mutableListOf<LineUnwrap.Line>()
         var inFence = false
+        var breakNext = false // the line before was dropped markup: don't join across it
         for (raw in EmphasisMarks.sanitize(markdown).replace("\r\n", "\n").replace('\r', '\n').lineSequence()) {
-            if (FENCE.matches(raw)) { inFence = !inFence; continue } // drop the ``` line itself
-            if (inFence) { out.append(raw).append('\n'); continue } // code text is kept verbatim
-            val line = blockLine(raw) ?: continue
-            out.append(inline(line)).append('\n')
+            if (FENCE.matches(raw)) { inFence = !inFence; breakNext = true; continue } // drop the ``` line itself
+            if (inFence) { // code text is kept verbatim
+                lines += LineUnwrap.Line(raw, breakBefore = true, breakAfter = true)
+                continue
+            }
+            val line = blockLine(raw)
+            if (line == null) { breakNext = true; continue }
+            val structural = HEADING.containsMatchIn(raw) || raw.trimStart().startsWith("|")
+            val hardBreak = raw.endsWith("  ") || raw.trimEnd().endsWith('\\') && !raw.trimEnd().endsWith("\\\\")
+            val text = if (hardBreak && unwrap) line.trimEnd().removeSuffix("\\") else line
+            lines += LineUnwrap.Line(
+                inline(text),
+                width = raw.trimEnd().length,
+                breakBefore = breakNext || structural || LIST_ITEM.containsMatchIn(raw),
+                breakAfter = structural || hardBreak,
+            )
+            breakNext = false
         }
-        return out.toString()
+        val joined = if (unwrap) LineUnwrap.join(lines) else lines.joinToString("\n") { it.text }
+        return joined
             .lineSequence().joinToString("\n") { it.trim() }
             .replace(Regex("""\n{3,}"""), "\n\n")
             .trim()
@@ -91,6 +110,7 @@ object MarkdownText {
     private val HEADING_CLOSE = Regex("""\s+#+\s*$""")
     private val QUOTE = Regex("""^\s{0,3}(>\s?)+""")
     private val BULLET = Regex("""^\s*[-*+]\s+""")
+    private val LIST_ITEM = Regex("""^\s{0,12}([-*+]|\d{1,9}[.)])\s""")
     private val TASK_BOX = Regex("""^\[[ xX]]\s+""")
 
     private val ESCAPE = Regex("""\\([\\`*_{}\[\]()#+\-.!|~>])""")

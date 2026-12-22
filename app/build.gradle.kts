@@ -58,8 +58,8 @@ android {
         applicationId = "io.github.sshedbalkar.lectorsan"
         minSdk = 26
         targetSdk = 35
-        versionCode = 28
-        versionName = "1.1.1"
+        versionCode = 29
+        versionName = "1.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resValue("string", "app_name", appName)
         resValue("string", "app_title", "$appName - $appTagline")

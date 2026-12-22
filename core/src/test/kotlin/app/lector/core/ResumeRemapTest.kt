@@ -90,4 +90,36 @@ class ResumeRemapTest {
         val oldBig = big.flatMap { if (it.startsWith("Chapter")) listOf(it, it) else listOf(it) }
         assertEquals(big.indexOf("Sentence 199999."), ResumeRemap.remap(oldBig, big, oldBig.indexOf("Sentence 199999.")))
     }
+
+    /** Sentences as Android's breaker makes them: a line break always ends one. */
+    private fun perLine(text: String): Document {
+        var start = 0
+        val sentences = text.split('\n').mapNotNull { line ->
+            val s = start
+            start += line.length + 1
+            if (line.isBlank()) null else s to line
+        }.mapIndexed { i, (s, line) -> Sentence(i, line, s, s + line.length, false) }
+        return Document(text, sentences)
+    }
+
+    @Test
+    fun `positions in wrapped lines land on the joined sentence`() {
+        val old = perLine("It was the best of times, it was\nthe worst of times. It was the age of wis-\ndom.\n\nNext one.")
+        val current = perLine("It was the best of times, it was the worst of times. It was the age of wisdom.\n\nNext one.")
+        assertEquals(0, ResumeRemap.remapByText(old, current, 0))
+        assertEquals(0, ResumeRemap.remapByText(old, current, 1))
+        assertEquals(0, ResumeRemap.remapByText(old, current, 2))
+        assertEquals(1, ResumeRemap.remapByText(old, current, 3))
+    }
+
+    @Test
+    fun `old wrapped txt positions follow the extractor change`() {
+        val line = "Alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu"
+        val src = (List(5) { "$line xi omicron\n$line pi rho sigma." }).joinToString("\n\n")
+        val old = perLine(TextExtractor.extract("book.txt", src.toByteArray(), oldLineBreaks = true))
+        val current = perLine(TextExtractor.extract("book.txt", src.toByteArray()))
+        assertEquals(10, old.sentences.size)
+        assertEquals(5, current.sentences.size)
+        old.sentences.forEach { assertEquals(it.index / 2, ResumeRemap.remapByText(old, current, it.index)) }
+    }
 }

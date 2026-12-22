@@ -4,9 +4,11 @@ JUnit 4, JVM only. No instrumented tests, no CI. Conventions and manual checklis
 
 | Suite | Path | Covers |
 |---|---|---|
-| `SegmenterTest` | `core/src/test/kotlin/app/lector/core/` | Offsets, abbreviations, hard split, paragraphs, cadence + `scaled` |
-| `TextExtractorTest` | same | Extensions, HTML/RTF, sniffing, EPUB order/paths, page `<title>` dropped (D-047) |
-| `ResumeRemapTest` | same | Old→new index per sentence (separate and fused titles), unchanged/unrelated texts, 200k sentences timed |
+| `SegmenterTest` | `core/src/test/kotlin/app/lector/core/` | Offsets, abbreviations (incl. Romance, `oldRules`), quotes/dialogue tags, hard split, paragraphs, cadence + `scaled`. JVM breaks less than Android ICU: verify quote cases on device |
+| `TextExtractorTest` | same | Extensions, HTML/RTF, sniffing, EPUB order/paths, page `<title>` dropped (D-047), source line breaks / `<pre>` / RTF `\par` / CR LF / wrapped Markdown (D-053) |
+| `RomanceTextTest` | same | fr/es/pt/it/ca/ro through txt/md/html; Latin-1, 1252, 1250, declared charset, stray byte; entities; NFC; no-break spaces; RTF hex/`\u`/code page/groups/escapes/footnotes/fields; timed (D-054) |
+| `LineUnwrapTest` | same | Wrapped prose joined; verse (short, long capitalised, verse-only doc), one-paragraph-per-line, sentence lists untouched; lists/page numbers/headings/indents kept; hyphens, markers, CJK; timed (D-053) |
+| `ResumeRemapTest` | same | Old→new index per sentence (separate and fused titles), unchanged/unrelated texts, 200k sentences timed; `remapByText` for joined lines |
 | `ReadingClockTest` | same | Runs only while reading, keeps total across pauses, format/describe growth |
 | `SpeechTimelineTest` | same | Time-skip estimates, nearest start, ≥ 1 sentence, clamps, rate; `Timeline` starts/total/`sentenceAt` |
 | `TextCleanupTest` | same | #4, #7, #9; linear-time timeouts (D-009) |

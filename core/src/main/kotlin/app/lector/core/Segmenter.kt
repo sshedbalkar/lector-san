@@ -26,11 +26,21 @@ class Segmenter(
     private val locale: Locale = Locale.getDefault(),
     /** Upper bound per spoken sentence. Default leaves margin under the 4000 TTS cap. */
     private val maxSpeakChars: Int = 3800,
+    /**
+     * The rules from before D-054 (English abbreviations only, no quote/dialogue repair):
+     * reproduces old sentence numbering to carry saved positions over.
+     */
+    oldRules: Boolean = false,
 ) {
+    private val romance = !oldRules
+    private val titles = if (oldRules) TITLE_ABBREV else TITLE_ABBREV + ROMANCE_TITLE_ABBREV
+    private val conditional =
+        if (oldRules) CONDITIONAL_ABBREV else CONDITIONAL_ABBREV + ROMANCE_CONDITIONAL_ABBREV
+
     private data class Span(val text: String, val start: Int, val end: Int)
 
     fun segment(rawText: String): Document {
-        val raw = rawSpans(rawText)
+        val raw = rawSpans(rawText).let { if (romance) reattachClosers(it, rawText) else it }
         val merged = mergeAbbreviations(raw, rawText)
         val bounded = merged.flatMap { splitLong(it, rawText) }
 
@@ -74,7 +84,7 @@ class Segmenter(
         var i = 0
         while (i < spans.size) {
             var current = spans[i]
-            while (i + 1 < spans.size && shouldMerge(current.text, spans[i + 1].text) &&
+            while (i + 1 < spans.size && shouldMerge(current, spans[i + 1], rawText) &&
                 (spans[i + 1].end - current.start) <= MAX_MERGE_CHARS
             ) {
                 val next = spans[i + 1]
@@ -87,15 +97,66 @@ class Segmenter(
         return out
     }
 
-    /** True when [current] should not end a sentence given what [next] starts with. */
-    private fun shouldMerge(current: String, next: String): Boolean {
-        val lastWord = current.substringAfterLast(' ').lowercase()
-        if (lastWord in TITLE_ABBREV) return true // Dr. Smith — always attaches to the name
-        if (lastWord in CONDITIONAL_ABBREV) {
+    /**
+     * A closing quote or bracket that the breaker put at the start of the next sentence goes
+     * back to the one it closes: French sets a space inside guillemets ("« Quoi ? » dit-il"),
+     * and the breaker ends the sentence at "? ". Offsets stay exact; linear.
+     */
+    private fun reattachClosers(spans: List<Span>, rawText: String): List<Span> {
+        if (spans.size < 2) return spans
+        val out = ArrayList<Span>(spans.size)
+        for (span in spans) {
+            val prev = out.lastOrNull()
+            if (prev == null || span.text.first() !in CLOSING) { out += span; continue }
+            var k = 0
+            var closed = 0 // just past the last closer of the leading "» ”" run
+            while (k < span.text.length && (span.text[k] in CLOSING || span.text[k] == ' ' || span.text[k] == '\u00A0')) {
+                if (span.text[k] in CLOSING) closed = k + 1
+                k++
+            }
+            val closersEnd = span.start + closed
+            out[out.lastIndex] = Span(rawText.substring(prev.start, closersEnd), prev.start, closersEnd)
+            var restStart = closersEnd
+            while (restStart < span.end && rawText[restStart].isWhitespace()) restStart++
+            if (restStart < span.end) out += Span(rawText.substring(restStart, span.end), restStart, span.end)
+        }
+        return out
+    }
+
+    /** True when [cur] should not end a sentence given what [nxt] starts with. */
+    private fun shouldMerge(cur: Span, nxt: Span, rawText: String): Boolean {
+        val current = cur.text
+        val next = nxt.text
+        if (romance && continuesAfterQuestion(current, next) && rawText.indexOf('\n', cur.end).let { it < 0 || it >= nxt.start }) {
+            return true
+        }
+        val lastWord = current.substringAfterLast(' ').trimStart(*OPENERS).lowercase(Locale.ROOT)
+        if (lastWord in titles) return true // Dr. Smith — always attaches to the name
+        if (lastWord in conditional) {
             val firstChar = next.firstOrNull() ?: return false
+            if (romance && lastWord in ROMAN_NUMBERED && startsRoman(next)) return true
             return firstChar.isLowerCase() || firstChar.isDigit() // "5 p.m. sharp" but not "…p.m. We left."
         }
         return false
+    }
+
+    /**
+     * "¿Qué vas a hacer? —preguntó." / "« Quoi ? » se demanda-t-il." / "What? he said.": after
+     * ? ! … (and closing quotes), a lowercase word or a dash + lowercase word is the same
+     * sentence (Spanish/Portuguese/French dialogue tags). Not across a line break (verse).
+     */
+    private fun continuesAfterQuestion(current: String, next: String): Boolean {
+        val end = current.trimEnd().trimEnd(*CLOSING.toCharArray()).trimEnd()
+        if (end.isEmpty() || end.last() !in "?!…") return false
+        val rest = next.trimStart(*DASHES.toCharArray()).trimStart()
+        val c = rest.firstOrNull() ?: return false
+        return c.isLowerCase()
+    }
+
+    /** [text] starts with a Roman numeral word (I V X L C D M), e.g. "XIX," or "IV ". */
+    private fun startsRoman(text: String): Boolean {
+        val word = text.takeWhile { it.isLetter() }
+        return word.isNotEmpty() && word.length <= 8 && word.all { it in "IVXLCDM" }
     }
 
     /** Break a span longer than [maxSpeakChars] at word boundaries; offsets stay absolute. */
@@ -136,5 +197,35 @@ class Segmenter(
             "vs.", "etc.", "e.g.", "i.e.", "a.m.", "p.m.", "no.", "fig.",
             "inc.", "ltd.", "co.", "dept.", "univ.", "assn.", "approx.", "al.",
         )
+
+        /**
+         * Spanish, Portuguese, French, Italian, Romanian, Catalan forms of address and titles.
+         * Left out: words that also end sentences ("me.", "on.", "fr.").
+         */
+        val ROMANCE_TITLE_ABBREV = setOf(
+            "sr.", "sra.", "sras.", "srta.", "srs.", "sres.", "dra.", "dras.", "dres.", "d.", "dña.", "dª.",
+            "profa.", "lic.", "ing.", "arq.", "sto.", "sta.", "fray.", "excmo.", "excma.", "ilmo.", "ilma.",
+            "m.", "mm.", "mme.", "mmes.", "mlle.", "mlles.", "mgr.", "ste.", "pr.",
+            "sig.", "sigg.", "sig.ra", "sig.na", "dott.", "dott.ssa", "prof.ssa", "avv.", "geom.", "rag.", "mons.",
+            "dl.", "dna.", "dnul.", "dlui.", "sf.",
+        )
+
+        /** Merge only before lowercase/digit: references, units, "etc." in other languages. */
+        val ROMANCE_CONDITIONAL_ABBREV = setOf(
+            "pág.", "págs.", "pag.", "pagg.", "pp.", "núm.", "nº.", "n.º", "nr.", "art.", "arts.", "cap.",
+            "caps.", "vol.", "vols.", "ed.", "cf.", "cfr.", "ej.", "ex.", "av.", "avda.", "tel.",
+            "aprox.", "ecc.", "ca.", "cca.", "obs.", "séc.", "sec.", "s.", "ss.", "a.c.", "d.c.", "a.e.c.",
+            "op.", "cit.", "ibid.", "vid.", "cía.", "hnos.", "ltda.", "s.a.", "s.l.", "mín.",
+            "máx.", "adj.", "pl.", "fig.", "fl.", "fls.", "ref.", "t.", "lib.",
+        )
+
+        /** Also merge before a Roman numeral: "s. XIX", "cap. IV", "vol. II", "séc. XV". */
+        val ROMAN_NUMBERED = setOf("s.", "séc.", "sec.", "cap.", "caps.", "vol.", "vols.", "t.", "lib.", "art.")
+
+        const val CLOSING = "»›”’\")]"
+        const val DASHES = "—–―"
+
+        /** Opening punctuation before an abbreviation: "(Sr. López", "«Mme. Bovary". */
+        val OPENERS = charArrayOf('(', '[', '«', '“', '"', '‘', '\'', '¿', '¡', '—', '–')
     }
 }

@@ -8,6 +8,7 @@ import android.provider.OpenableColumns
 import androidx.documentfile.provider.DocumentFile
 import app.lector.core.EmphasisMarks
 import app.lector.core.EmphasisSpan
+import app.lector.core.LineUnwrap
 import app.lector.core.TextExtractor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -24,12 +25,14 @@ data class ImportedDoc(
     val text: String,
     val format: String,
     val emphasis: List<EmphasisSpan> = emptyList(),
+    /** A fresh PDF's text before its lines were joined (D-053), to carry an old position over. */
+    val oldLineBreaksText: String? = null,
 ) {
     companion object {
         /** From extractor output with [EmphasisMarks] in it. */
-        fun fromMarked(title: String, marked: String, format: String): ImportedDoc {
+        fun fromMarked(title: String, marked: String, format: String, oldLineBreaksText: String? = null): ImportedDoc {
             val styled = EmphasisMarks.parse(marked)
-            return ImportedDoc(title, styled.text, format, styled.emphasis)
+            return ImportedDoc(title, styled.text, format, styled.emphasis, oldLineBreaksText)
         }
     }
 }
@@ -80,8 +83,9 @@ class DocumentImporter(context: Context) {
         // cache could not notice an edit, so it is not used.
         // The leading "vN" is the extractor's output version: bump it whenever extraction
         // changes what text a file yields, so cached books are extracted again (v2: page
-        // <title> no longer read, D-047; v3: emphasis kept as EmphasisMarks in the cached text).
-        val version = size?.let { "v3|$it|${lastModified(uri) ?: "-"}" }
+        // <title> no longer read, D-047; v3: emphasis kept as EmphasisMarks in the cached text;
+        // v4: line breaks cleaned up, D-053; v5: RTF escapes, 8-bit encodings, entities, NFC, D-054).
+        val version = size?.let { "v5|$it|${lastModified(uri) ?: "-"}" }
         version?.let { v -> cache.get(cacheKey, v) }?.let { cached ->
             return@withContext ImportResult.Ok(ImportedDoc.fromMarked(name.substringBeforeLast('.'), cached, ext))
         }
@@ -113,6 +117,7 @@ class DocumentImporter(context: Context) {
         // PDF included — whether or not the provider told us the size.
         val started = System.nanoTime()
         onProgress(ImportProgress(if (ext == "pdf") "Opening the PDF…" else "Reading the file…"))
+        var pdfLines: String? = null // the PDF's own lines, before LineUnwrap
         val outcome = stream.use { s ->
             runCatching {
                 val capped = CappedInputStream(s, MAX_BYTES)
@@ -120,6 +125,10 @@ class DocumentImporter(context: Context) {
                     ext == "pdf" -> pdf.extract(capped) { page, pages ->
                         if (job?.isActive == false) throw CancellationException("import cancelled")
                         onProgress(ImportProgress("Reading page $page of $pages…", page / pages.toFloat()))
+                    }.let { lines ->
+                        pdfLines = lines
+                        // Every visual line of a PDF ends in a line break: join the wrapped ones.
+                        TextExtractor.finish(EmphasisMarks.tidy(LineUnwrap.unwrap(lines)))
                     }
                     TextExtractor.isSupported(name) -> TextExtractor.extractMarked(name, capped.readBytes())
                     else -> {
@@ -127,7 +136,7 @@ class DocumentImporter(context: Context) {
                         // Decode by BOM, not by assumption: looksLikeText() accepts
                         // UTF-16/32 on their BOM, so decoding as UTF-8 here produced
                         // mojibake for exactly the files the sniffer just admitted.
-                        if (TextExtractor.looksLikeText(bytes)) EmphasisMarks.sanitize(TextExtractor.decodeText(bytes)) else null
+                        if (TextExtractor.looksLikeText(bytes)) TextExtractor.finish(EmphasisMarks.sanitize(TextExtractor.decodeText(bytes))) else null
                     }
                 }
             }
@@ -152,7 +161,9 @@ class DocumentImporter(context: Context) {
                 val trimmed = text.trim()
                 val tookMs = (System.nanoTime() - started) / 1_000_000
                 if (version != null && tookMs >= CACHE_MIN_MS) cache.put(cacheKey, version, trimmed)
-                ImportResult.Ok(ImportedDoc.fromMarked(name.substringBeforeLast('.'), trimmed, ext))
+                ImportResult.Ok(
+                    ImportedDoc.fromMarked(name.substringBeforeLast('.'), trimmed, ext, pdfLines?.let { TextExtractor.finish(EmphasisMarks.strip(it)) }),
+                )
             }
         }
     }
@@ -235,18 +246,28 @@ class DocumentImporter(context: Context) {
         displayName(uri) ?: uri.lastPathSegment?.substringAfterLast('/') ?: "Document"
 
     /**
-     * The text this app extracted from [uri] before page `<title>`s were dropped (D-047), for
-     * carrying an old resume position over. Null for formats that didn't change, or when the
-     * file can't be read.
+     * The text this app extracted from [uri] before line breaks were cleaned up (D-053) and,
+     * with [keepPageTitle], also before page `<title>`s were dropped (D-047), for carrying an
+     * old resume position over. Null when the file can't be read. A PDF is extracted again
+     * (slow; a fresh import hands its own over in [ImportedDoc.oldLineBreaksText]).
      */
-    suspend fun legacyText(uri: Uri): String? = withContext(Dispatchers.IO) {
+    suspend fun legacyText(uri: Uri, keepPageTitle: Boolean): String? = withContext(Dispatchers.IO) {
+        val job = currentCoroutineContext()[Job]
         val name = displayName(uri) ?: return@withContext null
-        if (!TextExtractor.readsHtml(name)) return@withContext null
         runCatching {
             appContext.contentResolver.openInputStream(uri)?.use { s ->
-                TextExtractor.extract(name, CappedInputStream(s, MAX_BYTES).readBytes(), keepPageTitle = true)
+                val capped = CappedInputStream(s, MAX_BYTES)
+                if (extensionOf(name) == "pdf") {
+                    TextExtractor.finish(
+                        EmphasisMarks.strip(
+                            pdf.extract(capped) { _, _ -> if (job?.isActive == false) throw CancellationException("cancelled") },
+                        ),
+                    )
+                } else {
+                    TextExtractor.extract(name, capped.readBytes(), keepPageTitle = keepPageTitle, oldLineBreaks = true)
+                }
             }
-        }.getOrNull()
+        }.onFailure { if (it is CancellationException) throw it }.getOrNull()
     }
 
     private fun displayName(uri: Uri): String? {

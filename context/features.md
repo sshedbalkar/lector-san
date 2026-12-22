@@ -19,6 +19,8 @@
 | 40 MB cap | `CappedInputStream` | — |
 | Loading dialog (open/prepare, progress, Cancel) | `ReadingSession.startLoading` → `LoadingDialog` | `ImportProgress`, `PdfExtractor` `onPage` (D-036) |
 | Text cache (fast reopen) | `DocumentImporter.import` | `io/TextCache` (D-036) |
+| Romance languages: 8-bit encodings, entities, RTF escapes, NFC, abbreviations, quotes/dialogue | `TextExtractor.extractMarked`, `Segmenter` | `decodeText`, `finish`, `rtfChars` (D-054) |
+| Wrapped lines joined, verse kept; source line breaks ignored | `TextExtractor.extractMarked`, `DocumentImporter.import` (PDF) | `LineUnwrap`, `normalizeLineBreaks` (D-053) |
 | Tab / odd-space normalisation | `ReadingSession.loadText` | `TextExtractor.normalizeSpaces` |
 | Segmentation + highlight | `Segmenter.segment` | `ReaderScreen.highlighted` |
 | Bold / italic / underline / strikethrough shown (reader, lock player) | `TextExtractor.extractMarked`, `PdfExtractor` → `EmphasisMarks.parse` | `Document.emphasisOf`, `styledSentence` (D-048) |
@@ -47,7 +49,7 @@
 | Library, search, sort | `LibraryScreen` | `LibraryStore`, `LibraryView` |
 | Remove from Recents / library | `EntryRow` bin (Recents: at once; Library: `RemoveEntryDialog`) | `ReadingSession.removeFromLibrary` / `removeFromRecents` (D-051) |
 | Recents | `HomeScreen` → `RecentList` (fills height, D-031) | `LibraryStore.recents` |
-| Resume | `openUri`, `persistResumeNow`; first open of a pre-1.0.0 EPUB/HTML position → `resumeSentence` (`ResumeRemap`, D-047) | `LibraryStore.saveResume`, `resumeNeedsRemap` |
+| Resume | `openUri`, `persistResumeNow`; first open of an older-format position → `resumeSentence` (`ResumeRemap`, D-047, D-053) | `LibraryStore.saveResume`, `resumeFormat` |
 | No-engine notice | `NoEngineNotice` | `EngineStatus.FAILED` |
 | Theme | `LectorTheme` | — |
 | Privacy guarantees | manifest, `data_extraction_rules.xml` | D-001, D-004 |

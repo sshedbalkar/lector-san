@@ -7,15 +7,15 @@
 SAF only (D-001). Types: `ImportedDoc(title, text, format, emphasis)` (`fromMarked` parses extractor output, D-048), `LibraryItem(name, uri)`, `ImportResult.Ok | Failed(userMessage)`.
 
 `import(uri, onProgress)` (IO; D-036):
-0. Text cache hit (key = URI, version `v3|size|lastModified`, `vN` = extractor output version, bump on output changes, D-047; v3 = cached text holds emphasis markers, D-048; no size → no cache) → done.
+0. Text cache hit (key = URI, version `v5|size|lastModified`, `vN` = extractor output version, bump on output changes, D-047; v3 = cached text holds emphasis markers, D-048; v4 = line breaks cleaned, D-053; v5 = encodings/entities/RTF/NFC, D-054; no size → no cache) → done.
 1. Display name; advisory SIZE check.
 2. `CappedInputStream(MAX_BYTES = 40 MB)` enforces the cap (D-007).
-3. pdf → `PdfExtractor`; known ext → `TextExtractor.extractMarked`; else `looksLikeText` → `decodeText` (sanitized). Result parsed into text + emphasis.
+3. pdf → `PdfExtractor` → `LineUnwrap` → `TextExtractor.finish` (pre-unwrap text → `ImportedDoc.oldLineBreaksText`, D-053); known ext → `TextExtractor.extractMarked`; else `looksLikeText` → `decodeText` (sanitized). Result parsed into text + emphasis.
 4. Failures: unreadable, lost access, file gone (moved/deleted), too large, scanned PDF (no OCR), blank.
 5. Progress: `ImportProgress(message, fraction?)`; PDF per page. Cancel: caller's job inactive → PDF page callback throws `CancellationException` (rethrown past `runCatching`).
 6. Extractions ≥ `CACHE_MIN_MS` (500 ms) are cached.
 
-Other: `isSupported` (= core + pdf), `rememberFile/rememberFolder` (persist grants), `forget(uri)` (cache entry + that URI's own persisted grant, D-051), `scanFolderRecursive` (BFS, `MAX_DEPTH = 8`, known extensions only, `onFound(count)` after each folder), `nameOf`.
+Other: `legacyText(uri, keepPageTitle)` (old-line-break text for resume carry-over; PDF re-extracted, cancellable), `isSupported` (= core + pdf), `rememberFile/rememberFolder` (persist grants), `forget(uri)` (cache entry + that URI's own persisted grant, D-051), `scanFolderRecursive` (BFS, `MAX_DEPTH = 8`, known extensions only, `onFound(count)` after each folder), `nameOf`.
 
 ## PdfExtractor
 
