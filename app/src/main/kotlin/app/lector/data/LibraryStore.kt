@@ -15,8 +15,11 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 private const val TAG = "LectorLibrary"
-/** Sentence numbering of saved positions: 2 = page `<title>`s not counted (1.0.0+, D-047). */
-private const val RESUME_FORMAT = 2
+/**
+ * Sentence numbering of saved positions: 1 = before 1.0.0; 2 = page `<title>`s not counted
+ * (1.0.0+, D-047); 3 = wrapped lines joined, source line breaks ignored (after 1.1.1, D-053); 4 = Romance abbreviations don't end sentences (D-054).
+ */
+const val RESUME_FORMAT = 4
 
 /** One book in the persistent library. [sentenceIndex] is filled from the resume store. */
 data class LibraryEntry(
@@ -129,10 +132,10 @@ class LibraryStore(context: Context) {
     fun resumeFor(uri: String): Int = prefs.getInt(resumeKey(uri), 0)
 
     /**
-     * Whether the saved position of [uri] counts sentences of an older extraction: saved by a
-     * version before 1.0.0, so EPUB/HTML page `<title>`s were still sentences (D-047).
+     * The [RESUME_FORMAT] [uri]'s saved position counts sentences in; below the current one it
+     * was saved by an older extraction (D-047, D-053).
      */
-    fun resumeNeedsRemap(uri: String): Boolean = prefs.getInt(resumeFormatKey(uri), 1) < RESUME_FORMAT
+    fun resumeFormat(uri: String): Int = prefs.getInt(resumeFormatKey(uri), 1)
 
     /** Record that [uri]'s position counts sentences of the current extraction. */
     fun markResumeCurrent(uri: String) {

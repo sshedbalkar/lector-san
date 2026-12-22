@@ -21,11 +21,13 @@ import app.lector.data.LibrarySort
 import app.lector.data.LibraryStore
 import app.lector.data.LibraryView
 import app.lector.data.PrivacyMode
+import app.lector.data.RESUME_FORMAT
 import app.lector.data.SettingsStore
 import app.lector.data.VoicePreset
 import app.lector.data.VoicePresets
 import app.lector.io.DocumentImporter
 import app.lector.io.ImportResult
+import app.lector.io.ImportedDoc
 import app.lector.media.CarBrowseTree
 import app.lector.media.MediaCommands
 import app.lector.media.MediaSessionController
@@ -107,6 +109,8 @@ class ReadingSession private constructor(private val app: Application) : MediaCo
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val segmenter = Segmenter()
+    /** Sentence numbering before format 4 (D-054), to carry saved positions over. */
+    private val oldSegmenter by lazy { Segmenter(oldRules = true) }
     private var speechTimeline = SpeechTimeline()
     private val engine: SpeechEngine = SystemTtsEngine(app)
     val importer = DocumentImporter(app)
@@ -230,7 +234,7 @@ class ReadingSession private constructor(private val app: Application) : MediaCo
                     val key = uri.toString()
                     importer.rememberFile(uri) // survive reboot in Recents
                     library.markOpened(key, doc.title, doc.format, System.currentTimeMillis())
-                    loadText(doc.text, doc.title, key, startSentence = resumeSentence(uri, key, doc.format, doc.text), emphasis = doc.emphasis)
+                    loadText(doc.text, doc.title, key, startSentence = resumeSentence(uri, key, doc), emphasis = doc.emphasis)
                     if (play) playWhenReady()
                 }
             }
@@ -238,22 +242,39 @@ class ReadingSession private constructor(private val app: Application) : MediaCo
     }
 
     /**
-     * Where to start [text]. A position saved before 1.0.0 counted EPUB/HTML page `<title>`s
-     * as sentences (D-047), so it would resume ahead by one sentence per chapter read; the
-     * first open after the update finds the same sentence in the current text, once.
+     * Where to start [doc]. A saved position counts the sentences of the extraction that saved
+     * it; the first open after extraction changed finds the same sentence in the current text,
+     * once. Before 1.0.0, EPUB/HTML page `<title>`s were sentences (D-047); up to 1.1.1,
+     * wrapped lines and source line breaks split sentences (D-053); before format 4, Romance
+     * abbreviations ("Sr.", "Mme.") ended sentences (D-054), so old texts are segmented as then.
      */
-    private suspend fun resumeSentence(uri: Uri, key: String, format: String, text: String): Int {
+    private suspend fun resumeSentence(uri: Uri, key: String, doc: ImportedDoc): Int {
         val saved = library.resumeFor(key)
-        if (!library.resumeNeedsRemap(key)) return saved
-        if (saved > 0 && TextExtractor.readsHtml("file.$format")) {
+        val from = library.resumeFormat(key)
+        if (from >= RESUME_FORMAT) return saved
+        val file = "file.${doc.format}"
+        val titles = from < 2 && TextExtractor.readsHtml(file)
+        val lineBreaks = from < 3 && TextExtractor.cleansLineBreaks(file)
+        if (saved > 0 && (titles || lineBreaks)) {
             setLoadingMessage("Finding your place…", null)
-            val legacy = importer.legacyText(uri) ?: return saved // unreadable: try again next open
+            // Unreadable: keep the index and try again next open.
+            val lines = doc.oldLineBreaksText ?: importer.legacyText(uri, keepPageTitle = false) ?: return saved
+            val withTitles = if (titles) importer.legacyText(uri, keepPageTitle = true) ?: return saved else null
             val moved = withContext(Dispatchers.Default) {
-                ResumeRemap.remap(
-                    segmenter.segment(TextExtractor.normalizeSpaces(legacy)),
-                    segmenter.segment(TextExtractor.normalizeSpaces(text)),
-                    saved,
-                )
+                fun seg(t: String) = oldSegmenter.segment(TextExtractor.normalizeSpaces(t))
+                val old = seg(lines)
+                val index = if (withTitles != null) ResumeRemap.remap(seg(withTitles), old, saved) else saved
+                ResumeRemap.remapByText(old, segmenter.segment(TextExtractor.normalizeSpaces(doc.text)), index)
+            }
+            library.saveResume(key, moved)
+            library.markResumeCurrent(key)
+            return moved
+        }
+        if (saved > 0) { // same text, sentences now joined after Romance abbreviations
+            setLoadingMessage("Finding your place…", null)
+            val moved = withContext(Dispatchers.Default) {
+                val text = TextExtractor.normalizeSpaces(doc.text)
+                ResumeRemap.remapByText(oldSegmenter.segment(text), segmenter.segment(text), saved)
             }
             library.saveResume(key, moved)
             library.markResumeCurrent(key)

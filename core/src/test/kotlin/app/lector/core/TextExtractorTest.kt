@@ -61,6 +61,48 @@ class TextExtractorTest {
     }
 
     @Test
+    fun `html source line breaks are spaces, br and p are breaks`() {
+        val html = "<p>A sentence the editor\nwrapped in the\r\nmiddle.</p>\n<p>Roses are red,<br>\nViolets are blue.</p>"
+        assertEquals("A sentence the editor wrapped in the middle.\n\nRoses are red,\nViolets are blue.", TextExtractor.htmlToText(html))
+    }
+
+    @Test
+    fun `html pre keeps its lines`() {
+        assertEquals(
+            "Before.\nline one\nline two\nAfter.",
+            TextExtractor.htmlToText("<p>Before.</p><pre>line one\nline two</pre><p>After.</p>").replace("\n\n", "\n"),
+        )
+    }
+
+    @Test
+    fun `old line breaks reproduce the earlier html output`() {
+        assertEquals("one\ntwo", TextExtractor.htmlToText("<p>one\ntwo</p>", oldLineBreaks = true))
+    }
+
+    @Test
+    fun `rtf file line ends are not text, par and line are`() {
+        val rtf = "{\\rtf1\\ansi A sentence the writer \r\nwrapped.\\par\r\nRoses are red,\\line Violets are blue.\\par}"
+        assertEquals("A sentence the writer wrapped.\nRoses are red,\nViolets are blue.", TextExtractor.extract("note.rtf", rtf.toByteArray()))
+    }
+
+    @Test
+    fun `windows and old mac line ends become newlines`() {
+        assertEquals("a,b\nc,d\ne,f", TextExtractor.extract("t.csv", "a,b\r\nc,d\re,f".toByteArray()))
+    }
+
+    @Test
+    fun `wrapped markdown joins, structure and hard breaks stay`() {
+        val line = "Alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu"
+        val md = "# Title\n\n$line xi\nomicron pi rho.\n\n- $line one\n- item two\n\n" +
+            "Roses are red,  \nViolets are blue,\\\nSugar is sweet.\n\n$line again\nand the end.\n\n$line more\nand done."
+        assertEquals(
+            "Title\n\n$line xi omicron pi rho.\n\n$line one\nitem two\n\n" +
+                "Roses are red,\nViolets are blue,\nSugar is sweet.\n\n$line again and the end.\n\n$line more and done.",
+            TextExtractor.extract("n.md", md.toByteArray()),
+        )
+    }
+
+    @Test
     fun `rtf control words are stripped`() {
         val rtf = """{\rtf1\ansi\deff0 Hello \b world\b0 .}"""
         val text = TextExtractor.extract("note.rtf", rtf.toByteArray())

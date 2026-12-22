@@ -1,0 +1,5 @@
+* Text files and PDFs: lines wrapped mid-sentence are joined, so sentences are read whole; poems keep their lines
+* French, Spanish, Portuguese, Italian, Romanian and Catalan: accents, older encodings, abbreviations, guillemets and dialogue read correctly
+* RTF: accented letters no longer dropped; font names and footnotes not read
+* Your reading place is kept
+Still private and offline.
